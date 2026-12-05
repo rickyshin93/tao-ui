@@ -265,7 +265,7 @@ test('Enter confirms composition without accepting an AutoComplete suggestion', 
   );
   const input = screen.getByRole('combobox');
   await screen.findByText('中文', {
-    selector: '.tao-select-engine-item-option-content',
+    selector: '[data-tao-select-engine-option-content]',
   });
   fireEvent.compositionStart(input);
   expect(
@@ -326,4 +326,82 @@ test('maps the public middle size alias to the shared medium control', () => {
     'data-tao-size',
     'medium',
   );
+});
+
+test('without a filter every option stays visible while typing', async () => {
+  render(<AutoComplete options={options} />);
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'zzz' } });
+  expect(await screen.findByText('Alice')).toBeVisible();
+  expect(screen.getByText('Bob')).toBeVisible();
+});
+
+test('a matching group label keeps every grouped option', async () => {
+  render(
+    <AutoComplete
+      options={[{ label: 'People', options }]}
+      showSearch={{ filterOption: true }}
+    />,
+  );
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'peo' } });
+  expect(await screen.findByText('Alice')).toBeVisible();
+  expect(screen.getByText('Bob')).toBeVisible();
+});
+
+test('clear settles on an empty value and an empty search', () => {
+  const onChange = rstest.fn();
+  const onSearch = rstest.fn();
+  render(
+    <AutoComplete
+      defaultValue="alice"
+      allowClear
+      onChange={onChange}
+      onSearch={onSearch}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+  // rc emitted undefined then ''; the settled value is the empty string.
+  expect(onChange.mock.calls.at(-1)?.[0]).toBe('');
+  expect(onSearch).toHaveBeenCalledWith('');
+});
+
+test('typing an option value passes that option to onChange', () => {
+  const onChange = rstest.fn();
+  render(<AutoComplete options={options} onChange={onChange} />);
+  fireEvent.change(screen.getByRole('combobox'), {
+    target: { value: 'bob@example.com' },
+  });
+  expect(onChange.mock.calls[0]).toEqual(['bob@example.com', options[1]]);
+});
+
+test('notFoundContent renders when no option matches', async () => {
+  render(<AutoComplete open options={[]} notFoundContent="Nothing" />);
+  expect(await screen.findByText('Nothing')).toBeVisible();
+});
+
+test('the ref exposes blur and the root element', () => {
+  const ref = createRef<AutoCompleteRef>();
+  const { container } = render(<AutoComplete ref={ref} />);
+  act(() => ref.current?.focus());
+  expect(screen.getByRole('combobox')).toHaveFocus();
+  act(() => ref.current?.blur());
+  expect(screen.getByRole('combobox')).not.toHaveFocus();
+  expect(ref.current?.nativeElement).toBe(
+    container.querySelector('[data-tao-auto-complete]'),
+  );
+});
+
+test('ArrowUp wraps to the last enabled option and Enter commits it', async () => {
+  const onChange = rstest.fn();
+  render(
+    <AutoComplete
+      defaultOpen
+      options={[...options, { value: 'off', disabled: true }]}
+      onChange={onChange}
+    />,
+  );
+  const input = screen.getByRole('combobox');
+  await screen.findByText('Alice');
+  fireEvent.keyDown(input, { key: 'ArrowUp', which: 38, keyCode: 38 });
+  fireEvent.keyDown(input, { key: 'Enter', which: 13, keyCode: 13 });
+  expect(onChange.mock.calls[0][0]).toBe('bob@example.com');
 });

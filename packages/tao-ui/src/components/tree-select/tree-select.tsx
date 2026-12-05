@@ -30,13 +30,15 @@ import { Spinner } from '../spinner/spinner';
 import type { TreeProps } from '../tree/tree';
 import { TreeCheck } from '../tree/tree-check';
 import { treeKeyboardPopup } from '../tree/tree-keyboard';
-import {
-  type SelectEnginePart,
-  SelectEnginePopup,
-  type SelectEngineSemantic,
-  type SelectEngineVariant,
-  selectAllowClear,
+import type {
+  SelectEnginePart,
+  SelectEngineSemantic,
+  SelectEngineVariant,
 } from './select-engine';
+import {
+  legacySelectAllowClear,
+  SelectEnginePopup,
+} from './select-engine-legacy';
 import '../../theme/control.css';
 import '../tree/tree.css';
 import './select-engine.css';
@@ -286,7 +288,11 @@ function InternalTreeSelect<
           <ChevronDownIcon />
         ) : null
       }
-      allowClear={selectAllowClear(allowClear, clearIcon, config.locale.clear)}
+      allowClear={legacySelectAllowClear(
+        allowClear,
+        clearIcon,
+        config.locale.clear,
+      )}
       removeIcon={removeIcon}
       listHeight={listHeight}
       listItemHeight={listItemHeight}

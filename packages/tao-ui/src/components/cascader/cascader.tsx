@@ -33,13 +33,15 @@ import { mergeRefs } from '../../utils/refs';
 import { cx } from '../../utils/semantic';
 import { ChevronDownIcon, CloseIcon } from '../select/select-icons';
 import { Spinner } from '../spinner/spinner';
-import {
-  type SelectEnginePart,
-  SelectEnginePopup,
-  type SelectEngineSemantic,
-  type SelectEngineVariant,
-  selectAllowClear,
+import type {
+  SelectEnginePart,
+  SelectEngineSemantic,
+  SelectEngineVariant,
 } from '../tree-select/select-engine';
+import {
+  legacySelectAllowClear,
+  SelectEnginePopup,
+} from '../tree-select/select-engine-legacy';
 import '../../theme/control.css';
 import '../tree-select/select-engine.css';
 import './cascader.css';
@@ -350,7 +352,7 @@ function InternalCascader<
             <ChevronDownIcon />
           ) : null
         }
-        allowClear={selectAllowClear(
+        allowClear={legacySelectAllowClear(
           allowClear,
           clearIcon,
           config.locale.clear,

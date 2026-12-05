@@ -1,23 +1,20 @@
-import RcSelect, {
-  type BaseSelectRef,
-  type SelectProps as RcSelectProps,
-} from '@rc-component/select';
-import type {
-  BaseOptionType,
-  DefaultOptionType,
-  SearchConfig,
-} from '@rc-component/select/es/Select';
 import {
   Children,
   type CSSProperties,
   cloneElement,
   forwardRef,
   isValidElement,
+  type Key,
   type ReactElement,
   type ReactNode,
   type Ref,
   type RefAttributes,
+  useCallback,
+  useEffect,
+  useId,
   useMemo,
+  useRef,
+  useState,
 } from 'react';
 import {
   type TaoStatus,
@@ -28,7 +25,11 @@ import type { TaoSize } from '../../provider/tao-provider';
 import { mergeRefs } from '../../utils/refs';
 import { cx } from '../../utils/semantic';
 import {
-  SelectEnginePopup,
+  renderEngineNode,
+  resolveSemantic,
+  SelectEngine,
+  type SelectEngineBaseProps,
+  type SelectEngineRef,
   type SelectEngineSemantic,
   type SelectEngineVariant,
   selectAllowClear,
@@ -36,11 +37,44 @@ import {
 import '../../theme/control.css';
 import '../tree-select/select-engine.css';
 import './auto-complete.css';
-import { interopDefault } from '../../utils/interop-default';
 
-const RcSelectComponent = /*#__PURE__*/ interopDefault(RcSelect);
+export interface BaseOptionType {
+  disabled?: boolean;
+  className?: string;
+  title?: string;
+  // biome-ignore lint/suspicious/noExplicitAny: option records carry arbitrary consumer fields.
+  [name: string]: any;
+}
+export interface DefaultOptionType extends BaseOptionType {
+  label?: ReactNode;
+  value?: string | number | null;
+  children?: Omit<DefaultOptionType, 'children'>[];
+}
+export interface AutoCompleteFieldNames {
+  value?: string;
+  label?: string;
+  groupLabel?: string;
+  options?: string;
+}
+export interface AutoCompleteFlattenOption<OptionType> {
+  label?: ReactNode;
+  value?: string | number | null;
+  key: Key;
+  data: OptionType;
+  groupOption?: boolean;
+  group?: boolean;
+}
+export type AutoCompleteFilterFunc<OptionType> = (
+  inputValue: string,
+  option?: OptionType,
+) => boolean;
+export interface AutoCompleteOptionProps
+  extends Omit<DefaultOptionType, 'label'> {
+  children?: ReactNode;
+  value?: string | number | null;
+}
 
-export type AutoCompleteRef = BaseSelectRef;
+export type AutoCompleteRef = SelectEngineRef;
 export type AutoCompleteOption = DefaultOptionType;
 export type AutoCompleteSemanticPart =
   | 'root'
@@ -64,19 +98,31 @@ export type DataSourceItemType = DataSourceItemObject | ReactNode;
 export interface AutoCompleteProps<
   ValueType = string,
   OptionType extends BaseOptionType = DefaultOptionType,
-> extends Omit<
-    RcSelectProps<ValueType, OptionType>,
-    | 'loading'
-    | 'mode'
-    | 'optionLabelProp'
-    | 'labelInValue'
-    | 'styles'
-    | 'classNames'
-    | 'showSearch'
-    | 'optionFilterProp'
-    | 'filterSort'
-    | 'popupRender'
-  > {
+> extends Omit<SelectEngineBaseProps, 'loading'> {
+  /** @deprecated The native engine has no prefix class. */
+  prefixCls?: string;
+  value?: ValueType | null;
+  defaultValue?: ValueType | null;
+  onChange?: (value: ValueType, option?: OptionType | OptionType[]) => void;
+  onSearch?: (value: string) => void;
+  onSelect?: (value: ValueType, option: OptionType) => void;
+  onActive?: (value: ValueType) => void;
+  options?: OptionType[];
+  children?: ReactNode;
+  fieldNames?: AutoCompleteFieldNames;
+  filterOption?: boolean | AutoCompleteFilterFunc<OptionType>;
+  backfill?: boolean;
+  defaultActiveFirstOption?: boolean;
+  optionRender?: (
+    option: AutoCompleteFlattenOption<OptionType>,
+    info: { index: number },
+  ) => ReactNode;
+  listHeight?: number;
+  /** @deprecated Options render natively without virtualization. */
+  listItemHeight?: number;
+  /** @deprecated Options render natively without virtualization. */
+  virtual?: boolean;
+  components?: { input?: ReactElement };
   size?: TaoSize | 'middle';
   variant?: SelectEngineVariant;
   status?: TaoStatus;
@@ -96,10 +142,11 @@ export interface AutoCompleteProps<
       }) => AutoCompleteSemanticType['styles']);
   showSearch?:
     | boolean
-    | Pick<
-        SearchConfig<OptionType> & { searchIcon?: ReactNode },
-        'filterOption' | 'onSearch' | 'searchIcon'
-      >;
+    | {
+        filterOption?: boolean | AutoCompleteFilterFunc<OptionType>;
+        onSearch?: (value: string) => void;
+        searchIcon?: ReactNode;
+      };
   dropdownClassName?: string;
   dropdownStyle?: CSSProperties;
   dropdownRender?: (menu: ReactElement) => ReactNode;
@@ -107,6 +154,23 @@ export interface AutoCompleteProps<
   dropdownMatchSelectWidth?: boolean | number;
   onDropdownVisibleChange?: (visible: boolean) => void;
   onOpenChange?: (open: boolean) => void;
+}
+
+function AutoCompleteOptionElement(_props: AutoCompleteOptionProps): null {
+  return null;
+}
+
+interface Row<OptionType> {
+  key: Key;
+  data: OptionType;
+  value?: string | number | null;
+  label?: ReactNode;
+  group: boolean;
+  disabled: boolean;
+}
+
+function includes(test: unknown, search: string): boolean {
+  return [test].flat().join('').toUpperCase().includes(search);
 }
 
 function InternalAutoComplete<
@@ -119,7 +183,6 @@ function InternalAutoComplete<
     disabled = config.disabled,
     variant = props.bordered === false ? 'borderless' : config.variant,
     status,
-    prefixCls = 'tao-select-engine',
     className,
     rootClassName,
     style,
@@ -128,6 +191,8 @@ function InternalAutoComplete<
     children,
     dataSource,
     components,
+    options,
+    fieldNames,
     suffix,
     suffixIcon,
     allowClear,
@@ -144,67 +209,309 @@ function InternalAutoComplete<
     popupMatchSelectWidth,
     dropdownMatchSelectWidth,
     listHeight = 256,
-    listItemHeight = 32,
     showSearch = true,
     notFoundContent,
-    value,
-    bordered: _bordered,
-    showArrow: _showArrow,
-    ...rest
+    backfill,
+    defaultActiveFirstOption = false,
+    optionRender,
+    onChange,
+    onSelect,
+    onActive,
+    onClear,
   } = props;
-  const nodes = Children.toArray(children);
-  const customInput =
-    nodes.length === 1 &&
-    isValidElement(nodes[0]) &&
-    nodes[0].type !== RcSelectComponent.Option &&
-    nodes[0].type !== RcSelectComponent.OptGroup
-      ? nodes[0]
-      : undefined;
-  const optionsChildren = customInput ? undefined : children;
-  const input = customInput ?? components?.input;
-  const inheritsStatus =
-    status &&
-    isValidElement<{ status?: TaoStatus }>(input) &&
-    typeof input.type !== 'string' &&
-    input.props.status == null;
-  const mergedComponents =
-    isValidElement(input) && (disabled || inheritsStatus)
-      ? {
-          ...components,
-          input: cloneElement(input as ReactElement<Record<string, unknown>>, {
-            ...(disabled ? { disabled: true } : {}),
-            ...(inheritsStatus ? { status } : {}),
-          }),
-        }
-      : customInput
-        ? { ...components, input: customInput }
-        : components;
-  const legacyOptions = dataSource?.map((item) => {
-    if (isValidElement(item)) return item;
-    if (typeof item === 'string')
-      return (
-        <RcSelectComponent.Option key={item} value={item}>
-          {item}
-        </RcSelectComponent.Option>
-      );
-    if (item && typeof item === 'object' && 'value' in item && 'text' in item)
-      return (
-        <RcSelectComponent.Option key={item.value} value={item.value}>
-          {item.text}
-        </RcSelectComponent.Option>
-      );
-    return null;
-  });
   const size = sizeProp === 'middle' ? 'medium' : sizeProp;
   const resolvedProps = { ...props, size, disabled, variant };
-  const classes =
-    typeof classNames === 'function'
-      ? classNames({ props: resolvedProps })
-      : classNames;
-  const semanticStyles =
-    typeof styles === 'function' ? styles({ props: resolvedProps }) : styles;
+  const classes = resolveSemantic(classNames, resolvedProps);
+  const semanticStyles = resolveSemantic(styles, resolvedProps);
   const renderPopup = popupRender ?? dropdownRender;
   const [direction, directionRef] = useTaoDirection(props.direction);
+  const listId = `${useId()}-list`;
+
+  // ---- input children ----
+  const nodes = Children.toArray(children);
+  const customChild =
+    nodes.length === 1 &&
+    isValidElement(nodes[0]) &&
+    nodes[0].type !== AutoCompleteOptionElement
+      ? nodes[0]
+      : undefined;
+  let customInput = customChild ?? components?.input;
+  if (
+    status &&
+    isValidElement<{ status?: TaoStatus }>(customInput) &&
+    typeof customInput.type !== 'string' &&
+    customInput.props.status == null
+  ) {
+    customInput = cloneElement(
+      customInput as ReactElement<{ status?: TaoStatus }>,
+      { status },
+    );
+  }
+
+  // ---- options ----
+  const valueField = fieldNames?.value ?? 'value';
+  const labelField = fieldNames?.label ?? 'label';
+  const optionsField = fieldNames?.options ?? 'options';
+  const groupLabelField = fieldNames?.groupLabel ?? labelField;
+  const sourceOptions = useMemo((): OptionType[] => {
+    if (options) return options;
+    if (dataSource)
+      return dataSource.flatMap((item): OptionType[] => {
+        if (typeof item === 'string' || typeof item === 'number')
+          return [
+            { value: String(item), label: item } as unknown as OptionType,
+          ];
+        if (isValidElement<AutoCompleteOptionProps>(item))
+          return [
+            {
+              key: item.key ?? item.props.value,
+              ...item.props,
+              label: item.props.children,
+            } as unknown as OptionType,
+          ];
+        if (item && typeof item === 'object' && 'value' in item)
+          return [
+            {
+              value: (item as DataSourceItemObject).value,
+              label: (item as DataSourceItemObject).text,
+            } as unknown as OptionType,
+          ];
+        return [];
+      });
+    if (customChild) return [];
+    return Children.toArray(children).flatMap((child): OptionType[] =>
+      isValidElement<AutoCompleteOptionProps>(child)
+        ? [
+            {
+              key: child.key ?? child.props.value,
+              ...child.props,
+              label: child.props.children,
+            } as unknown as OptionType,
+          ]
+        : [],
+    );
+  }, [options, dataSource, children, customChild]);
+
+  // ---- value ----
+  const isControlled = 'value' in props;
+  const [innerValue, setInnerValue] = useState(() =>
+    props.defaultValue == null ? '' : String(props.defaultValue),
+  );
+  const text = isControlled
+    ? props.value == null
+      ? ''
+      : String(props.value)
+    : innerValue;
+  const [backfillText, setBackfillText] = useState<string>();
+  const lastSearch = useRef(text);
+
+  // ---- filtering ----
+  const searchConfig = typeof showSearch === 'object' ? showSearch : undefined;
+  const filterOption = searchConfig?.filterOption ?? props.filterOption;
+  const onSearch = searchConfig?.onSearch ?? props.onSearch;
+  const filtered = useMemo(() => {
+    if (!text || !filterOption) return sourceOptions;
+    const upper = text.toUpperCase();
+    const test =
+      typeof filterOption === 'function'
+        ? filterOption
+        : (_: string, option?: OptionType) =>
+            option?.[optionsField]
+              ? includes(option[groupLabelField], upper)
+              : includes(option?.[valueField], upper);
+    return sourceOptions.flatMap((option): OptionType[] => {
+      const group = option[optionsField] as OptionType[] | undefined;
+      if (!group) return test(text, option) ? [option] : [];
+      if (test(text, option)) return [option];
+      const matched = group.filter((child) => test(text, child));
+      return matched.length
+        ? [{ ...option, [optionsField]: matched } as unknown as OptionType]
+        : [];
+    });
+  }, [
+    sourceOptions,
+    text,
+    filterOption,
+    optionsField,
+    groupLabelField,
+    valueField,
+  ]);
+
+  const rows = useMemo(() => {
+    const result: Row<OptionType>[] = [];
+    const push = (option: OptionType, index: string, group: boolean) =>
+      result.push({
+        key: option.key ?? option[valueField] ?? index,
+        data: option,
+        value: group ? undefined : option[valueField],
+        label: group ? option[groupLabelField] : option[labelField],
+        group,
+        disabled: !!option.disabled,
+      });
+    filtered.forEach((option, index) => {
+      const group = option[optionsField] as OptionType[] | undefined;
+      if (group) {
+        push(option, `group-${index}`, true);
+        group.forEach((child, childIndex) => {
+          push(child, `${index}-${childIndex}`, false);
+        });
+      } else push(option, String(index), false);
+    });
+    return result;
+  }, [filtered, valueField, labelField, groupLabelField, optionsField]);
+  const findOption = (value: string) =>
+    rows.find((row) => !row.group && String(row.value) === value)?.data;
+
+  // ---- active option ----
+  const firstEnabled = (from: number, step: 1 | -1) => {
+    for (let offset = 0; offset < rows.length; offset++) {
+      const index = (from + offset * step + rows.length * 2) % rows.length;
+      if (!rows[index].group && !rows[index].disabled) return index;
+    }
+    return -1;
+  };
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const rowCount = rows.length;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset only when the result set or query changes.
+  useEffect(() => {
+    setActiveIndex(defaultActiveFirstOption ? firstEnabled(0, 1) : -1);
+  }, [rowCount, text, defaultActiveFirstOption]);
+  const changeActive = (index: number, keyboard: boolean) => {
+    setActiveIndex(index);
+    const row = rows[index];
+    if (!row) return;
+    if (keyboard && backfill) setBackfillText(String(row.value ?? ''));
+    onActive?.(row.value as ValueType);
+  };
+
+  // ---- open ----
+  const openControlled = props.open !== undefined;
+  const [innerOpen, setInnerOpen] = useState(!!props.defaultOpen);
+  const requestedOpen = openControlled ? !!props.open : innerOpen;
+  const onOpenRequest =
+    onOpenChange ?? onDropdownVisibleChange ?? onPopupVisibleChange;
+  const emptyContent =
+    notFoundContent === undefined ? (renderPopup ? '' : null) : notFoundContent;
+  const hasContent = rows.length > 0 || emptyContent != null;
+  const open = requestedOpen && hasContent && !disabled;
+  const setOpen = (next: boolean) => {
+    if (disabled || next === requestedOpen) return;
+    if (!openControlled) setInnerOpen(next);
+    onOpenRequest?.(next);
+  };
+
+  // ---- changes ----
+  const emitChange = (next: string, option?: OptionType) => {
+    if (next === text) return;
+    if (!isControlled) setInnerValue(next);
+    onChange?.(next as ValueType, option);
+  };
+  const emitSearch = (next: string) => {
+    if (next === lastSearch.current) return;
+    lastSearch.current = next;
+    onSearch?.(next);
+  };
+  const selectRow = (row: Row<OptionType> | undefined) => {
+    if (!row || row.group || row.disabled) return;
+    const next = row.value == null ? '' : String(row.value);
+    setBackfillText(undefined);
+    emitChange(next, row.data);
+    lastSearch.current = next;
+    onSelect?.(row.value as ValueType, row.data);
+    setOpen(false);
+  };
+
+  const listRef = useRef<HTMLDivElement>(null);
+  const scrollTo = useCallback<AutoCompleteRef['scrollTo']>((arg) => {
+    const list = listRef.current;
+    if (!list) return;
+    if (typeof arg === 'number') {
+      list.scrollTop = arg;
+      return;
+    }
+    const items = list.querySelectorAll<HTMLElement>('[role="option"]');
+    const item =
+      arg.index !== undefined
+        ? items[arg.index]
+        : Array.from(items).find(
+            (element) => element.dataset.value === String(arg.key),
+          );
+    item?.scrollIntoView?.({ block: 'nearest' });
+  }, []);
+
+  const optionId = (index: number) => `${listId}-${index}`;
+  let optionIndex = 0;
+  const list = (
+    <div
+      ref={listRef}
+      id={listId}
+      role="listbox"
+      data-tao-select-engine-list=""
+      className={cx(classes?.popup?.list)}
+      style={{ maxHeight: listHeight, ...semanticStyles?.popup?.list }}
+    >
+      {rows.length === 0 && emptyContent !== '' && emptyContent != null ? (
+        <div data-tao-select-engine-empty="">{emptyContent}</div>
+      ) : null}
+      {rows.map((row, index) => {
+        if (row.group)
+          return (
+            <div
+              key={`group-${String(row.key)}`}
+              role="presentation"
+              data-tao-select-engine-group=""
+            >
+              {row.label}
+            </div>
+          );
+        const renderIndex = optionIndex++;
+        const selected = text !== '' && String(row.value) === text;
+        const label = row.label ?? row.value;
+        return (
+          // biome-ignore lint/a11y/useKeyWithClickEvents: the combobox input owns option keyboard navigation.
+          <div
+            key={String(row.key)}
+            id={optionId(index)}
+            tabIndex={-1}
+            role="option"
+            aria-selected={selected}
+            aria-disabled={row.disabled || undefined}
+            data-value={row.value == null ? undefined : String(row.value)}
+            data-tao-select-engine-option=""
+            data-tao-grouped={rows.some((item) => item.group) ? '' : undefined}
+            data-highlighted={index === activeIndex ? '' : undefined}
+            data-tao-selected={selected || undefined}
+            data-disabled={row.disabled || undefined}
+            title={
+              row.data.title ?? (typeof label === 'string' ? label : undefined)
+            }
+            className={cx(row.data.className, classes?.popup?.listItem)}
+            style={semanticStyles?.popup?.listItem}
+            onMouseMove={() => {
+              if (index !== activeIndex && !row.disabled)
+                changeActive(index, false);
+            }}
+            onClick={() => selectRow(row)}
+          >
+            <span data-tao-select-engine-option-content="">
+              {optionRender
+                ? optionRender(
+                    {
+                      label: row.label,
+                      value: row.value,
+                      key: row.key,
+                      data: row.data,
+                    },
+                    { index: renderIndex },
+                  )
+                : label}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+
   const mergedRef = useMemo(
     () =>
       mergeRefs<AutoCompleteRef>(ref, (node) =>
@@ -214,84 +521,75 @@ function InternalAutoComplete<
   );
 
   return (
-    <RcSelectComponent<ValueType, OptionType>
-      {...rest}
+    <SelectEngine
       ref={mergedRef}
-      direction={direction}
-      {...{ dir: direction }}
-      prefixCls={prefixCls}
-      mode="combobox"
-      data-tao-auto-complete=""
-      data-tao-select-engine={customInput ? undefined : ''}
-      data-tao-control={customInput ? undefined : ''}
-      data-tao-custom-input={!!customInput || undefined}
-      data-tao-size={size}
-      data-tao-variant={variant}
-      data-disabled={disabled || undefined}
-      data-tao-error={status === 'error' || undefined}
-      data-tao-warning={status === 'warning' || undefined}
-      disabled={disabled}
-      aria-invalid={status === 'error' ? true : props['aria-invalid']}
-      onInputKeyDown={(event) => {
-        props.onInputKeyDown?.(event);
-        if (
-          event.key === 'Enter' &&
-          (event.nativeEvent.isComposing || event.keyCode === 229)
-        ) {
-          // Leave IME confirmation to the browser before the select root can commit an option.
-          event.stopPropagation();
-        }
+      base={{
+        ...props,
+        className: cx(className, rootClassName),
+        style,
+        popupClassName: cx(popupClassName ?? dropdownClassName, rootClassName),
+        popupStyle: { ...dropdownStyle, ...popupStyle },
+        popupMatchSelectWidth:
+          popupMatchSelectWidth ?? dropdownMatchSelectWidth,
       }}
-      value={'value' in props ? (value ?? (null as ValueType)) : undefined}
-      className={cx(className, rootClassName, classes?.root)}
-      style={{ ...semanticStyles?.root, ...style }}
+      rootAttributes={{
+        'data-tao-auto-complete': '',
+        'data-tao-custom-input': !!customInput || undefined,
+      }}
+      size={size}
+      variant={variant}
+      status={status}
+      disabled={disabled}
+      direction={direction}
       classNames={classes}
       styles={semanticStyles}
-      components={mergedComponents}
-      showSearch={showSearch}
-      notFoundContent={
-        notFoundContent === undefined ? (
-          renderPopup ? (
-            <span hidden />
-          ) : null
-        ) : (
-          notFoundContent
-        )
-      }
-      listHeight={listHeight}
-      listItemHeight={listItemHeight}
-      suffix={suffix !== undefined ? suffix : (suffixIcon ?? null)}
-      allowClear={selectAllowClear(allowClear, clearIcon, config.locale.clear)}
-      popupMatchSelectWidth={popupMatchSelectWidth ?? dropdownMatchSelectWidth}
-      popupClassName={cx(
-        popupClassName ?? dropdownClassName,
-        rootClassName,
-        classes?.popup?.root,
-      )}
-      popupAlign={{
-        overflow: { adjustX: true, adjustY: true, shiftX: 8 },
-        ...props.popupAlign,
+      mode="combobox"
+      values={[]}
+      showSearch
+      searchValue={backfillText ?? text}
+      onSearchChange={(next, composing) => {
+        setBackfillText(undefined);
+        emitChange(next, findOption(next));
+        if (!composing) emitSearch(next);
       }}
-      popupStyle={{
-        ...config.tokenStyle,
-        position: 'absolute',
-        maxWidth: 'calc(100vw - 16px)',
-        zIndex: 'var(--tao-z-index-popup)' as CSSProperties['zIndex'],
-        ...dropdownStyle,
-        ...popupStyle,
-        ...semanticStyles?.popup?.root,
+      open={open}
+      onOpenChange={setOpen}
+      onNavigate={(event) => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          const down = event.key === 'ArrowDown';
+          const start =
+            activeIndex < 0
+              ? down
+                ? 0
+                : rows.length - 1
+              : activeIndex + (down ? 1 : -1);
+          const next = firstEnabled(start, down ? 1 : -1);
+          if (next >= 0) changeActive(next, true);
+        } else if (event.key === 'Enter') {
+          event.preventDefault();
+          selectRow(rows[activeIndex]);
+        }
       }}
-      popupRender={(menu) => (
-        <SelectEnginePopup direction={direction} size={size}>
-          {renderPopup ? renderPopup(menu) : menu}
-        </SelectEnginePopup>
-      )}
-      onPopupVisibleChange={
-        onOpenChange ?? onDropdownVisibleChange ?? onPopupVisibleChange
+      activeDescendantId={activeIndex >= 0 ? optionId(activeIndex) : undefined}
+      popupId={listId}
+      popupRole="listbox"
+      clear={selectAllowClear(allowClear, clearIcon)}
+      onClear={() => {
+        onClear?.();
+        setBackfillText(undefined);
+        emitChange('');
+        emitSearch('');
+      }}
+      suffix={
+        suffix !== undefined
+          ? renderEngineNode(suffix)
+          : renderEngineNode(suffixIcon)
       }
-    >
-      {optionsChildren ?? legacyOptions}
-    </RcSelectComponent>
+      popup={renderPopup ? renderPopup(list) : list}
+      customInput={customInput}
+      scrollTo={scrollTo}
+    />
   );
 }
 
@@ -303,5 +601,5 @@ const AutoCompleteComponent = forwardRef(InternalAutoComplete) as <
     RefAttributes<AutoCompleteRef>,
 ) => ReactElement;
 export const AutoComplete = Object.assign(AutoCompleteComponent, {
-  Option: RcSelectComponent.Option,
+  Option: AutoCompleteOptionElement,
 });
