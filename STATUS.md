@@ -12,7 +12,7 @@
 - none
 
 ## Done
-- 2026-12-06 Fixed TimePicker and its RangePicker to hide trailing icons when collapsed and share one slot when open. Keyboard clear, Chromium pointer and touch checks, and package gates passed locally.
+- 2026-12-06 Published `@rockshin/tao-ui@0.1.2` with corrected trailing icons for TimePicker and its RangePicker. Browser checks, release CI, npm archive integrity, and the live bilingual changelogs and demo styles passed.
 - 2026-12-05 Published `@rockshin/tao-ui@0.1.1` with native vertical alignment for single-line Input and password masks. React 18/19 tests, Chromium rendering, release CI, npm archive integrity, and live bilingual changelogs passed.
 - 2026-12-05 Published `@rockshin/tao-ui@0.1.0` with layered CSS, explicit stylesheet exports, and fewer runtime dependencies. React 18/19 tests, release CI, live bilingual changelogs, and npm archive integrity passed.
 - 2026-12-05 Published `@rockshin/tao-icons@0.1.5` with updates to 132 glyphs and whitespace-only accessible names. React 18/19 and Next.js consumer checks, release CI, and npm archive integrity passed. See Known issues for separate root imports in Next.js.
