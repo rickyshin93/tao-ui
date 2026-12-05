@@ -31,4 +31,34 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
+## QR Code generator library (Project Nayuki)
+
+`src/components/qr-code/qrcodegen.ts` is a trimmed TypeScript port of the QR Code generator library. Its full MIT notice is kept in that file's header.
+
+Source: https://www.nayuki.io/page/qr-code-generator-library — Copyright (c) Project Nayuki. (MIT License)
+
+## qrcode.react
+
+The QR Code SVG path and embedded-image geometry in `src/components/qr-code/qr-code.tsx` follow qrcode.react, so the rendered output matches the previous `@rc-component/qrcode` engine.
+
+Source: https://github.com/zpao/qrcode.react
+
+```text
+ISC License
+
+Copyright (c) 2015-present, Paul O'Shannessy
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+```
+
 Runtime dependencies are distributed separately with their own license files. They are listed in `package.json`; their source is not vendored into this repository.
