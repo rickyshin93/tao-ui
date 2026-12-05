@@ -1,7 +1,6 @@
 # STATUS
 
 ## Doing
-- Release tao-ui 0.1.0 and tao-icons 0.1.5. Verify local gates, release workflows, and installable npm tarballs.
 - Commerce bilingual switch and responsive fixes implemented; desktop/mobile browser checks and required gates passed. Fixed customer action icon color and checked light/dark themes. Real-device and complete interaction acceptance remain open.
 
 ## Next
@@ -13,6 +12,8 @@
 - none
 
 ## Done
+- 2026-12-05 Published `@rockshin/tao-ui@0.1.0` with layered CSS, explicit stylesheet exports, and fewer runtime dependencies. React 18/19 tests, release CI, live bilingual changelogs, and npm archive integrity passed.
+- 2026-12-05 Published `@rockshin/tao-icons@0.1.5` with updates to 132 glyphs and whitespace-only accessible names. React 18/19 and Next.js consumer checks, release CI, and npm archive integrity passed. See Known issues for separate root imports in Next.js.
 - 2026-12-05 Overhauled tao-ui JS/dependency architecture: split `tao-context.ts` + `tao-portal-scope.tsx` out of `tao-provider.tsx`, switched React Compiler to opt-in annotation mode (`'use memo'`), eliminated 10 `@rc-component/*` & `@ant-design/react-slick` packages (`util`, `pagination`, `tabs`, `rate`, `listy`, `react-slick`, `slider`, `mentions`, `notification`, `tour`) with native React implementations (`Button` JS 24.2 → 8.5 KB, `Carousel` 65.3 → 14.1 KB, `Tour` 111.6 → 23.8 KB, full JS 1,364 → 1,086 KB), and synced root `CLAUDE.md` icon count; all gates and React 18/19 tests passed.
 - 2026-12-05 Overhauled tao-ui CSS architecture: pure barrel root + CSS-only `sideEffects` (Rspack root `{ Button }` 74 → 2 CSS modules), direct `./theme.css`/`./control.css` exports, `control.css` scoped to form controls only, modern `browserslist` baseline, unified `@layer base, components` (`components.control` + `components`) across all 74 stylesheets, cut internal `Transfer`/`Breadcrumb`/`ContextMenu` CSS fan-out, and deduplicated `steps.css`/`date-picker.css`/`control.css`; all gates and React 18/19 tests passed.
 - 2026-11-26 Verified the component fixes for tao-ui 0.0.60 across overlay lifecycle, modal confirmation, picker and form status, Select tags, RTL menus and table filters, and keyboard navigation. Both React targets and the required package gates passed.
