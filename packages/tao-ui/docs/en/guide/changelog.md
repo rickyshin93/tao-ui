@@ -7,6 +7,14 @@ description: Version history for @rockshin/tao-ui, including CSS imports, browse
 
 User-facing changes for `@rockshin/tao-ui`, listed by release. Dates use UTC+8.
 
+## 0.1.1
+
+2026-12-05
+
+- [Input and Input.Password](/components/input) use the browser's native vertical alignment for single-line text and password masks across control sizes.
+
+[Compare changes](https://github.com/rickyshin93/tao-ui/compare/v0.1.0...v0.1.1)
+
 ## 0.1.0
 
 2026-12-05

@@ -73,21 +73,15 @@ test('prefix keeps standard input start padding', () => {
   );
 });
 
-test('inner input geometrically centers its native line box', () => {
+test('inner input vertically centers text natively without manual lh padding', () => {
   const css = readFileSync('src/components/input/input.css', 'utf8');
   const rule = css.match(/\[data-tao-input\] input \{([^}]+)\}/)?.[1];
 
   expect(rule).toContain('box-sizing: border-box;');
-  expect(rule).toContain('height: auto;');
-  expect(rule).toContain('padding-block-start:');
-  expect(rule).toContain('padding-block-end:');
-  expect(
-    rule?.match(
-      /calc\(\(var\(--tao-input-control-height\) - 1lh\) \/ 2 - var\(--tao-line-width\)\)/g,
-    ),
-  ).toHaveLength(2);
+  expect(rule).toContain('height: 100%;');
+  expect(rule).toContain('padding-block: 0;');
   expect(rule).not.toContain('optical-offset');
-  expect(rule).toContain('line-height: var(--tao-input-line-height);');
+  expect(rule).toContain('line-height: normal;');
 });
 
 test('password input centers its mask glyph once a value is present', () => {

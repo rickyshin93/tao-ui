@@ -60,20 +60,13 @@
   [data-tao-input] input {
     flex: 1;
     box-sizing: border-box;
-    height: auto;
-    padding-block-start: max(
-      0px,
-      calc((var(--tao-input-control-height) - 1lh) / 2 - var(--tao-line-width))
-    );
-    padding-block-end: max(
-      0px,
-      calc((var(--tao-input-control-height) - 1lh) / 2 - var(--tao-line-width))
-    );
+    height: 100%;
+    padding-block: 0;
     border: none;
     outline: none;
     background: transparent;
     font-family: inherit;
-    line-height: var(--tao-input-line-height);
+    line-height: normal;
     color: var(--tao-color-text);
     min-width: 0;
   }

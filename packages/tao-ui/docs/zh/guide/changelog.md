@@ -7,6 +7,14 @@ description: 查看 @rockshin/tao-ui 各版本的更新，包括样式导入、�
 
 按版本记录 `@rockshin/tao-ui` 的用户可见变更。日期使用 UTC+8。
 
+## 0.1.1
+
+2026-12-05
+
+- [Input 和 Input.Password](/zh/components/input) 使用浏览器原生对齐，让各种尺寸的单行文字和密码掩码垂直居中。
+
+[查看版本差异](https://github.com/rickyshin93/tao-ui/compare/v0.1.0...v0.1.1)
+
 ## 0.1.0
 
 2026-12-05
