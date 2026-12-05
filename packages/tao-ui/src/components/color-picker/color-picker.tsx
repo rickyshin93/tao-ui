@@ -1,5 +1,4 @@
 import * as Popover from '@radix-ui/react-popover';
-import RcColorPicker, { Color as BaseColor } from '@rc-component/color-picker';
 import {
   type ComponentPropsWithoutRef,
   cloneElement,
@@ -25,11 +24,9 @@ import { Segmented } from '../segmented/segmented';
 import { Select } from '../select/select';
 import { Slider } from '../slider/slider';
 import { Color, type ColorFormatType, type ModeType } from './color';
+import { HsbPanel } from './color-panel';
 import type { ColorPickerProps } from './color-picker-types';
 import './color-picker.css';
-import { interopDefault } from '../../utils/interop-default';
-
-const RcColorPickerComponent = /*#__PURE__*/ interopDefault(RcColorPicker);
 
 export type {
   Color,
@@ -125,7 +122,6 @@ function PickerPanel() {
   );
   const rgb = selected.toRgb(),
     hsb = selected.toHsb();
-  const prefix = props.prefixCls ?? 'tao-color-engine';
   return (
     <div data-tao-color-picker-controls="">
       {modes.length > 1 && (
@@ -225,14 +221,11 @@ function PickerPanel() {
           </div>
         </div>
       )}
-      <RcColorPickerComponent
-        prefixCls={prefix}
-        value={new BaseColor(selected.toHsb())}
+      <HsbPanel
+        value={selected}
         disabledAlpha={props.disabledAlpha}
-        onChange={(next) => changeSelected(new Color(next.toHsb()), false)}
-        onChangeComplete={(next) =>
-          panel.complete(replace(new Color(next.toHsb())))
-        }
+        onChange={(next) => changeSelected(next, false)}
+        onChangeComplete={(next) => panel.complete(replace(next))}
       />
       <div data-tao-color-inputs="">
         <Select
