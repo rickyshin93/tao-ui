@@ -177,3 +177,11 @@ test('a failed load collapses the node again', async () => {
     ),
   );
 });
+
+test('virtual list caps height instead of fixing it, so short trees shrink', () => {
+  const { container } = render(<Tree treeData={nodes} height={256} />);
+  const list = container.querySelector<HTMLElement>('[data-tao-tree-list]');
+  expect(list?.dataset.taoVirtual).toBe('true');
+  expect(list?.style.maxHeight).toBe('256px');
+  expect(list?.style.height).toBe('');
+});

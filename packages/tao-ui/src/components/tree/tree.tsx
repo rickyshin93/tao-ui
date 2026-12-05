@@ -1349,7 +1349,7 @@ export const TreeView = forwardRef(function TreeView(
         style={
           height
             ? {
-                ...(isVirtual ? { height } : { maxHeight: height }),
+                maxHeight: height,
                 overflowY: 'auto',
                 ...style,
               }
