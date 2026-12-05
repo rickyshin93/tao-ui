@@ -47,6 +47,8 @@
     display: flex;
     align-items: center;
     min-width: 0;
+    /* The single-mode input and placeholder are absolute; keep one line. */
+    min-height: calc(1em * var(--tao-line-height));
     overflow: hidden;
     white-space: nowrap;
   }
