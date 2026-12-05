@@ -188,7 +188,7 @@ test('error status marks TimePicker and RangePicker inputs aria-invalid and popu
   expect(screen.getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
   const popup = (
     await screen.findByRole('listbox', { name: 'Select an hour' })
-  ).closest<HTMLElement>('.tao-time-picker-dropdown');
+  ).closest<HTMLElement>('[data-tao-time-popup]');
   expect(popup?.style.zIndex).toBe('var(--tao-z-index-popup)');
 
   rerender(<TimePicker.RangePicker status="error" />);

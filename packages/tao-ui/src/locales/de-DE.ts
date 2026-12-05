@@ -1,5 +1,4 @@
 import 'dayjs/locale/de';
-import pickerLocale from '@rc-component/picker/locale/de_DE';
 import {
   createFormMessages,
   createItemCount,
@@ -26,7 +25,10 @@ export const deDE = /*#__PURE__*/ createLocale({
     'Nov.',
     'Dez.',
   ],
-  pickerLocale,
+  pickerLocale: {
+    locale: 'de_DE',
+    week: 'Woche',
+  },
   select: 'Auswählen',
   searchPlaceholder: 'Suchen…',
   search: 'Suchen',

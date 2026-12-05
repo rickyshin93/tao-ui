@@ -1,8 +1,6 @@
-import { PickerPanel } from '@rc-component/picker';
-import dayjsConfig from '@rc-component/picker/generate/dayjs';
-import type { CellRenderInfo, Locale } from '@rc-component/picker/interface';
-import enLocale from '@rc-component/picker/locale/en_US';
 import dayjs, { type Dayjs } from 'dayjs';
+import localeDataPlugin from 'dayjs/plugin/localeData';
+import weekOfYear from 'dayjs/plugin/weekOfYear';
 import {
   type CSSProperties,
   forwardRef,
@@ -12,6 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import type { PickerLocale } from '../../locales/types';
 import { useTaoDirection } from '../../provider/tao-context';
 import { useTaoConfig } from '../../provider/tao-provider';
 import { mergeRefs } from '../../utils/refs';
@@ -20,9 +19,15 @@ import {
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
+import { CalendarGrid } from '../date-picker/calendar/calendar-grid';
+import { MonthGrid } from '../date-picker/calendar/month-grid';
+import { toDayjsLocale } from '../date-picker/date-localization';
 import { Segmented } from '../segmented/segmented';
 import { Select } from '../select/select';
 import './calendar.css';
+
+dayjs.extend(localeDataPlugin);
+dayjs.extend(weekOfYear);
 
 export type CalendarMode = 'year' | 'month';
 export type CalendarSemanticPart =
@@ -41,9 +46,16 @@ export type HeaderRender<DateType> = (config: {
   onChange: (date: DateType) => void;
   onTypeChange: (type: CalendarMode) => void;
 }) => ReactNode;
+export interface CalendarCellRenderInfo<DateType = Dayjs> {
+  /** The default cell content. */
+  originNode: ReactNode;
+  today: DateType;
+  type: 'date' | 'month';
+}
 type SemanticValue<Value, Props> = Value | ((info: { props: Props }) => Value);
 export interface CalendarProps<DateType = Dayjs> {
   direction?: 'ltr' | 'rtl';
+  /** @deprecated No longer has an effect. */
   prefixCls?: string;
   className?: string;
   rootClassName?: string;
@@ -57,7 +69,7 @@ export interface CalendarProps<DateType = Dayjs> {
     CalendarProps<DateType>
   >;
   locale?: {
-    lang: Partial<Locale>;
+    lang: PickerLocale;
     timePickerLocale?: { placeholder?: string };
   };
   validRange?: [DateType, DateType];
@@ -66,10 +78,13 @@ export interface CalendarProps<DateType = Dayjs> {
   dateCellRender?: (date: DateType) => ReactNode;
   monthFullCellRender?: (date: DateType) => ReactNode;
   monthCellRender?: (date: DateType) => ReactNode;
-  cellRender?: (date: DateType, info: CellRenderInfo<DateType>) => ReactNode;
+  cellRender?: (
+    date: DateType,
+    info: CalendarCellRenderInfo<DateType>,
+  ) => ReactNode;
   fullCellRender?: (
     date: DateType,
-    info: CellRenderInfo<DateType>,
+    info: CalendarCellRenderInfo<DateType>,
   ) => ReactNode;
   headerRender?: HeaderRender<DateType>;
   value?: DateType;
@@ -109,35 +124,30 @@ export const Calendar = forwardRef<CalendarRef, CalendarProps>((props, ref) => {
       : props.classNames;
   const styles =
     typeof props.styles === 'function' ? props.styles({ props }) : props.styles;
-  const locale = {
-    ...(config.locale.pickerLocale ?? enLocale),
+  const lang: PickerLocale = {
+    ...config.locale.pickerLocale,
     ...props.locale?.lang,
   };
-  const weekStartsOn = props.locale?.lang.locale
-    ? dayjsConfig.locale.getWeekFirstDay(locale.locale)
-    : (config.locale.weekStartsOn ??
-      dayjsConfig.locale.getWeekFirstDay(locale.locale));
-  const generateConfig = useMemo(
-    () => ({
-      ...dayjsConfig,
-      locale: {
-        ...dayjsConfig.locale,
-        getWeekFirstDay: () => weekStartsOn,
-        getWeekFirstDate: (_locale: string, date: Dayjs) =>
-          date.subtract((date.day() - weekStartsOn + 7) % 7, 'day'),
-      },
-    }),
-    [weekStartsOn],
-  );
+  // Weekday and month names come from the Day.js locale; a component locale
+  // id also switches the first weekday to that locale's convention.
+  const componentLocale = props.locale?.lang.locale;
+  const dayjsLocale = componentLocale
+    ? toDayjsLocale(componentLocale)
+    : config.locale.dayjsLocale;
+  const localeData = (
+    dayjsLocale ? dayjs().locale(dayjsLocale) : dayjs()
+  ).localeData();
+  const weekStartsOn = componentLocale
+    ? localeData.firstDayOfWeek()
+    : (config.locale.weekStartsOn ?? localeData.firstDayOfWeek());
+  const sundayFirst = lang.shortWeekDays ?? localeData.weekdaysMin();
+  const weekdays = [...sundayFirst.slice(1), sundayFirst[0]];
   const calendarYear =
     props.locale?.lang.year ?? config.locale.messages.calendarYear;
   const calendarMonth =
     props.locale?.lang.month ?? config.locale.messages.calendarMonth;
   const { calendarView } = config.locale.messages;
-  const months =
-    locale.shortMonths ??
-    dayjsConfig.locale.getShortMonths?.(locale.locale) ??
-    [];
+  const months = lang.shortMonths ?? localeData.monthsShort();
   const disabled = (date: Dayjs) =>
     config.disabled ||
     !!(
@@ -146,7 +156,7 @@ export const Calendar = forwardRef<CalendarRef, CalendarProps>((props, ref) => {
         date.isAfter(validRange[1], 'day'))
     ) ||
     !!props.disabledDate?.(date);
-  // The engine only probes a month's first and last days; check every day.
+  // A month stays selectable while any of its days is.
   const monthDisabled = (date: Dayjs) => {
     for (
       let day = date.startOf('month');
@@ -171,6 +181,11 @@ export const Calendar = forwardRef<CalendarRef, CalendarProps>((props, ref) => {
     if (props.mode === undefined) setMode(next);
     props.onPanelChange?.(value, next);
   };
+  // Keeps the day of month when moving to a shorter month.
+  const withMonth = (year: number, month: number) => {
+    const target = value.date(1).year(year).month(month);
+    return target.date(Math.min(value.date(), target.daysInMonth()));
+  };
   const clamp = (date: Dayjs) =>
     validRange
       ? date.isBefore(validRange[0], 'day')
@@ -189,7 +204,16 @@ export const Calendar = forwardRef<CalendarRef, CalendarProps>((props, ref) => {
     validRange && value.year() === validRange[1].year()
       ? validRange[1].month()
       : 11;
-  const renderCell = (date: Dayjs, info: CellRenderInfo<Dayjs>) => {
+  const today = dayjs();
+  const renderCell = (date: Dayjs, type: 'date' | 'month') => {
+    const originNode = (
+      <span data-tao-calendar-value="">
+        {type === 'month'
+          ? months[date.month()]
+          : String(date.date()).padStart(2, '0')}
+      </span>
+    );
+    const info = { originNode, today, type };
     if (props.fullCellRender) return props.fullCellRender(date, info);
     const legacyFull =
       info.type === 'month'
@@ -205,15 +229,11 @@ export const Calendar = forwardRef<CalendarRef, CalendarProps>((props, ref) => {
       <div
         data-tao-calendar-item=""
         data-today={
-          date.isSame(dayjs(), info.type === 'month' ? 'month' : 'day') ||
+          date.isSame(today, info.type === 'month' ? 'month' : 'day') ||
           undefined
         }
       >
-        <span data-tao-calendar-value="">
-          {info.type === 'month'
-            ? months[date.month()]
-            : String(date.date()).padStart(2, '0')}
-        </span>
+        {originNode}
         <div
           data-tao-calendar-events=""
           className={names?.itemContent}
@@ -255,16 +275,16 @@ export const Calendar = forwardRef<CalendarRef, CalendarProps>((props, ref) => {
             size="medium"
             style={{ width: 'auto', minWidth: '6em' }}
             value={String(value.year())}
-            onChange={(year) => select(clamp(value.year(Number(year))), 'year')}
+            onChange={(year) =>
+              select(clamp(withMonth(Number(year), value.month())), 'year')
+            }
             options={Array.from(
               { length: lastYear - firstYear + 1 },
               (_, index) => ({
                 value: String(firstYear + index),
-                label: dayjsConfig.locale.format(
-                  locale.locale,
-                  value.year(firstYear + index),
-                  locale.yearFormat ?? 'YYYY',
-                ),
+                label: (dayjsLocale ? value.locale(dayjsLocale) : value)
+                  .year(firstYear + index)
+                  .format(lang.yearFormat ?? 'YYYY'),
               }),
             )}
           />
@@ -276,7 +296,7 @@ export const Calendar = forwardRef<CalendarRef, CalendarProps>((props, ref) => {
               style={{ width: 'auto', minWidth: '6em' }}
               value={String(value.month())}
               onChange={(month) =>
-                select(clamp(value.month(Number(month))), 'month')
+                select(clamp(withMonth(value.year(), Number(month))), 'month')
               }
               options={months
                 .map((month, index) => ({ label: month, value: String(index) }))
@@ -295,32 +315,51 @@ export const Calendar = forwardRef<CalendarRef, CalendarProps>((props, ref) => {
           />
         </div>
       )}
-      <PickerPanel<Dayjs>
-        direction={direction}
-        prefixCls={props.prefixCls ?? 'tao-calendar-panel'}
-        generateConfig={generateConfig}
-        locale={locale}
-        value={value}
-        mode={mode === 'year' ? 'month' : 'date'}
-        picker={mode === 'year' ? 'month' : 'date'}
-        hideHeader
-        showWeek={props.showWeek}
-        disabledDate={mode === 'year' ? monthDisabled : disabled}
-        onSelect={(date) =>
-          mode === 'year' ? select(clamp(date), 'month') : select(date, 'date')
-        }
-        cellRender={(date, info) => renderCell(date as Dayjs, info)}
-        classNames={{
-          body: names?.body,
-          content: names?.content,
-          item: names?.item,
-        }}
-        styles={{
-          body: styles?.body,
-          content: styles?.content,
-          item: styles?.item,
-        }}
-      />
+      <div
+        data-tao-calendar-body=""
+        className={names?.body}
+        style={styles?.body}
+      >
+        {mode === 'year' ? (
+          <MonthGrid
+            viewDate={value}
+            value={value}
+            monthLabels={months}
+            disabledDate={monthDisabled}
+            onSelect={(date) =>
+              select(clamp(withMonth(date.year(), date.month())), 'month')
+            }
+            renderCell={(date) => renderCell(date, 'month')}
+            className={names?.content}
+            style={styles?.content}
+            cellClassName={names?.item}
+            cellStyle={styles?.item}
+          />
+        ) : (
+          <CalendarGrid
+            viewDate={value}
+            value={value}
+            weekdays={weekdays}
+            weekStartsOn={weekStartsOn}
+            weekColumn={
+              props.showWeek
+                ? {
+                    label: lang.week,
+                    render: (date) =>
+                      (dayjsLocale ? date.locale(dayjsLocale) : date).week(),
+                  }
+                : undefined
+            }
+            disabledDate={disabled}
+            onSelect={(date) => select(date, 'date')}
+            renderCell={(date) => renderCell(date, 'date')}
+            className={names?.content}
+            style={styles?.content}
+            cellClassName={names?.item}
+            cellStyle={styles?.item}
+          />
+        )}
+      </div>
     </div>
   );
 });

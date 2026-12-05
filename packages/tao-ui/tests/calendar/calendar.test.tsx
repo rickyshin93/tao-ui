@@ -18,11 +18,13 @@ test('a disabled provider disables Calendar dates as well as its header', () => 
       />
     </TaoProvider>,
   );
-  fireEvent.click(container.querySelector('[title="2026-11-05"]')!);
-  expect(values).toEqual([]);
-  expect(container.querySelector('[title="2026-11-04"]')?.className).toContain(
-    'selected',
+  fireEvent.click(
+    container.querySelector('[data-tao-calendar-date="2026-11-05"]')!,
   );
+  expect(values).toEqual([]);
+  expect(
+    container.querySelector('[data-tao-calendar-date="2026-11-04"]'),
+  ).toHaveAttribute('data-tao-selected');
 });
 
 test('a custom header is constrained to the same valid range as the default header', () => {
@@ -56,16 +58,18 @@ test('date selection reports its source and controlled state follows the parent'
       onSelect={(_, info) => sources.push(info.source)}
     />,
   );
-  fireEvent.click(container.querySelector('[title="2026-11-05"]')!);
+  fireEvent.click(
+    container.querySelector('[data-tao-calendar-date="2026-11-05"]')!,
+  );
   expect(values).toEqual(['2026-11-05']);
   expect(sources).toEqual(['date']);
-  expect(container.querySelector('[title="2026-11-04"]')?.className).toContain(
-    'selected',
-  );
+  expect(
+    container.querySelector('[data-tao-calendar-date="2026-11-04"]'),
+  ).toHaveAttribute('data-tao-selected');
   rerender(<Calendar value={dayjs('2026-11-05')} />);
-  expect(container.querySelector('[title="2026-11-05"]')?.className).toContain(
-    'selected',
-  );
+  expect(
+    container.querySelector('[data-tao-calendar-date="2026-11-05"]'),
+  ).toHaveAttribute('data-tao-selected');
 });
 
 test('mode and header navigation preserve callback sources and obey the valid range', async () => {
@@ -122,7 +126,9 @@ test('disabled dates cannot select; custom cells and semantic parts render', () 
       styles={{ header: { padding: 7 } }}
     />,
   );
-  fireEvent.click(container.querySelector('[title="2026-11-05"]')!);
+  fireEvent.click(
+    container.querySelector('[data-tao-calendar-date="2026-11-05"]')!,
+  );
   expect(values).toEqual([]);
   expect(screen.getAllByText('Deployment')[0].className).toBe('event-slot');
   expect(container.querySelector('[data-tao-calendar-toolbar]')).toHaveStyle({
@@ -237,9 +243,10 @@ test('year view keeps a month selectable when only its first and last days are d
       onChange={(date) => values.push(date.format('YYYY-MM'))}
     />,
   );
-  const february = container.querySelector('[title="2026-02"]')!;
-  expect(february).not.toHaveAttribute('aria-disabled', 'true');
-  expect(february.className).not.toContain('cell-disabled');
+  const february = container.querySelector(
+    '[data-tao-calendar-date="2026-02"]',
+  )!;
+  expect(february).not.toBeDisabled();
   fireEvent.click(february);
   expect(values).toEqual(['2026-02']);
 });
@@ -296,7 +303,7 @@ test('valid range blocks out-of-range dates and today is marked', () => {
   );
   fireEvent.click(
     container.querySelector(
-      `[title="${today.subtract(1, 'day').format('YYYY-MM-DD')}"]`,
+      `[data-tao-calendar-date="${today.subtract(1, 'day').format('YYYY-MM-DD')}"]`,
     )!,
   );
   expect(change).not.toHaveBeenCalled();
@@ -310,7 +317,11 @@ test('legacy date renderers and semantic body, content and item parts render', (
     <Calendar
       value={dayjs('2026-11-04')}
       dateCellRender={(date) => (date.date() === 9 ? 'Standup' : null)}
-      classNames={{ body: 'cal-body', content: 'cal-content', item: 'cal-item' }}
+      classNames={{
+        body: 'cal-body',
+        content: 'cal-content',
+        item: 'cal-item',
+      }}
       styles={{ item: { color: 'red' } }}
     />,
   );

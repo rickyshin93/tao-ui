@@ -1,4 +1,3 @@
-import pickerLocale from '@rc-component/picker/locale/en_US';
 import {
   createFormMessages,
   createItemCount,
@@ -25,7 +24,15 @@ export const enUS = /*#__PURE__*/ createLocale({
     'Nov',
     'Dec',
   ],
-  pickerLocale,
+  pickerLocale: {
+    locale: 'en_US',
+    week: 'Week',
+    hourSelect: 'Select an hour',
+    minuteSelect: 'Select a minute',
+    secondSelect: 'Select a second',
+    millisecondSelect: 'Select a millisecond',
+    meridiemSelect: 'Select a meridiem',
+  },
   select: 'Select',
   searchPlaceholder: 'Search...',
   search: 'Search',

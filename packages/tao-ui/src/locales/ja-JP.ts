@@ -1,5 +1,4 @@
 import 'dayjs/locale/ja';
-import pickerLocale from '@rc-component/picker/locale/ja_JP';
 import {
   createFormMessages,
   createItemCount,
@@ -26,7 +25,11 @@ export const jaJP = /*#__PURE__*/ createLocale({
     '11月',
     '12月',
   ],
-  pickerLocale,
+  pickerLocale: {
+    locale: 'ja_JP',
+    week: '週',
+    yearFormat: 'YYYY年',
+  },
   select: '選択',
   searchPlaceholder: '検索…',
   search: '検索',

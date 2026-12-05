@@ -1,5 +1,4 @@
 import 'dayjs/locale/tr';
-import pickerLocale from '@rc-component/picker/locale/tr_TR';
 import {
   createFormMessages,
   createItemCount,
@@ -26,7 +25,10 @@ export const trTR = /*#__PURE__*/ createLocale({
     'Kas',
     'Ara',
   ],
-  pickerLocale,
+  pickerLocale: {
+    locale: 'tr_TR',
+    week: 'Hafta',
+  },
   select: 'Seç',
   searchPlaceholder: 'Ara…',
   search: 'Ara',

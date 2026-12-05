@@ -90,7 +90,9 @@ test('hideDisabledOptions removes disabled hours from the column', async () => {
   );
   const hourList = await hours();
   expect(within(hourList).getAllByRole('option')).toHaveLength(10);
-  expect(within(hourList).queryByRole('option', { name: '8 hours' })).toBeNull();
+  expect(
+    within(hourList).queryByRole('option', { name: '8 hours' }),
+  ).toBeNull();
 });
 
 test('needConfirm={false} hides OK and commits the selection when focus leaves', async () => {
@@ -198,9 +200,7 @@ test('column options support ArrowDown and Enter', async () => {
   const ten = option(hourList, '10 hours');
   await waitFor(() => expect(ten.tabIndex).toBe(0));
   fireEvent.keyDown(ten, { key: 'Enter' });
-  await waitFor(() =>
-    expect(screen.getByRole('textbox')).toHaveValue('10:30'),
-  );
+  await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue('10:30'));
   expect(ten).toHaveAttribute('aria-selected', 'true');
 });
 
