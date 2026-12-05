@@ -1,31 +1,65 @@
-import RcImage, { type ImageProps as RcImageProps } from '@rc-component/image';
-import type {
-  GroupPreviewConfig as RcGroupPreviewConfig,
-  PreviewGroupProps as RcPreviewGroupProps,
-} from '@rc-component/image/es/PreviewGroup';
 import {
-  Children,
   type CSSProperties,
-  cloneElement,
   createContext,
+  type ImgHTMLAttributes,
   isValidElement,
+  type KeyboardEvent,
+  type MouseEvent,
   type ReactElement,
   type ReactNode,
+  type SyntheticEvent,
   useContext,
   useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import { useTaoInternalConfig } from '../../provider/tao-provider';
 import { cx } from '../../utils/semantic';
-import { ImageControlIcon } from './image-icons';
+import {
+  COMMON_PROPS,
+  type GetContainer,
+  type ImageElementProps,
+  type ImgInfo,
+  type InternalPreviewConfig,
+  type OperationIcons,
+  type PopupClassNames,
+  type PopupStyles,
+  Preview,
+  type ToolbarRenderInfoType,
+} from './image-preview';
+import type { TransformType } from './image-transform';
 import './image.css';
-import { interopDefault } from '../../utils/interop-default';
 
-const RcImageComponent = /*#__PURE__*/ interopDefault(RcImage);
-const PreviewDisabledContext = createContext(false);
+interface CoverConfig {
+  coverNode?: ReactNode;
+  placement?: 'top' | 'bottom' | 'center';
+}
+interface BasePreviewConfig extends Omit<InternalPreviewConfig, 'countRender'> {
+  cover?: ReactNode | CoverConfig;
+  imageRender?: (
+    originalNode: ReactElement,
+    info: { transform: TransformType; image: ImgInfo },
+  ) => ReactNode;
+  actionsRender?: (
+    originalNode: ReactElement,
+    info: Omit<ToolbarRenderInfoType, 'current' | 'total'>,
+  ) => ReactNode;
+  onOpenChange?: (open: boolean) => void;
+}
+interface BaseGroupPreviewConfig
+  extends Omit<InternalPreviewConfig, 'imageRender'> {
+  current?: number;
+  imageRender?: (
+    originalNode: ReactElement,
+    info: { transform: TransformType; current: number; image: ImgInfo },
+  ) => ReactNode;
+  onOpenChange?: (value: boolean, info: { current: number }) => void;
+  onChange?: (current: number, prevCurrent: number) => void;
+}
 
-type RcPreviewConfig = Exclude<NonNullable<RcImageProps['preview']>, boolean>;
 export type ImageSemanticPart =
   | 'root'
   | 'image'
@@ -47,10 +81,12 @@ export type ProgressStyles = Partial<
   Record<keyof ProgressClassNames, CSSProperties>
 >;
 export type ImageSemanticType = {
-  classNames?: RcImageProps['classNames'] & {
+  classNames?: Partial<Record<'root' | 'image' | 'cover', string>> & {
+    popup?: PopupClassNames;
     placeholder?: { progress?: ProgressClassNames };
   };
-  styles?: RcImageProps['styles'] & {
+  styles?: Partial<Record<'root' | 'image' | 'cover', CSSProperties>> & {
+    popup?: PopupStyles;
     placeholder?: { progress?: ProgressStyles };
   };
 };
@@ -62,20 +98,20 @@ export type DeprecatedPreviewConfig = {
   rootClassName?: string;
   forceRender?: boolean;
   destroyOnClose?: boolean;
-  toolbarRender?: RcPreviewConfig['actionsRender'];
+  toolbarRender?: BasePreviewConfig['actionsRender'];
 };
-export type PreviewConfig = Omit<RcPreviewConfig, 'maskClosable'> &
+export type PreviewConfig = Omit<BasePreviewConfig, 'maskClosable'> &
   DeprecatedPreviewConfig & {
     onVisibleChange?: (visible: boolean, prevVisible: boolean) => void;
     maskClassName?: string;
     mask?: ImageMask | ReactNode;
   };
 export type GroupPreviewConfig = Omit<
-  RcGroupPreviewConfig,
+  BaseGroupPreviewConfig,
   'maskClosable' | 'toolbarRender'
 > &
   Omit<DeprecatedPreviewConfig, 'toolbarRender'> & {
-    toolbarRender?: RcGroupPreviewConfig['actionsRender'];
+    toolbarRender?: BaseGroupPreviewConfig['actionsRender'];
     onVisibleChange?: (
       visible: boolean,
       prevVisible: boolean,
@@ -92,9 +128,17 @@ export type PlaceholderType =
   | { progress?: boolean | ImageProgressConfig };
 export interface ImageProps
   extends Omit<
-    RcImageProps,
-    'preview' | 'classNames' | 'styles' | 'placeholder'
+    ImgHTMLAttributes<HTMLImageElement>,
+    'placeholder' | 'onClick' | 'onKeyDown'
   > {
+  prefixCls?: string;
+  previewPrefixCls?: string;
+  rootClassName?: string;
+  src?: string;
+  fallback?: string;
+  onClick?: (event: MouseEvent<HTMLDivElement>) => void;
+  onError?: (event: SyntheticEvent<HTMLImageElement, Event>) => void;
+  onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
   preview?: boolean | PreviewConfig;
   wrapperStyle?: CSSProperties;
   classNames?:
@@ -105,8 +149,12 @@ export interface ImageProps
     | ((info: { props: ImageProps }) => ImageSemanticType['styles']);
   placeholder?: PlaceholderType;
 }
-export interface PreviewGroupProps
-  extends Omit<RcPreviewGroupProps, 'preview' | 'classNames' | 'styles'> {
+export interface PreviewGroupProps {
+  previewPrefixCls?: string;
+  icons?: OperationIcons;
+  items?: (string | ImageElementProps)[];
+  fallback?: string;
+  children?: ReactNode;
   preview?: boolean | GroupPreviewConfig;
   classNames?:
     | ImageSemanticType['classNames']
@@ -116,176 +164,122 @@ export interface PreviewGroupProps
     | ((info: { props: ImageProps }) => ImageSemanticType['styles']);
 }
 
-function usePreviewContainer(
-  getContainer: RcPreviewConfig['getContainer'],
-  allowCreate: boolean,
+type GroupItem = { data: ImageElementProps; canPreview: boolean };
+interface GroupApi {
+  disabled: boolean;
+  register: (id: string, item: GroupItem) => () => void;
+  open: (id: string, src: string | undefined) => void;
+}
+const GroupContext = createContext<GroupApi | null>(null);
+
+/** A host div carrying the provider theme, created on first open. */
+function usePreviewHost(
+  getContainer: GetContainer | undefined,
+  open: boolean,
   disabled: boolean,
 ) {
   const { tokenStyle, mode, compact } = useTaoInternalConfig();
-  const containerRef = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-    if (mode === 'light') delete container.dataset.taoTheme;
-    else container.dataset.taoTheme = mode;
-    if (compact) container.dataset.taoDensity = 'compact';
-    else delete container.dataset.taoDensity;
-    container.removeAttribute('style');
-    for (const [key, value] of Object.entries(tokenStyle ?? {}))
-      container.style.setProperty(key, String(value));
-  }, [tokenStyle, mode, compact]);
-  useEffect(() => {
-    if (!disabled && getContainer !== false) return;
-    containerRef.current?.remove();
-    containerRef.current = null;
-  }, [disabled, getContainer]);
-  useEffect(
-    () => () => {
-      containerRef.current?.remove();
-      containerRef.current = null;
-    },
-    [],
-  );
-  if (disabled) return undefined;
-  if (getContainer === false) return false;
-  return () => {
-    if (!allowCreate && !containerRef.current) return null;
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  const hostRef = useRef<HTMLElement | null>(null);
+  const inactive = disabled || getContainer === false;
+  useLayoutEffect(() => {
+    const previous = hostRef.current;
+    if (inactive || (!open && !previous)) {
+      if (inactive && previous) {
+        previous.remove();
+        hostRef.current = null;
+        setHost(null);
+      }
+      return;
+    }
     const target =
       typeof getContainer === 'function'
         ? getContainer()
         : typeof getContainer === 'string'
           ? document.querySelector(getContainer)
           : (getContainer ?? document.body);
-    const previous = containerRef.current;
-    if (previous && previous.parentNode === target) return previous;
-    if (previous) queueMicrotask(() => previous.remove());
-    if (!target) {
-      containerRef.current = null;
-      return null;
+    if (previous && previous.parentNode === target) return;
+    previous?.remove();
+    const next = target?.ownerDocument.createElement('div') ?? null;
+    if (next) {
+      next.dataset.taoImagePopup = '';
+      next.dataset.taoProvider = '';
+      target?.appendChild(next);
     }
-    const container = target.ownerDocument.createElement('div');
-    container.dataset.taoImagePopup = '';
-    container.dataset.taoProvider = '';
-    if (mode !== 'light') container.dataset.taoTheme = mode;
-    if (compact) container.dataset.taoDensity = 'compact';
+    hostRef.current = next;
+    setHost(next);
+  });
+  useLayoutEffect(() => {
+    if (!host) return;
+    if (mode === 'light') delete host.dataset.taoTheme;
+    else host.dataset.taoTheme = mode;
+    if (compact) host.dataset.taoDensity = 'compact';
+    else delete host.dataset.taoDensity;
+    host.removeAttribute('style');
     for (const [key, value] of Object.entries(tokenStyle ?? {}))
-      container.style.setProperty(key, String(value));
-    target.appendChild(container);
-    containerRef.current = container;
-    return container;
-  };
+      host.style.setProperty(key, String(value));
+  }, [host, tokenStyle, mode, compact]);
+  useEffect(
+    () => () => {
+      hostRef.current?.remove();
+      hostRef.current = null;
+    },
+    [],
+  );
+  if (disabled) return null;
+  return getContainer === false ? false : host;
 }
 
-function usePreviewOptions(
-  preview: ImageProps['preview'] | PreviewGroupProps['preview'],
-  internalOpen: boolean,
-) {
-  const { locale } = useTaoInternalConfig();
-  const groupDisabled = useContext(PreviewDisabledContext);
-  const raw = typeof preview === 'object' ? preview : {};
-  const {
-    visible,
-    open,
-    rootClassName,
-    forceRender: _forceRender,
-    destroyOnClose: _destroyOnClose,
-    toolbarRender,
-    mask,
-    getContainer,
-    ...rest
-  } = raw;
-  const disabled = groupDisabled || preview === false;
-  const container = usePreviewContainer(
-    getContainer,
-    !disabled && (open ?? visible ?? internalOpen),
-    disabled,
-  );
-  const iterableMask =
+function resolveMask(mask: PreviewConfig['mask']) {
+  const iterable =
     mask !== null && typeof mask === 'object' && Symbol.iterator in mask
       ? (mask as Iterable<ReactNode>)
       : undefined;
-  const maskCover =
+  const cover =
     typeof mask === 'string' || typeof mask === 'number' || isValidElement(mask)
       ? mask
-      : iterableMask;
-  const maskConfig =
+      : iterable;
+  const config =
     typeof mask === 'object' &&
     mask !== null &&
     !isValidElement(mask) &&
-    !iterableMask
+    !iterable
       ? (mask as Exclude<ImageMask, boolean>)
       : undefined;
-  const icons: RcPreviewConfig['icons'] = {
-    close: <ImageControlIcon name="close" label={locale.close} />,
-    prev: <ImageControlIcon name="prev" label={locale.previous} />,
-    next: <ImageControlIcon name="next" label={locale.next} />,
-    rotateLeft: <ImageControlIcon name="rotateLeft" />,
-    rotateRight: <ImageControlIcon name="rotateRight" />,
-    zoomIn: <ImageControlIcon name="zoomIn" />,
-    zoomOut: <ImageControlIcon name="zoomOut" />,
-    flipX: <ImageControlIcon name="flipX" />,
-    flipY: <ImageControlIcon name="flipY" />,
-    ...raw.icons,
-  };
-  const actionLabels: Record<string, string> = {
-    prev: locale.previous,
-    next: locale.next,
-    flipY: locale.messages.flipY,
-    flipX: locale.messages.flipX,
-    rotateLeft: locale.messages.rotateLeft,
-    rotateRight: locale.messages.rotateRight,
-    zoomOut: locale.messages.zoomOut,
-    zoomIn: locale.messages.zoomIn,
-  };
-  const localizeAction = (node: ReactNode): ReactNode => {
-    if (!isValidElement<{ 'aria-label'?: string }>(node)) return node;
-    const label = actionLabels[node.props['aria-label'] ?? ''];
-    return label === undefined
-      ? node
-      : cloneElement(node, { 'aria-label': label });
-  };
-  const renderActions = raw.actionsRender ?? toolbarRender;
-  const actionsRender: NonNullable<RcGroupPreviewConfig['actionsRender']> = (
-    original,
-    info,
-  ) => {
-    const actions = original as ReactElement<{ children: ReactNode }>;
-    const localized = cloneElement(
-      actions,
-      undefined,
-      Children.map(actions.props.children, localizeAction),
-    );
-    return renderActions
-      ? renderActions(localized, {
-          ...info,
-          icons: {
-            prevIcon: localizeAction(info.icons.prevIcon),
-            nextIcon: localizeAction(info.icons.nextIcon),
-            flipYIcon: localizeAction(info.icons.flipYIcon),
-            flipXIcon: localizeAction(info.icons.flipXIcon),
-            rotateLeftIcon: localizeAction(info.icons.rotateLeftIcon),
-            rotateRightIcon: localizeAction(info.icons.rotateRightIcon),
-            zoomOutIcon: localizeAction(info.icons.zoomOutIcon),
-            zoomInIcon: localizeAction(info.icons.zoomInIcon),
-          },
-        })
-      : localized;
-  };
   return {
-    disabled,
-    raw,
-    maskCover,
-    hiddenMask: mask === false || maskConfig?.enabled === false,
-    blurMask: maskConfig?.blur,
-    config: {
-      ...rest,
-      open: open ?? visible,
-      rootClassName,
-      getContainer: container,
-      icons,
-      motionName: 'tao-image-preview-fade',
-      maskClosable: maskConfig?.closable ?? true,
-      actionsRender,
+    cover,
+    hidden: mask === false || config?.enabled === false,
+    blur: config?.blur,
+    closable: config?.closable ?? true,
+  };
+}
+
+function resolveSemantics<T extends ImageProps | PreviewGroupProps>(
+  props: T,
+  info: ImageProps,
+) {
+  const { classNames, styles } = props;
+  return {
+    classes:
+      typeof classNames === 'function'
+        ? classNames({ props: info })
+        : classNames,
+    css: typeof styles === 'function' ? styles({ props: info }) : styles,
+  };
+}
+
+function popupStyles(
+  css: ImageSemanticType['styles'],
+  tokenStyle: CSSProperties | undefined,
+  mask: ReturnType<typeof resolveMask>,
+): PopupStyles {
+  return {
+    ...css?.popup,
+    root: { ...tokenStyle, ...css?.popup?.root },
+    mask: {
+      ...(mask.hidden ? { background: 'transparent' } : {}),
+      ...(mask.blur ? { backdropFilter: 'blur(4px)' } : {}),
+      ...css?.popup?.mask,
     },
   };
 }
@@ -299,12 +293,7 @@ function ImageProgress({
   progress?: ImageProgressConfig;
   placeholder?: ReactNode;
 }) {
-  const classes =
-    typeof props.classNames === 'function'
-      ? props.classNames({ props })
-      : props.classNames;
-  const styles =
-    typeof props.styles === 'function' ? props.styles({ props }) : props.styles;
+  const { classes, css: styles } = resolveSemantics(props, props);
   const { tokenStyle, locale } = useTaoInternalConfig();
   const cn = classes?.placeholder?.progress;
   const st = styles?.placeholder?.progress;
@@ -384,19 +373,31 @@ function ImageProgress({
 
 function ImageBase(props: ImageProps) {
   const { tokenStyle } = useTaoInternalConfig();
+  const group = useContext(GroupContext);
+  const id = useId();
   const [internalOpen, setInternalOpen] = useState(false);
   const {
     preview,
-    wrapperStyle,
-    classNames,
-    styles,
+    wrapperStyle: _wrapperStyle,
+    classNames: _classNames,
+    styles: _styles,
     placeholder,
     prefixCls = 'tao-image',
+    previewPrefixCls = 'tao-image-preview',
+    rootClassName,
+    className,
+    style,
+    width,
+    height,
+    src,
+    alt,
+    fallback,
+    onClick,
+    onError,
+    onKeyDown,
     ...rest
   } = props;
-  const classes =
-    typeof classNames === 'function' ? classNames({ props }) : classNames;
-  const css = typeof styles === 'function' ? styles({ props }) : styles;
+  const { classes, css } = resolveSemantics(props, props);
   const raw = typeof preview === 'object' ? preview : {};
   const isProgressConfig =
     placeholder !== null &&
@@ -406,12 +407,49 @@ function ImageBase(props: ImageProps) {
   const progress = isProgressConfig ? placeholder.progress : undefined;
   const showPlaceholder =
     !!progress ||
-    (!props.src && (!!placeholder || placeholder === 0) && !isProgressConfig);
-  const { disabled, config, hiddenMask, blurMask, maskCover } =
-    usePreviewOptions(showPlaceholder ? false : preview, internalOpen);
+    (!src && (!!placeholder || placeholder === 0) && !isProgressConfig);
+  const canPreview = !showPlaceholder && preview !== false && !group?.disabled;
+  const controlledOpen = raw.open ?? raw.visible;
+  const open = canPreview && (controlledOpen ?? internalOpen);
+  const host = usePreviewHost(raw.getContainer, open, !canPreview || !!group);
   useEffect(() => {
-    if (disabled || config.open !== undefined) setInternalOpen(false);
-  }, [disabled, config.open]);
+    if (!canPreview || controlledOpen !== undefined) setInternalOpen(false);
+  }, [canPreview, controlledOpen]);
+
+  // Image status: a custom placeholder shows until load; errors swap in the fallback.
+  const customPlaceholder =
+    !isProgressConfig && !!placeholder && placeholder !== true;
+  const [status, setStatus] = useState<'loading' | 'normal' | 'error'>(
+    customPlaceholder ? 'loading' : 'normal',
+  );
+  const statusSrc = useRef(src);
+  useEffect(() => {
+    if (statusSrc.current === src) return;
+    statusSrc.current = src;
+    setStatus(customPlaceholder ? 'loading' : 'normal');
+  }, [src, customPlaceholder]);
+
+  const commonProps = Object.fromEntries(
+    COMMON_PROPS.flatMap((key) =>
+      props[key] === undefined ? [] : [[key, props[key]]],
+    ),
+  ) as ImageElementProps;
+  const previewSrc = raw.src ?? src;
+  const registerData = {
+    data: { ...commonProps, src: previewSrc },
+    canPreview,
+  };
+  const registerKey = JSON.stringify(registerData);
+  const latestRegister = useRef(registerData);
+  latestRegister.current = registerData;
+  const register = group?.register;
+  // Register on mount and refresh in place so the group keeps mount order.
+  useEffect(() => register?.(id, latestRegister.current), [register, id]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: registerKey tracks the data
+  useEffect(() => {
+    register?.(id, latestRegister.current);
+  }, [registerKey]);
+
   if (showPlaceholder)
     return (
       <ImageProgress
@@ -420,107 +458,248 @@ function ImageBase(props: ImageProps) {
         placeholder={isProgressConfig ? undefined : (placeholder as ReactNode)}
       />
     );
+
+  const mask = resolveMask(raw.mask);
+  const cover = raw.cover ?? mask.cover ?? <span aria-hidden="true">⌕</span>;
+  const coverConfig =
+    cover !== null &&
+    typeof cover === 'object' &&
+    !isValidElement(cover) &&
+    !(Symbol.iterator in cover)
+      ? (cover as CoverConfig)
+      : undefined;
+  const coverPlacement = coverConfig?.placement ?? 'center';
+  const coverNode = coverConfig ? coverConfig.coverNode : (cover as ReactNode);
+  const setOpen = (next: boolean) => {
+    if (controlledOpen === undefined) setInternalOpen(next);
+    if (raw.onOpenChange) raw.onOpenChange(next);
+    else raw.onVisibleChange?.(next, !next);
+  };
+  const trigger = () => {
+    if (group) group.open(id, previewSrc);
+    else setOpen(true);
+  };
+  const domProps = Object.fromEntries(
+    Object.entries(rest).filter(
+      ([key]) => !(COMMON_PROPS as readonly string[]).includes(key),
+    ),
+  );
   return (
     <span data-tao-image-inline="">
-      <RcImageComponent
-        {...rest}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: role is button whenever it is interactive */}
+      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: role is button whenever it is labelled */}
+      <div
+        {...domProps}
         data-tao-image=""
-        prefixCls={prefixCls}
-        previewPrefixCls="tao-image-preview"
-        classNames={{
-          ...classes,
-          cover: cx(classes?.cover, raw.maskClassName),
-        }}
-        styles={{
-          ...css,
-          root: { ...tokenStyle, ...wrapperStyle, ...css?.root },
-          popup: {
-            ...css?.popup,
-            root: { ...tokenStyle, ...css?.popup?.root },
-            mask: {
-              ...(hiddenMask ? { background: 'transparent' } : {}),
-              ...(blurMask ? { backdropFilter: 'blur(4px)' } : {}),
-              ...css?.popup?.mask,
-            },
-          },
-        }}
-        placeholder={isProgressConfig ? undefined : (placeholder as ReactNode)}
-        preview={
-          disabled
-            ? false
-            : ({
-                ...config,
-                open: config.open ?? internalOpen,
-                cover: raw.cover ?? maskCover ?? (
-                  <span aria-hidden="true">⌕</span>
-                ),
-                onOpenChange: (open) => {
-                  if (config.open === undefined) setInternalOpen(open);
-                  if (raw.onOpenChange) raw.onOpenChange(open);
-                  else raw.onVisibleChange?.(open, !open);
-                },
-              } as RcPreviewConfig)
+        data-tao-status={status === 'error' ? 'error' : undefined}
+        className={cx(
+          prefixCls,
+          rootClassName,
+          classes?.root,
+          status === 'error' && `${prefixCls}-error`,
+        )}
+        role={canPreview ? 'button' : (domProps.role as string | undefined)}
+        tabIndex={
+          canPreview && rest.tabIndex == null ? 0 : (rest.tabIndex as number)
         }
-      />
+        aria-label={
+          canPreview ? (rest['aria-label'] ?? alt) : rest['aria-label']
+        }
+        style={{ width, height, ...tokenStyle, ..._wrapperStyle, ...css?.root }}
+        onClick={(event) => {
+          if (canPreview) trigger();
+          onClick?.(event);
+        }}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (!canPreview || (event.key !== 'Enter' && event.key !== ' '))
+            return;
+          event.preventDefault();
+          trigger();
+        }}
+      >
+        <img
+          {...commonProps}
+          alt={alt}
+          ref={(image) => {
+            if (
+              status === 'loading' &&
+              image?.complete &&
+              (image.naturalWidth || image.naturalHeight)
+            )
+              setStatus('normal');
+          }}
+          className={cx(
+            `${prefixCls}-img`,
+            placeholder === true && `${prefixCls}-img-placeholder`,
+            classes?.image,
+            className,
+          )}
+          style={{ height, ...css?.image, ...style }}
+          src={status === 'error' && fallback ? fallback : src}
+          width={width}
+          height={height}
+          onLoad={() => {
+            if (status !== 'error') setStatus('normal');
+          }}
+          onError={(event) => {
+            setStatus('error');
+            onError?.(event);
+          }}
+        />
+        {status === 'loading' && (
+          <div
+            aria-hidden="true"
+            data-tao-image-placeholder=""
+            className={`${prefixCls}-placeholder`}
+          >
+            {placeholder as ReactNode}
+          </div>
+        )}
+        {canPreview && cover !== false && (
+          <div
+            data-tao-image-cover={coverPlacement}
+            className={cx(
+              `${prefixCls}-cover`,
+              classes?.cover,
+              raw.maskClassName,
+              `${prefixCls}-cover-${coverPlacement}`,
+            )}
+            style={{
+              display: style?.display === 'none' ? 'none' : undefined,
+              ...css?.cover,
+            }}
+          >
+            {coverNode}
+          </div>
+        )}
+      </div>
+      {canPreview && !group && (
+        <Preview
+          open={open}
+          onClose={() => setOpen(false)}
+          host={host}
+          prefixCls={previewPrefixCls}
+          src={previewSrc}
+          alt={alt}
+          fallback={fallback}
+          imgProps={commonProps}
+          imageInfo={{ width, height }}
+          config={{
+            ...raw,
+            rootClassName: cx(raw.rootClassName, rootClassName),
+            actionsRender: (raw.actionsRender ??
+              raw.toolbarRender) as InternalPreviewConfig['actionsRender'],
+            imageRender:
+              raw.imageRender as InternalPreviewConfig['imageRender'],
+          }}
+          maskClosable={mask.closable}
+          classNames={classes?.popup}
+          styles={popupStyles(css, tokenStyle, mask)}
+        />
+      )}
     </span>
   );
 }
 
 export function ImagePreviewGroup(props: PreviewGroupProps) {
   const { tokenStyle } = useTaoInternalConfig();
-  const { preview, classNames, styles, children, ...rest } = props;
-  const classes =
-    typeof classNames === 'function'
-      ? classNames({ props: props as ImageProps })
-      : classNames;
-  const css =
-    typeof styles === 'function'
-      ? styles({ props: props as ImageProps })
-      : styles;
-  const [internalOpen, setInternalOpen] = useState(false);
-  const { disabled, config, hiddenMask, blurMask } = usePreviewOptions(
+  const {
     preview,
-    internalOpen,
-  );
+    children,
+    items,
+    fallback,
+    previewPrefixCls = 'tao-image-preview',
+  } = props;
+  const { classes, css } = resolveSemantics(props, props as ImageProps);
   const raw = typeof preview === 'object' ? preview : {};
+  const disabled = preview === false;
+  const [registered, setRegistered] = useState<Record<string, GroupItem>>({});
+  const merged: ImageElementProps[] = items
+    ? items.map((item) => (typeof item === 'string' ? { src: item } : item))
+    : Object.values(registered).flatMap((item) =>
+        item.canPreview ? [item.data] : [],
+      );
+  const ids = items
+    ? []
+    : Object.keys(registered).filter((key) => registered[key].canPreview);
+  const [internalCurrent, setInternalCurrent] = useState(0);
+  const current = raw.current ?? internalCurrent;
+  const [internalOpen, setInternalOpen] = useState(false);
+  const controlledOpen = raw.open ?? raw.visible;
+  const open = !disabled && (controlledOpen ?? internalOpen);
+  const keepIndex = useRef(false);
+  const host = usePreviewHost(raw.getContainer, open, disabled);
+
   useEffect(() => {
-    if (disabled || config.open !== undefined) setInternalOpen(false);
-  }, [disabled, config.open]);
+    if (disabled || controlledOpen !== undefined) setInternalOpen(false);
+  }, [disabled, controlledOpen]);
+  useEffect(() => {
+    if (!open) keepIndex.current = false;
+    else if (!keepIndex.current) setInternalCurrent(0);
+  }, [open]);
+
+  const setOpen = (next: boolean, index = current) => {
+    if (next === open) return;
+    if (controlledOpen === undefined) setInternalOpen(next);
+    if (raw.onOpenChange) raw.onOpenChange(next, { current: index });
+    else raw.onVisibleChange?.(next, !next, index);
+  };
+  const latest = useRef({ items, merged, ids, setOpen });
+  latest.current = { items, merged, ids, setOpen };
+  const [api] = useState<Omit<GroupApi, 'disabled'>>(() => ({
+    register: (id, item) => {
+      // Keys are kept in mount order by stable sequence ids.
+      setRegistered((previous) => ({ ...previous, [id]: item }));
+      return () => setRegistered(({ [id]: _removed, ...others }) => others);
+    },
+    open: (id, src) => {
+      const state = latest.current;
+      const index = state.items
+        ? state.merged.findIndex((item) => item.src === src)
+        : state.ids.indexOf(id);
+      const next = index < 0 ? 0 : index;
+      keepIndex.current = true;
+      setInternalCurrent(next);
+      state.setOpen(true, next);
+    },
+  }));
+  const context = useMemo(() => ({ ...api, disabled }), [api, disabled]);
+  const { src, alt, ...imgProps } = merged[current] ?? {};
+  const mask = resolveMask(raw.mask);
   return (
     <span data-tao-image-group="">
-      <RcImageComponent.PreviewGroup
-        {...rest}
-        previewPrefixCls="tao-image-preview"
-        classNames={classes}
-        styles={{
-          ...css,
-          popup: {
-            ...css?.popup,
-            root: { ...tokenStyle, ...css?.popup?.root },
-            mask: {
-              ...(hiddenMask ? { background: 'transparent' } : {}),
-              ...(blurMask ? { backdropFilter: 'blur(4px)' } : {}),
-              ...css?.popup?.mask,
+      <GroupContext.Provider value={context}>{children}</GroupContext.Provider>
+      {!disabled && (
+        <Preview
+          open={open}
+          onClose={() => setOpen(false)}
+          host={host}
+          prefixCls={previewPrefixCls}
+          src={src}
+          alt={raw.alt ?? alt}
+          fallback={fallback}
+          imgProps={imgProps}
+          config={{
+            ...raw,
+            icons: { ...props.icons, ...raw.icons },
+            actionsRender: raw.actionsRender ?? raw.toolbarRender,
+            imageRender:
+              raw.imageRender as InternalPreviewConfig['imageRender'],
+          }}
+          maskClosable={mask.closable}
+          group={{
+            current,
+            count: merged.length,
+            onChange: (next, prev) => {
+              setInternalCurrent(next);
+              raw.onChange?.(next, prev);
             },
-          },
-        }}
-        preview={
-          {
-            ...config,
-            open: !disabled && (config.open ?? internalOpen),
-            motionName: disabled ? '' : config.motionName,
-            onOpenChange: (open, info) => {
-              if (config.open === undefined) setInternalOpen(open);
-              if (raw.onOpenChange) raw.onOpenChange(open, info);
-              else raw.onVisibleChange?.(open, !open, info.current);
-            },
-          } as RcGroupPreviewConfig
-        }
-      >
-        <PreviewDisabledContext.Provider value={disabled}>
-          {children}
-        </PreviewDisabledContext.Provider>
-      </RcImageComponent.PreviewGroup>
+          }}
+          classNames={classes?.popup}
+          styles={popupStyles(css, tokenStyle, mask)}
+        />
+      )}
     </span>
   );
 }
