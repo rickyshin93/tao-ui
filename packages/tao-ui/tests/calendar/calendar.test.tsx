@@ -6,7 +6,7 @@ import {
   Calendar,
   type CalendarRef,
 } from '../../src/components/calendar/calendar';
-import { TaoProvider } from '../../src/provider/tao-provider';
+import { TaoProvider, zhCN } from '../../src/provider/tao-provider';
 
 test('a disabled provider disables Calendar dates as well as its header', () => {
   const values: string[] = [];
@@ -18,11 +18,13 @@ test('a disabled provider disables Calendar dates as well as its header', () => 
       />
     </TaoProvider>,
   );
-  fireEvent.click(container.querySelector('[title="2026-11-05"]')!);
-  expect(values).toEqual([]);
-  expect(container.querySelector('[title="2026-11-04"]')?.className).toContain(
-    'selected',
+  fireEvent.click(
+    container.querySelector('[data-tao-calendar-date="2026-11-05"]')!,
   );
+  expect(values).toEqual([]);
+  expect(
+    container.querySelector('[data-tao-calendar-date="2026-11-04"]'),
+  ).toHaveAttribute('data-tao-selected');
 });
 
 test('a custom header is constrained to the same valid range as the default header', () => {
@@ -56,16 +58,18 @@ test('date selection reports its source and controlled state follows the parent'
       onSelect={(_, info) => sources.push(info.source)}
     />,
   );
-  fireEvent.click(container.querySelector('[title="2026-11-05"]')!);
+  fireEvent.click(
+    container.querySelector('[data-tao-calendar-date="2026-11-05"]')!,
+  );
   expect(values).toEqual(['2026-11-05']);
   expect(sources).toEqual(['date']);
-  expect(container.querySelector('[title="2026-11-04"]')?.className).toContain(
-    'selected',
-  );
+  expect(
+    container.querySelector('[data-tao-calendar-date="2026-11-04"]'),
+  ).toHaveAttribute('data-tao-selected');
   rerender(<Calendar value={dayjs('2026-11-05')} />);
-  expect(container.querySelector('[title="2026-11-05"]')?.className).toContain(
-    'selected',
-  );
+  expect(
+    container.querySelector('[data-tao-calendar-date="2026-11-05"]'),
+  ).toHaveAttribute('data-tao-selected');
 });
 
 test('mode and header navigation preserve callback sources and obey the valid range', async () => {
@@ -122,7 +126,9 @@ test('disabled dates cannot select; custom cells and semantic parts render', () 
       styles={{ header: { padding: 7 } }}
     />,
   );
-  fireEvent.click(container.querySelector('[title="2026-11-05"]')!);
+  fireEvent.click(
+    container.querySelector('[data-tao-calendar-date="2026-11-05"]')!,
+  );
   expect(values).toEqual([]);
   expect(screen.getAllByText('Deployment')[0].className).toBe('event-slot');
   expect(container.querySelector('[data-tao-calendar-toolbar]')).toHaveStyle({
@@ -237,9 +243,115 @@ test('year view keeps a month selectable when only its first and last days are d
       onChange={(date) => values.push(date.format('YYYY-MM'))}
     />,
   );
-  const february = container.querySelector('[title="2026-02"]')!;
-  expect(february).not.toHaveAttribute('aria-disabled', 'true');
-  expect(february.className).not.toContain('cell-disabled');
+  const february = container.querySelector(
+    '[data-tao-calendar-date="2026-02"]',
+  )!;
+  expect(february).not.toBeDisabled();
   fireEvent.click(february);
   expect(values).toEqual(['2026-02']);
+});
+
+test('showWeek adds a localized week-number column', () => {
+  const { container } = render(
+    <Calendar value={dayjs('2026-11-04')} showWeek fullscreen={false} />,
+  );
+  expect(container.querySelector('thead th')).toHaveTextContent('Week');
+  expect(screen.getByText('45')).toBeTruthy();
+});
+
+test('provider locale drives weekday order, month names and year labels', () => {
+  const { container } = render(
+    <TaoProvider locale={zhCN}>
+      <Calendar value={dayjs('2026-11-04')} />
+    </TaoProvider>,
+  );
+  expect(container.querySelector('thead th')).toHaveTextContent('一');
+  expect(screen.getByRole('combobox', { name: '月' })).toHaveTextContent(
+    '11月',
+  );
+  expect(screen.getByRole('combobox', { name: '年' })).toHaveTextContent(
+    '2026年',
+  );
+});
+
+test('year view renders month cells with legacy month renderers', () => {
+  const values: string[] = [];
+  render(
+    <Calendar
+      mode="year"
+      defaultValue={dayjs('2026-11-04')}
+      monthCellRender={(date) => (date.month() === 2 ? 'Quarter close' : null)}
+      onSelect={(date, info) =>
+        values.push(`${date.format('YYYY-MM')}:${info.source}`)
+      }
+    />,
+  );
+  expect(screen.getByText('Quarter close')).toBeTruthy();
+  fireEvent.click(screen.getByText('Mar'));
+  expect(values).toEqual(['2026-03:month']);
+});
+
+test('valid range blocks out-of-range dates and today is marked', () => {
+  const change = rstest.fn();
+  const today = dayjs();
+  const { container } = render(
+    <Calendar
+      defaultValue={today}
+      validRange={[today, today.add(1, 'day')]}
+      onChange={change}
+    />,
+  );
+  fireEvent.click(
+    container.querySelector(
+      `[data-tao-calendar-date="${today.subtract(1, 'day').format('YYYY-MM-DD')}"]`,
+    )!,
+  );
+  expect(change).not.toHaveBeenCalled();
+  expect(
+    container.querySelectorAll('[data-tao-calendar-item][data-today]'),
+  ).toHaveLength(1);
+});
+
+test('legacy date renderers and semantic body, content and item parts render', () => {
+  const { container, rerender } = render(
+    <Calendar
+      value={dayjs('2026-11-04')}
+      dateCellRender={(date) => (date.date() === 9 ? 'Standup' : null)}
+      classNames={{
+        body: 'cal-body',
+        content: 'cal-content',
+        item: 'cal-item',
+      }}
+      styles={{ item: { color: 'red' } }}
+    />,
+  );
+  expect(screen.getAllByText('Standup').length).toBeGreaterThan(0);
+  expect(container.querySelector('.cal-body')).toBeTruthy();
+  expect(container.querySelector('.cal-content')).toBeTruthy();
+  expect(container.querySelectorAll('.cal-item')).toHaveLength(42);
+  expect(container.querySelector('.cal-item')).toHaveStyle({ color: 'red' });
+  rerender(
+    <Calendar
+      value={dayjs('2026-11-04')}
+      dateFullCellRender={(date) => <b>D{date.date()}</b>}
+    />,
+  );
+  expect(screen.getAllByText('D4').length).toBeGreaterThan(0);
+});
+
+test('fullCellRender receives the cell type and today', () => {
+  const types = new Set<string>();
+  render(
+    <Calendar
+      mode="year"
+      value={dayjs('2026-11-04')}
+      fullCellRender={(date, info) => {
+        types.add(info.type);
+        expect(info.today.isSame(dayjs(), 'day')).toBe(true);
+        return <i>M{date.month()}</i>;
+      }}
+    />,
+  );
+  expect(types).toEqual(new Set(['month']));
+  expect(screen.getByText('M10')).toBeTruthy();
 });

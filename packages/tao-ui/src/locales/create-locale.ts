@@ -30,43 +30,18 @@ export function createLocale(definition: LocaleDefinition): BuiltinTaoLocale {
       return formatter.format(date);
     };
   };
-  const pickerLabel = (
-    current: string | undefined,
-    englishDefault: string,
-    translated: string,
-  ) =>
-    definition.locale === 'en_US' || (current && current !== englishDefault)
-      ? current
-      : translated;
+  // Locales without dedicated picker labels reuse their column names.
+  const picker = definition.pickerLocale;
   return {
     ...definition,
     pickerLocale: {
-      ...definition.pickerLocale,
-      hourSelect: pickerLabel(
-        definition.pickerLocale.hourSelect,
-        'Select an hour',
-        definition.hour,
-      ),
-      minuteSelect: pickerLabel(
-        definition.pickerLocale.minuteSelect,
-        'Select a minute',
-        definition.minute,
-      ),
-      secondSelect: pickerLabel(
-        definition.pickerLocale.secondSelect,
-        'Select a second',
-        definition.second,
-      ),
-      millisecondSelect: pickerLabel(
-        definition.pickerLocale.millisecondSelect,
-        'Select a millisecond',
-        definition.messages.millisecond,
-      ),
-      meridiemSelect: pickerLabel(
-        definition.pickerLocale.meridiemSelect,
-        'Select a meridiem',
-        definition.messages.meridiem,
-      ),
+      ...picker,
+      hourSelect: picker.hourSelect ?? definition.hour,
+      minuteSelect: picker.minuteSelect ?? definition.minute,
+      secondSelect: picker.secondSelect ?? definition.second,
+      millisecondSelect:
+        picker.millisecondSelect ?? definition.messages.millisecond,
+      meridiemSelect: picker.meridiemSelect ?? definition.messages.meridiem,
     },
     monthTitle: title('short'),
     calendarTitle: title('long'),

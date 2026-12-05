@@ -11,6 +11,12 @@ dayjs.extend(customParseFormat);
 dayjs.extend(localizedFormat);
 dayjs.extend(localeData);
 
+/** Maps a picker locale id (`zh_CN`, `en_US`) to a registered Day.js locale. */
+export function toDayjsLocale(id: string): string {
+  const full = id.toLowerCase().replace(/_/g, '-');
+  return full in dayjs.Ls ? full : full.split('-')[0];
+}
+
 const withoutDirectionMarks = (text: string) =>
   text.replace(/[\u061c\u200e\u200f]/g, '');
 
