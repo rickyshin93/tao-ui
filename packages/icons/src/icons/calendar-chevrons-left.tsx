@@ -11,7 +11,7 @@ export const CalendarChevronsLeftIcon = /* @__PURE__ */ forwardRef<SVGSVGElement
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <rect x="3.7" y="5" width="16.6" height="15.8" rx="1.8"/><path d="M8 3.2v4M16 3.2v4M3.7 9.6h16.6"/><path d="m10.5 12-3 3 3 3m5-6-3 3 3 3"/>
+        <rect x="3.5" y="5" width="17" height="16" rx="1.8"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="m10.5 12.5-2.8 2.8 2.8 2.8m5-5.6-2.8 2.8 2.8 2.8"/>
         {children}
       </svg>
     );

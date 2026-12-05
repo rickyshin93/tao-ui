@@ -57,7 +57,7 @@ import {
   useState,
 } from 'react';
 
-import { OverviewPage } from './overview';
+import { announcements, OverviewPage } from './overview';
 import {
   accents,
   type Copy,
@@ -103,6 +103,38 @@ export function Showcase() {
   const accent = accents.find((a) => a.id === accentId) ?? accents[0];
   const colorPrimary = dark ? accent.dark : accent.light;
   const prefix = lang === 'zh' ? '/zh' : '';
+
+  if (import.meta.env.SSG_MD) {
+    return (
+      <article>
+        <h1>
+          {lang === 'zh' ? '运营后台示例' : 'Operations console showcase'}
+        </h1>
+        <p>
+          {lang === 'zh'
+            ? '这个示例用 tao-ui 和 tao-icons 展示店铺概览、订单管理和团队设置。'
+            : 'This example uses tao-ui and tao-icons for a store overview, order management, and team settings.'}
+        </p>
+        <p>
+          <Link href={`${prefix}/showcase/commerce`}>
+            {lang === 'zh' ? '打开交互示例' : 'Open the interactive example'}
+          </Link>
+        </p>
+        <ul>
+          {[...navMain, ...navOrg].map(([key]) => (
+            <li key={key}>{t.nav[key]}</li>
+          ))}
+        </ul>
+        <h2>{lang === 'zh' ? '公告' : 'Announcements'}</h2>
+        {announcements.map(({ [lang]: [title, body] }) => (
+          <section key={title}>
+            <h3>{title}</h3>
+            <p>{body}</p>
+          </section>
+        ))}
+      </article>
+    );
+  }
 
   return (
     <div className="tao-showcase-app">

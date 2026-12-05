@@ -1,8 +1,5 @@
 'use client';
 
-import '../theme/theme.css';
-import '../theme/control.css';
-
 export type {
   NamePath,
   Rule,
@@ -11,11 +8,11 @@ export type {
 export {
   Form,
   type FormInstance,
-  type FormScrollOptions,
   type FormItemChildren,
   type FormItemProps,
   type FormItemSemanticPart,
   type FormItemValidateStatus,
   type FormProps,
+  type FormScrollOptions,
   type FormSemanticPart,
 } from '../components/form';

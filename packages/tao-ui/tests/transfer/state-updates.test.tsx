@@ -49,14 +49,19 @@ test('custom bulk selection cannot add disabled records or records on the other 
     >
       {({ direction, onItemSelectAll }) =>
         direction === 'left' && (
-          <button type="button" onClick={() => onItemSelectAll(['a', 'b', 'c'], true)}>
+          <button
+            type="button"
+            onClick={() => onItemSelectAll(['a', 'b', 'c'], true)}
+          >
             Select custom results
           </button>
         )
       }
     </Transfer>,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Select custom results' }));
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Select custom results' }),
+  );
   expect(onSelectChange).toHaveBeenCalledExactlyOnceWith(['a'], []);
 });
 

@@ -1,12 +1,13 @@
 import {
   type AriaAttributes,
-  type CSSProperties,
   Children,
+  type CSSProperties,
   type ReactNode,
   useEffect,
   useState,
 } from 'react';
-import { type TaoSize, useTaoConfig } from '../../provider/tao-provider';
+import { useTaoConfig } from '../../provider/tao-context';
+import type { TaoSize } from '../../provider/tao-provider';
 import {
   cx,
   type SemanticClassNames,

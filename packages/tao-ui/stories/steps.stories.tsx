@@ -34,11 +34,7 @@ export const Clickable: StoryObj = {
       const [current, setCurrent] = useState(0);
       return (
         <Stack gap="md">
-          <Steps
-            items={basicItems}
-            current={current}
-            onChange={setCurrent}
-          />
+          <Steps items={basicItems} current={current} onChange={setCurrent} />
           <p style={{ color: '#888', fontSize: 13 }}>current: {current}</p>
         </Stack>
       );

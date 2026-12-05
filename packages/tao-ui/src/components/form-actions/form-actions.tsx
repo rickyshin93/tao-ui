@@ -4,6 +4,7 @@ import {
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
+import '../../theme/theme.css';
 import '../form-field/form.css';
 
 export type FormActionsSemanticPart = 'root';

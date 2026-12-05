@@ -71,20 +71,23 @@ export const PromiseApi: StoryObj<typeof Sonner> = {
       <Stack direction="horizontal" gap="sm">
         <Button
           onClick={() =>
-            toast.promise(wait(1400).then(() => '0.0.15'), {
-              loading: {
-                title: 'Publishing...',
-                description: 'Building assets and uploading package.',
+            toast.promise(
+              wait(1400).then(() => '0.0.15'),
+              {
+                loading: {
+                  title: 'Publishing...',
+                  description: 'Building assets and uploading package.',
+                },
+                success: (version) => ({
+                  title: 'Published',
+                  description: `Version ${version} is now live on npm.`,
+                }),
+                error: {
+                  title: 'Publish failed',
+                  description: 'Please retry after checking release logs.',
+                },
               },
-              success: (version) => ({
-                title: 'Published',
-                description: `Version ${version} is now live on npm.`,
-              }),
-              error: {
-                title: 'Publish failed',
-                description: 'Please retry after checking release logs.',
-              },
-            })
+            )
           }
         >
           Promise success
@@ -92,23 +95,25 @@ export const PromiseApi: StoryObj<typeof Sonner> = {
         <Button
           variant="secondary"
           onClick={() =>
-            toast.promise(
-              wait(1400).then(() => {
-                throw new Error('Network interrupted');
-              }),
-              {
-                loading: {
-                  title: 'Uploading...',
-                  description: 'Syncing 12 files to storage.',
-                },
-                success: { title: 'Done' },
-                error: (error) => ({
-                  title: 'Upload failed',
-                  description: (error as Error).message,
-                  action: { label: 'Retry' },
+            toast
+              .promise(
+                wait(1400).then(() => {
+                  throw new Error('Network interrupted');
                 }),
-              },
-            ).catch(() => undefined)
+                {
+                  loading: {
+                    title: 'Uploading...',
+                    description: 'Syncing 12 files to storage.',
+                  },
+                  success: { title: 'Done' },
+                  error: (error) => ({
+                    title: 'Upload failed',
+                    description: (error as Error).message,
+                    action: { label: 'Retry' },
+                  }),
+                },
+              )
+              .catch(() => undefined)
           }
         >
           Promise error
@@ -128,7 +133,12 @@ export const Custom: StoryObj<typeof Sonner> = {
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <div style={{ flex: 1 }}>
                 <div style={{ fontWeight: 600 }}>Team invitation</div>
-                <div style={{ fontSize: 13, color: 'var(--tao-color-text-secondary)' }}>
+                <div
+                  style={{
+                    fontSize: 13,
+                    color: 'var(--tao-color-text-secondary)',
+                  }}
+                >
                   Sarah invited you to join the design workspace.
                 </div>
               </div>
@@ -245,22 +255,24 @@ export const FormSubmit: StoryObj<typeof Sonner> = {
         <Button
           variant="secondary"
           onClick={() =>
-            toast.promise(
-              wait(1200).then(() => {
-                throw new Error('Card declined');
-              }),
-              {
-                loading: {
-                  title: 'Submitting payment',
-                  description: 'Contacting payment gateway.',
-                },
-                success: { title: 'Paid' },
-                error: (error) => ({
-                  title: 'Payment failed',
-                  description: (error as Error).message,
+            toast
+              .promise(
+                wait(1200).then(() => {
+                  throw new Error('Card declined');
                 }),
-              },
-            ).catch(() => undefined)
+                {
+                  loading: {
+                    title: 'Submitting payment',
+                    description: 'Contacting payment gateway.',
+                  },
+                  success: { title: 'Paid' },
+                  error: (error) => ({
+                    title: 'Payment failed',
+                    description: (error as Error).message,
+                  }),
+                },
+              )
+              .catch(() => undefined)
           }
         >
           Submit payment

@@ -1,5 +1,6 @@
 import {
   type AriaAttributes,
+  type CSSProperties,
   type ForwardedRef,
   forwardRef,
   type ReactNode,
@@ -9,11 +10,8 @@ import {
   type UseNumberInputOptions,
   useNumberInput,
 } from '../../number-input/use-number-input';
-import type {
-  TaoSize,
-  TaoStatus,
-  TaoVariant,
-} from '../../provider/tao-provider';
+import type { TaoStatus, TaoVariant } from '../../provider/tao-context';
+import type { TaoSize } from '../../provider/tao-provider';
 import { mergeRefs } from '../../utils/refs';
 import type { SemanticClassNames, SemanticStyles } from '../../utils/semantic';
 import {
@@ -58,6 +56,7 @@ export interface InputNumberProps
   id?: string;
   name?: string;
   className?: string;
+  style?: CSSProperties;
   classNames?: SemanticClassNames<InputNumberSemanticPart>;
   styles?: SemanticStyles<InputNumberSemanticPart>;
 }
@@ -81,13 +80,14 @@ export const InputNumber = forwardRef(function InputNumber(
     'aria-invalid': ariaInvalid,
     'aria-required': ariaRequired,
     className,
+    style,
     classNames,
     styles,
     ...hookOptions
   }: InputNumberProps,
   forwardedRef: ForwardedRef<HTMLInputElement>,
 ) {
-  const { inputProps } = useNumberInput(hookOptions);
+  const { inputProps } = useNumberInput({ ...hookOptions, disabled });
   const { ref, ...inputRest } = inputProps;
   return (
     <Input
@@ -109,6 +109,7 @@ export const InputNumber = forwardRef(function InputNumber(
       aria-invalid={status === 'error' || error ? true : ariaInvalid}
       aria-required={ariaRequired}
       className={className}
+      style={style}
       classNames={classNames}
       styles={styles}
       {...inputRest}

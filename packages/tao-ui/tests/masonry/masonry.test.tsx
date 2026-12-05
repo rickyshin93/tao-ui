@@ -107,11 +107,15 @@ test('honors assigned columns, children precedence and key reordering', () => {
 });
 
 test('editing a Masonry layout callback payload does not retrigger an unchanged layout', () => {
-  const onLayoutChange = rstest.fn((layout: { key: React.Key; column: number }[]) => {
-    layout.reverse();
-    layout[0].column = 42;
-  });
-  const view = render(<Masonry items={items} onLayoutChange={onLayoutChange} />);
+  const onLayoutChange = rstest.fn(
+    (layout: { key: React.Key; column: number }[]) => {
+      layout.reverse();
+      layout[0].column = 42;
+    },
+  );
+  const view = render(
+    <Masonry items={items} onLayoutChange={onLayoutChange} />,
+  );
   view.rerender(<Masonry items={items} onLayoutChange={onLayoutChange} />);
   expect(onLayoutChange).toHaveBeenCalledTimes(1);
 });

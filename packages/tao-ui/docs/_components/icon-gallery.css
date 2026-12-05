@@ -12,6 +12,9 @@
   flex: 1 1 200px;
   min-width: 0;
 }
+.icon-gallery-controls [data-icon-gallery-size] {
+  flex-basis: 112px;
+}
 .icon-gallery-field label {
   font-size: 13px;
   font-weight: 600;
@@ -56,7 +59,12 @@
   color: var(--rp-c-brand);
   background: var(--rp-c-brand-tint);
 }
-.icon-gallery-grid button span {
+.icon-gallery-grid button [data-icon-gallery-glyph] {
+  display: grid;
+  place-items: center;
+  block-size: 24px;
+}
+.icon-gallery-grid button > span:last-child {
   max-width: 100%;
   overflow-wrap: anywhere;
   font-size: 11px;

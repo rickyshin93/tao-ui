@@ -1,11 +1,10 @@
-import useLayoutEffect from '@rc-component/util/es/hooks/useLayoutEffect';
 import {
   type AriaAttributes,
-  type ForwardedRef,
-  forwardRef,
   type ChangeEvent,
   createContext,
   type FocusEventHandler,
+  type ForwardedRef,
+  forwardRef,
   type ReactNode,
   type Ref,
   useCallback,
@@ -15,7 +14,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import { type TaoSize, useTaoConfig } from '../../provider/tao-provider';
+import { useTaoConfig } from '../../provider/tao-context';
+import type { TaoSize } from '../../provider/tao-provider';
+import { useIsomorphicLayoutEffect as useLayoutEffect } from '../../utils/rc-compat';
 import {
   cx,
   type SemanticClassNames,

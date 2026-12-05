@@ -1,16 +1,41 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { rspack } from '@rspack/core';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const packageJson = JSON.parse(
   readFileSync(join(root, 'package.json'), 'utf8'),
 );
 const buttonEntry = Bun.resolveSync(`${packageJson.name}/button`, root);
+const inputEntry = Bun.resolveSync(`${packageJson.name}/input`, root);
 const providerEntry = Bun.resolveSync(`${packageJson.name}/provider`, root);
 const formEntry = Bun.resolveSync(`${packageJson.name}/form`, root);
+const themeCssExport = Bun.resolveSync(`${packageJson.name}/theme.css`, root);
+const controlCssExport = Bun.resolveSync(
+  `${packageJson.name}/control.css`,
+  root,
+);
+assert.equal(
+  themeCssExport,
+  join(root, 'dist/theme/theme.css'),
+  'theme.css export resolves',
+);
+assert.equal(
+  controlCssExport,
+  join(root, 'dist/theme/control.css'),
+  'control.css export resolves',
+);
 for (const locale of [
   'en-US',
   'zh-CN',
@@ -108,6 +133,7 @@ async function bundleCss(entrypoints) {
 }
 
 const buttonCss = await bundleCss([buttonEntry]);
+const inputCss = await bundleCss([inputEntry]);
 const providerCss = await bundleCss([providerEntry]);
 const formCss = await bundleCss([formEntry]);
 assert.match(
@@ -126,8 +152,12 @@ assert.ok(
   'Button includes theme tokens',
 );
 assert.ok(
-  buttonCss.includes('data-tao-control'),
-  'Button includes shared control styles',
+  !buttonCss.includes('data-tao-control'),
+  'Button excludes form control styles',
+);
+assert.ok(
+  inputCss.includes('data-tao-control'),
+  'Input includes shared control styles',
 );
 assert.ok(buttonCss.includes('data-tao-button'), 'Button includes its styles');
 assert.ok(
@@ -143,6 +173,10 @@ assert.ok(
   'Provider includes theme tokens',
 );
 assert.ok(
+  !providerCss.includes('data-tao-control'),
+  'Provider excludes form control styles',
+);
+assert.ok(
   !providerCss.includes('data-tao-table'),
   'Provider excludes Table styles',
 );
@@ -153,6 +187,48 @@ assert.ok(
 assert.ok(
   buttonCss.length < rootCss.length / 2,
   'Component import reduces CSS',
+);
+
+// Verify pure-barrel CSS tree-shaking under Rspack for root entry imports.
+const treeShakeDir = join(tmpdir(), `tao-ui-treeshake-${process.pid}`);
+rmSync(treeShakeDir, { recursive: true, force: true });
+mkdirSync(treeShakeDir, { recursive: true });
+const treeShakeEntry = join(treeShakeDir, 'entry.js');
+writeFileSync(
+  treeShakeEntry,
+  `import { Button } from ${JSON.stringify(join(root, packageJson.exports['.'].import))}; console.log(Button);`,
+);
+const rspackCssModules = await new Promise((resolve, reject) => {
+  rspack(
+    {
+      mode: 'production',
+      entry: treeShakeEntry,
+      output: { path: join(treeShakeDir, 'out'), filename: 'bundle.js' },
+      externals: {
+        react: 'React',
+        'react-dom': 'ReactDOM',
+        'react/jsx-runtime': 'jsxRuntime',
+      },
+      experiments: { css: true },
+      optimization: { usedExports: true, sideEffects: true },
+    },
+    (error, stats) => {
+      if (error) return reject(error);
+      const info = stats.toJson({ modules: true });
+      resolve(
+        info.modules
+          .filter((mod) => mod.name?.endsWith('.css'))
+          .map((mod) => basename(mod.name))
+          .sort(),
+      );
+    },
+  );
+});
+rmSync(treeShakeDir, { recursive: true, force: true });
+assert.deepEqual(
+  rspackCssModules,
+  ['button.css', 'theme.css'],
+  'Root entry tree-shakes unused component CSS in Rspack',
 );
 
 const ssrBuild = await Bun.build({

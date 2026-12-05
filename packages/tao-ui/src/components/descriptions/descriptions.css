@@ -1,4 +1,4 @@
-@layer tao {
+@layer components {
   [data-tao-descriptions] {
     color: var(--tao-color-text);
     font: var(--tao-font-size) / var(--tao-line-height) var(--tao-font-family);

@@ -1,4 +1,3 @@
-import { getNodeRef } from '@rc-component/util';
 import {
   cloneElement,
   type KeyboardEvent,
@@ -6,6 +5,7 @@ import {
   type ReactElement,
   type RefAttributes,
 } from 'react';
+import { getNodeRef } from '../../utils/rc-compat';
 import { mergeRefs } from '../../utils/refs';
 
 const originalEvents = new WeakMap<KeyboardEvent, KeyboardEvent>();

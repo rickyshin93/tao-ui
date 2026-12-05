@@ -1,133 +1,137 @@
 /* ===========================
    Checkbox Wrapper (label)
    =========================== */
-[data-tao-checkbox-wrapper] {
-  --tao-checkbox-size: 16px;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--tao-padding-xs);
-  cursor: pointer;
-  font-family: var(--tao-font-family);
-  font-size: var(--tao-font-size-base);
-  color: var(--tao-color-text);
-  user-select: none;
-  line-height: var(--tao-line-height);
-}
-
-[data-tao-checkbox-wrapper][data-tao-size="small"] {
-  --tao-checkbox-size: 14px;
-  font-size: var(--tao-font-size-sm);
-}
-
-[data-tao-checkbox-wrapper][data-tao-size="large"] {
-  --tao-checkbox-size: 20px;
-  font-size: var(--tao-font-size-lg);
-}
-
-[data-tao-checkbox-wrapper][data-tao-disabled] {
-  cursor: not-allowed;
-  opacity: var(--tao-opacity-loading);
-}
-
-[data-tao-checkbox-control] {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-}
-
-/* Native input overlays the visual box and keeps real focus/click behavior. */
-[data-tao-checkbox-input] {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  margin: 0;
-  opacity: 0;
-  cursor: inherit;
-}
-
-/* ===========================
-   Checkbox visual box
-   =========================== */
-[data-tao-checkbox] {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--tao-checkbox-size);
-  height: var(--tao-checkbox-size);
-  border: var(--tao-line-width) solid var(--tao-color-border);
-  border-radius: var(--tao-radius-sm);
-  background: var(--tao-color-bg-container);
-  flex-shrink: 0;
-  transition:
-    background-color var(--tao-motion-duration-fast) var(--tao-motion-ease-out),
-    border-color var(--tao-motion-duration-fast) var(--tao-motion-ease-out),
-    box-shadow var(--tao-motion-duration-fast) var(--tao-motion-ease-out);
-}
-
-/* Hover */
-[data-tao-checkbox-wrapper]:not([data-tao-disabled]):hover [data-tao-checkbox] {
-  border-color: var(--tao-primary);
-}
-
-/* Focus */
-[data-tao-checkbox-input]:focus-visible + [data-tao-checkbox] {
-  box-shadow: 0 0 0 2px var(--tao-control-outline);
-}
-
-/* Checked */
-[data-tao-checkbox-input]:checked + [data-tao-checkbox] {
-  background: var(--tao-primary);
-  border-color: var(--tao-primary);
-}
-
-/* Indeterminate */
-[data-tao-checkbox][data-tao-indeterminate] {
-  background: var(--tao-primary);
-  border-color: var(--tao-primary);
-}
-
-/* Icon color */
-[data-tao-checkbox-input]:not(:checked)
-  + [data-tao-checkbox]:not([data-tao-indeterminate])
-  [data-tao-checkbox-icon] {
-  display: none;
-}
-
-[data-tao-checkbox-icon] {
-  color: white;
-}
-
-/* ===========================
-   Label
-   =========================== */
-[data-tao-checkbox-label] {
-  color: inherit;
-}
-
-/* ===========================
-   Group
-   =========================== */
-[data-tao-checkbox-group] {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-inline-size: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--tao-padding-xs) var(--tao-padding);
-}
-
-[data-tao-checkbox-group][data-tao-direction="vertical"] {
-  flex-direction: column;
-}
-
-[data-tao-checkbox-group][data-tao-direction="horizontal"] {
-  flex-direction: row;
-}
-
-@media (pointer: coarse) {
+@layer components {
   [data-tao-checkbox-wrapper] {
-    min-height: 44px;
-    min-width: 44px;
+    --tao-checkbox-size: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tao-padding-xs);
+    cursor: pointer;
+    font-family: var(--tao-font-family);
+    font-size: var(--tao-font-size-base);
+    color: var(--tao-color-text);
+    user-select: none;
+    line-height: var(--tao-line-height);
+  }
+
+  [data-tao-checkbox-wrapper][data-tao-size="small"] {
+    --tao-checkbox-size: 14px;
+    font-size: var(--tao-font-size-sm);
+  }
+
+  [data-tao-checkbox-wrapper][data-tao-size="large"] {
+    --tao-checkbox-size: 20px;
+    font-size: var(--tao-font-size-lg);
+  }
+
+  [data-tao-checkbox-wrapper][data-tao-disabled] {
+    cursor: not-allowed;
+    opacity: var(--tao-opacity-loading);
+  }
+
+  [data-tao-checkbox-control] {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+  }
+
+  /* Native input overlays the visual box and keeps real focus/click behavior. */
+  [data-tao-checkbox-input] {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+
+  /* ===========================
+     Checkbox visual box
+     =========================== */
+  [data-tao-checkbox] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tao-checkbox-size);
+    height: var(--tao-checkbox-size);
+    border: var(--tao-line-width) solid var(--tao-color-border);
+    border-radius: var(--tao-radius-sm);
+    background: var(--tao-color-bg-container);
+    flex-shrink: 0;
+    transition:
+      background-color var(--tao-motion-duration-fast)
+      var(--tao-motion-ease-out),
+      border-color var(--tao-motion-duration-fast) var(--tao-motion-ease-out),
+      box-shadow var(--tao-motion-duration-fast) var(--tao-motion-ease-out);
+  }
+
+  /* Hover */
+  [data-tao-checkbox-wrapper]:not([data-tao-disabled]):hover
+  [data-tao-checkbox] {
+    border-color: var(--tao-primary);
+  }
+
+  /* Focus */
+  [data-tao-checkbox-input]:focus-visible + [data-tao-checkbox] {
+    box-shadow: 0 0 0 2px var(--tao-control-outline);
+  }
+
+  /* Checked */
+  [data-tao-checkbox-input]:checked + [data-tao-checkbox] {
+    background: var(--tao-primary);
+    border-color: var(--tao-primary);
+  }
+
+  /* Indeterminate */
+  [data-tao-checkbox][data-tao-indeterminate] {
+    background: var(--tao-primary);
+    border-color: var(--tao-primary);
+  }
+
+  /* Icon color */
+  [data-tao-checkbox-input]:not(:checked)
+    + [data-tao-checkbox]:not([data-tao-indeterminate])
+    [data-tao-checkbox-icon] {
+    display: none;
+  }
+
+  [data-tao-checkbox-icon] {
+    color: white;
+  }
+
+  /* ===========================
+     Label
+     =========================== */
+  [data-tao-checkbox-label] {
+    color: inherit;
+  }
+
+  /* ===========================
+     Group
+     =========================== */
+  [data-tao-checkbox-group] {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-inline-size: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--tao-padding-xs) var(--tao-padding);
+  }
+
+  [data-tao-checkbox-group][data-tao-direction="vertical"] {
+    flex-direction: column;
+  }
+
+  [data-tao-checkbox-group][data-tao-direction="horizontal"] {
+    flex-direction: row;
+  }
+
+  @media (pointer: coarse) {
+    [data-tao-checkbox-wrapper] {
+      min-height: 44px;
+      min-width: 44px;
+    }
   }
 }

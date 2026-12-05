@@ -11,7 +11,7 @@ export const ChevronsRightIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconP
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="m5.55 6.25 5.3 5.3q.45.45 0 .9l-5.3 5.3m7.7-11.5 5.3 5.3q.45.45 0 .9l-5.3 5.3"/>
+        <path d="M5 6l6 6-6 6m8-12 6 6-6 6"/>
         {children}
       </svg>
     );

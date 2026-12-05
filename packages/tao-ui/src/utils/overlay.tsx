@@ -50,5 +50,9 @@ export function asTriggerChild(children: ReactNode): ReactElement {
   }
   if (children.type !== Fragment) return children;
   const items = Children.toArray(children.props.children);
-  return items.length === 1 ? asTriggerChild(items[0]) : <span>{children}</span>;
+  return items.length === 1 ? (
+    asTriggerChild(items[0])
+  ) : (
+    <span>{children}</span>
+  );
 }

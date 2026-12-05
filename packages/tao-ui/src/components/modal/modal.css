@@ -1,228 +1,231 @@
 /* ===========================
    Overlay
    =========================== */
-[data-tao-modal-overlay] {
-  position: fixed;
-  inset: 0;
-  z-index: var(--tao-z-index-modal);
-  background: var(--tao-color-bg-mask);
-  animation: tao-modal-fade-in var(--tao-motion-duration-mid) ease-out;
-}
-
-@supports (backdrop-filter: blur(4px)) {
+@layer components {
   [data-tao-modal-overlay] {
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
+    position: fixed;
+    inset: 0;
+    z-index: var(--tao-z-index-modal);
+    background: var(--tao-color-bg-mask);
+    animation: tao-modal-fade-in var(--tao-motion-duration-mid) ease-out;
   }
-}
 
-@keyframes tao-modal-fade-in {
-  from {
-    opacity: 0;
+  @supports (backdrop-filter: blur(4px)) {
+    [data-tao-modal-overlay] {
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
+    }
   }
-  to {
-    opacity: 1;
+
+  @keyframes tao-modal-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
-}
 
-/* ===========================
-   Wrap (positioning layer)
-   =========================== */
-[data-tao-modal-wrap] {
-  /* 组件级 token（同 Table surface token 模式）：非居中时的顶部偏移，
-     消费方可按实例覆盖 --tao-modal-offset-top */
-  --tao-modal-offset-top: 100px;
-  position: fixed;
-  inset: 0;
-  z-index: calc(var(--tao-z-index-modal) + 1);
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding: var(--tao-modal-offset-top) var(--tao-padding-lg)
-    var(--tao-padding-lg);
-  overflow: auto;
-}
-
-[data-tao-modal-wrap][data-tao-centered] {
-  align-items: center;
-  padding-block: var(--tao-padding-lg);
-}
-
-/* Keep-alive (destroyOnHidden={false}): hide the force-mounted subtree when closed */
-[data-tao-modal-wrap]:not([data-tao-open]) {
-  display: none;
-}
-
-[data-tao-modal-overlay][data-state="closed"] {
-  display: none;
-}
-
-/* ===========================
-   Content
-   =========================== */
-[data-tao-modal] {
-  position: relative;
-  max-width: 100%;
-  background: var(--tao-color-bg-elevated);
-  border-radius: var(--tao-radius-lg);
-  box-shadow: var(--tao-box-shadow-secondary);
-  display: flex;
-  flex-direction: column;
-  outline: none;
-  font-family: var(--tao-font-family);
-  animation: tao-modal-zoom-in var(--tao-motion-duration-mid)
-    var(--tao-motion-ease-out-expo);
-}
-
-@keyframes tao-modal-zoom-in {
-  from {
-    opacity: 0;
-    transform: scale(0.92);
+  /* ===========================
+     Wrap (positioning layer)
+     =========================== */
+  [data-tao-modal-wrap] {
+    /* 组件级 token（同 Table surface token 模式）：非居中时的顶部偏移，
+       消费方可按实例覆盖 --tao-modal-offset-top */
+    --tao-modal-offset-top: 100px;
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--tao-z-index-modal) + 1);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: var(--tao-modal-offset-top) var(--tao-padding-lg)
+      var(--tao-padding-lg);
+    overflow: auto;
   }
-  to {
-    opacity: 1;
-    transform: scale(1);
+
+  [data-tao-modal-wrap][data-tao-centered] {
+    align-items: center;
+    padding-block: var(--tao-padding-lg);
   }
-}
 
-/* ===========================
-   Header
-   =========================== */
-[data-tao-modal-header] {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--tao-padding) var(--tao-padding-lg);
-  flex-shrink: 0;
-}
+  /* Keep-alive (destroyOnHidden={false}): hide the force-mounted subtree when closed */
+  [data-tao-modal-wrap]:not([data-tao-open]) {
+    display: none;
+  }
 
-[data-tao-modal-title] {
-  font-size: var(--tao-font-size-lg);
-  font-weight: var(--tao-font-weight-strong);
-  color: var(--tao-color-text);
-  margin: 0;
-  line-height: 1.4;
-}
+  [data-tao-modal-overlay][data-state="closed"] {
+    display: none;
+  }
 
-/* Close button */
-button[data-tao-modal-close] {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: var(--tao-radius-sm);
-  background: transparent;
-  color: var(--tao-color-text-tertiary);
-  cursor: pointer;
-  padding: 0;
-  margin: 0;
-  margin-inline-start: auto;
-  margin-inline-end: calc(-1 * var(--tao-padding-sm));
-  transition:
-    background-color var(--tao-motion-duration-fast) ease-out,
-    color var(--tao-motion-duration-fast) ease-out;
-  outline: none;
-  appearance: none;
-}
+  /* ===========================
+     Content
+     =========================== */
+  [data-tao-modal] {
+    position: relative;
+    max-width: 100%;
+    background: var(--tao-color-bg-elevated);
+    border-radius: var(--tao-radius-lg);
+    box-shadow: var(--tao-box-shadow-secondary);
+    display: flex;
+    flex-direction: column;
+    outline: none;
+    font-family: var(--tao-font-family);
+    animation: tao-modal-zoom-in var(--tao-motion-duration-mid)
+      var(--tao-motion-ease-out-expo);
+  }
 
-button[data-tao-modal-close]:hover {
-  background: var(--tao-color-fill-tertiary);
-  color: var(--tao-color-text);
-}
+  @keyframes tao-modal-zoom-in {
+    from {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
 
-button[data-tao-modal-close]:focus-visible {
-  box-shadow: 0 0 0 2px var(--tao-control-outline);
-}
+  /* ===========================
+     Header
+     =========================== */
+  [data-tao-modal-header] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--tao-padding) var(--tao-padding-lg);
+    flex-shrink: 0;
+  }
 
-/* ===========================
-   Body
-   =========================== */
-/* The body is a scroll container, so paint outside its padding box is clipped.
-   Control focus rings (box-shadow rings, --tao-ring-width wide) are painted
-   outside the control's border box; flush content (e.g. a lone autofocused
-   Input) would lose the ring on the top and bottom edges. Reserve at least one
-   ring width vertically; padding-lg already covers the sides. */
-[data-tao-modal-body] {
-  flex: 1;
-  padding: max(var(--tao-padding-xxs), var(--tao-ring-width)) var(--tao-padding-lg);
-  color: var(--tao-color-text);
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-}
+  [data-tao-modal-title] {
+    font-size: var(--tao-font-size-lg);
+    font-weight: var(--tao-font-weight-strong);
+    color: var(--tao-color-text);
+    margin: 0;
+    line-height: 1.4;
+  }
 
-/* ===========================
-   Footer
-   =========================== */
-[data-tao-modal-footer] {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--tao-padding-xs);
-  padding: var(--tao-padding) var(--tao-padding-lg);
-  flex-shrink: 0;
-}
+  /* Close button */
+  button[data-tao-modal-close] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: var(--tao-radius-sm);
+    background: transparent;
+    color: var(--tao-color-text-tertiary);
+    cursor: pointer;
+    padding: 0;
+    margin: 0;
+    margin-inline-start: auto;
+    margin-inline-end: calc(-1 * var(--tao-padding-sm));
+    transition:
+      background-color var(--tao-motion-duration-fast) ease-out,
+      color var(--tao-motion-duration-fast) ease-out;
+    outline: none;
+    appearance: none;
+  }
 
-/* ===========================
-   Confirm dialog (imperative)
-   =========================== */
+  button[data-tao-modal-close]:hover {
+    background: var(--tao-color-fill-tertiary);
+    color: var(--tao-color-text);
+  }
 
-/* Confirm reuses the shared modal body/footer; retune their padding to a
-   compact, antd-like rhythm: comfortable top, tight content→buttons gap. */
-[data-tao-modal-body]:has(> [data-tao-modal-confirm-body]) {
-  padding-top: var(--tao-padding-lg);
-  padding-bottom: 0;
-}
+  button[data-tao-modal-close]:focus-visible {
+    box-shadow: 0 0 0 2px var(--tao-control-outline);
+  }
 
-[data-tao-modal]:has([data-tao-modal-confirm-body]) [data-tao-modal-footer] {
-  padding-top: var(--tao-padding-sm);
-}
+  /* ===========================
+     Body
+     =========================== */
+  /* The body is a scroll container, so paint outside its padding box is clipped.
+     Control focus rings (box-shadow rings, --tao-ring-width wide) are painted
+     outside the control's border box; flush content (e.g. a lone autofocused
+     Input) would lose the ring on the top and bottom edges. Reserve at least one
+     ring width vertically; padding-lg already covers the sides. */
+  [data-tao-modal-body] {
+    flex: 1;
+    padding: max(var(--tao-padding-xxs), var(--tao-ring-width))
+      var(--tao-padding-lg);
+    color: var(--tao-color-text);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
 
-[data-tao-modal-confirm-body] {
-  display: flex;
-  gap: var(--tao-padding-sm);
-  align-items: flex-start;
-}
+  /* ===========================
+     Footer
+     =========================== */
+  [data-tao-modal-footer] {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--tao-padding-xs);
+    padding: var(--tao-padding) var(--tao-padding-lg);
+    flex-shrink: 0;
+  }
 
-[data-tao-modal-confirm-icon] {
-  display: flex;
-  flex-shrink: 0;
-  font-size: var(--tao-font-size-lg);
-  line-height: 1.4;
-}
+  /* ===========================
+     Confirm dialog (imperative)
+     =========================== */
 
-[data-tao-modal-confirm-icon][data-tao-status="info"] {
-  color: var(--tao-color-primary);
-}
-[data-tao-modal-confirm-icon][data-tao-status="success"] {
-  color: var(--tao-color-success);
-}
-[data-tao-modal-confirm-icon][data-tao-status="warning"] {
-  color: var(--tao-color-warning);
-}
-[data-tao-modal-confirm-icon][data-tao-status="error"] {
-  color: var(--tao-color-error);
-}
-[data-tao-modal-confirm-icon][data-tao-status="confirm"] {
-  color: var(--tao-color-warning);
-}
+  /* Confirm reuses the shared modal body/footer; retune their padding to a
+     compact, antd-like rhythm: comfortable top, tight content→buttons gap. */
+  [data-tao-modal-body]:has(> [data-tao-modal-confirm-body]) {
+    padding-top: var(--tao-padding-lg);
+    padding-bottom: 0;
+  }
 
-[data-tao-modal-confirm-main] {
-  flex: 1;
-  min-width: 0;
-}
+  [data-tao-modal]:has([data-tao-modal-confirm-body]) [data-tao-modal-footer] {
+    padding-top: var(--tao-padding-sm);
+  }
 
-[data-tao-modal-confirm-title] {
-  font-size: var(--tao-font-size-lg);
-  font-weight: var(--tao-font-weight-strong);
-  color: var(--tao-color-text);
-  margin: 0;
-  line-height: 1.4;
-}
+  [data-tao-modal-confirm-body] {
+    display: flex;
+    gap: var(--tao-padding-sm);
+    align-items: flex-start;
+  }
 
-[data-tao-modal-confirm-content] {
-  margin-top: var(--tao-padding-xs);
-  color: var(--tao-color-text-secondary);
-  line-height: 1.6;
+  [data-tao-modal-confirm-icon] {
+    display: flex;
+    flex-shrink: 0;
+    font-size: var(--tao-font-size-lg);
+    line-height: 1.4;
+  }
+
+  [data-tao-modal-confirm-icon][data-tao-status="info"] {
+    color: var(--tao-color-primary);
+  }
+  [data-tao-modal-confirm-icon][data-tao-status="success"] {
+    color: var(--tao-color-success);
+  }
+  [data-tao-modal-confirm-icon][data-tao-status="warning"] {
+    color: var(--tao-color-warning);
+  }
+  [data-tao-modal-confirm-icon][data-tao-status="error"] {
+    color: var(--tao-color-error);
+  }
+  [data-tao-modal-confirm-icon][data-tao-status="confirm"] {
+    color: var(--tao-color-warning);
+  }
+
+  [data-tao-modal-confirm-main] {
+    flex: 1;
+    min-width: 0;
+  }
+
+  [data-tao-modal-confirm-title] {
+    font-size: var(--tao-font-size-lg);
+    font-weight: var(--tao-font-weight-strong);
+    color: var(--tao-color-text);
+    margin: 0;
+    line-height: 1.4;
+  }
+
+  [data-tao-modal-confirm-content] {
+    margin-top: var(--tao-padding-xs);
+    color: var(--tao-color-text-secondary);
+    line-height: 1.6;
+  }
 }

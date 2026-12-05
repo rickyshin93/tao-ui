@@ -24,8 +24,8 @@ const packageName = JSON.parse(await readFile(path.join(root, 'package.json'), '
 const versions = { next: fixturePackage.dependencies.next, react: fixturePackage.dependencies.react, reactDom: fixturePackage.dependencies['react-dom'] };
 const insurance = JSON.parse(await readFile(path.join(root, 'tests/fixtures/insurance-candidates.json'), 'utf8'));
 const manifest = JSON.parse(await readFile(path.join(root, 'data/manifest.json'), 'utf8'));
-// Simplified risk-score/product-builder paths are <=30 chars; keep the strict long-fingerprint threshold.
-const insuranceUsed = insurance.nextRepresentativeIcons;
+// PolicyIssue now has a short check inside a shared rect. PolicyRenewal has a unique long path.
+const insuranceUsed = ['coverage', 'policy-renewal'];
 const generic = JSON.parse(await readFile(path.join(root, 'tests/fixtures/generic-candidates.json'), 'utf8'));
 // V13 shortened git-pull-request. Use the new folder-sync's long paths to audit retention.
 const genericUsed = ['chart-pie', 'folder-sync'];

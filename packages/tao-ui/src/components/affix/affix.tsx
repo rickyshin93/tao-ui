@@ -16,6 +16,7 @@ import {
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
+import '../../theme/theme.css';
 import './affix.css';
 export type AffixSemanticPart = 'root' | 'content';
 export interface AffixProps

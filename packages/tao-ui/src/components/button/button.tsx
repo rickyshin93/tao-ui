@@ -1,11 +1,12 @@
 import {
+  type ButtonHTMLAttributes,
   type ForwardedRef,
   forwardRef,
-  type ButtonHTMLAttributes,
   type ReactNode,
   type Ref,
 } from 'react';
-import { type TaoSize, useTaoConfig } from '../../provider/tao-provider';
+import { useTaoConfig } from '../../provider/tao-context';
+import type { TaoSize } from '../../provider/tao-provider';
 import {
   cx,
   type SemanticClassNames,

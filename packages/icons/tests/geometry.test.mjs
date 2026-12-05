@@ -8,13 +8,10 @@ const root = new URL('../', import.meta.url);
 const read = file => readFile(new URL(file, root), 'utf8');
 const v13 = JSON.parse(await read('tests/fixtures/geometry-v13.json'));
 const currentGolden = JSON.parse(await read('tests/fixtures/geometry-current.json'));
-const refinement = JSON.parse(await read('tests/fixtures/geometry-refinement.1.json'));
-assert.equal(refinement.baseVersion, v13.version);
-const golden = {
-  ...v13,
-  ...refinement,
-  svgSha256: { ...v13.svgSha256, ...refinement.svgSha256 },
-};
+const refinements = await Promise.all([1, 2, 3].map(async number =>
+  JSON.parse(await read(`tests/fixtures/geometry-refinement.${number}.json`)),
+));
+const golden = refinements.at(-1);
 const legacyText = await read('tests/fixtures/v0.0.1-icons.json');
 const legacy = JSON.parse(legacyText);
 const legacyManifest = JSON.parse(await read('tests/fixtures/v0.0.1-manifest.json'));
@@ -32,10 +29,24 @@ const primitives = {
   rect: ['x', 'y', 'width', 'height', 'rx', 'ry', 'fill', 'stroke', 'stroke-dasharray'],
   ellipse: ['cx', 'cy', 'rx', 'ry', 'fill', 'stroke', 'stroke-dasharray'],
 };
+const rootAttributes = Object.entries({
+  xmlns: 'http://www.w3.org/2000/svg', width: '24', height: '24', viewBox: '0 0 24 24',
+  stroke: 'currentColor', 'stroke-width': '1.8', fill: 'none',
+  'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+});
+
+function assertSvgRoot(element, name) {
+  assert.equal(element.tagName, 'svg', name);
+  assert.equal(element.namespaceURI, 'http://www.w3.org/2000/svg', name);
+  assert.equal(element.attributes.length, rootAttributes.length, `${name}: unexpected SVG root attributes`);
+  for (const [key, value] of rootAttributes) assert.equal(element.getAttribute(key), value, `${name}: ${key}`);
+}
 
 test('current canonical and all SVG byte hashes match provenance-separated goldens', async () => {
   assert.equal(canonical.version, golden.version);
-  assert.equal(sha256(canonicalText), currentGolden.canonicalSha256, 'Recorded canonical data changed. Review the geometry diff; never refresh the golden merely to make CI pass. See HARNESS.md.');
+  assert.equal(manifest.version, golden.version);
+  assert.deepEqual(manifest.provenance.refinement, { revision: golden.version, basedOn: golden.baseVersion });
+  assert.equal(sha256(canonicalText), golden.canonicalSha256, 'Recorded canonical data changed. Review the geometry diff; never refresh the golden merely to make CI pass. See HARNESS.md.');
   assert.equal(Object.keys(canonical.icons).length, currentGolden.iconCount);
   assert.equal(manifest.count, currentGolden.iconCount);
   assert.equal(new Set(manifest.icons.map(i => i.name)).size, currentGolden.iconCount);
@@ -43,13 +54,22 @@ test('current canonical and all SVG byte hashes match provenance-separated golde
   assert.deepEqual(new Set(manifest.icons.map(i => i.name)), new Set(Object.keys(canonical.icons)));
   assert.deepEqual(new Set(Object.keys(canonical.icons)), new Set(Object.keys(v13.svgSha256).filter(name => !currentGolden.removedLegacyNames.includes(name))));
   assert.deepEqual(new Set((await readdir(new URL('svg/', root))).map(x => x.replace(/\.svg$/, ''))), new Set(Object.keys(canonical.icons)));
-  for (const [name, hash] of Object.entries(refinement.svgSha256)) {
-    assert.ok(v13.svgSha256[name], name);
-    assert.notEqual(hash, v13.svgSha256[name], name);
+  const currentNames = new Set(manifest.icons.map(icon => icon.name));
+  const svgHashes = { ...v13.svgSha256 };
+  let previousVersion = v13.version;
+  for (const refinement of refinements) {
+    assert.equal(refinement.baseVersion, previousVersion);
+    for (const [name, hash] of Object.entries(refinement.svgSha256)) {
+      assert.ok(svgHashes[name], name);
+      if (refinement.baseVersion !== v13.version) assert.ok(currentNames.has(name), name);
+      assert.notEqual(hash, svgHashes[name], name);
+      svgHashes[name] = hash;
+    }
+    previousVersion = refinement.version;
   }
   for (const { name, component, sha256: expected } of manifest.icons) {
     const svg = await read(`svg/${name}.svg`);
-    assert.equal(sha256(svg), golden.svgSha256[name], `${name}: recorded SVG bytes changed`);
+    assert.equal(sha256(svg), svgHashes[name], `${name}: recorded SVG bytes changed`);
     assert.equal(sha256(svg), expected, `${name}: manifest SHA-256 disagrees with asset`);
     assert.equal(component, name.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join('') + 'Icon');
     assert.equal(svg.match(/<svg\b[^>]*>([\s\S]*?)<\/svg>/)?.[1], canonical.icons[name], `${name}: canonical geometry and SVG differ`);
@@ -60,9 +80,7 @@ test('SVG schema stays self-contained, safe, 24px/1.8px rounded stroke', async (
   for (const { name } of manifest.icons) {
     const parsed = new JSDOM(await read(`svg/${name}.svg`), { contentType: 'image/svg+xml' });
     const element = parsed.window.document.documentElement;
-    assert.equal(element.tagName, 'svg', name);
-    assert.equal(element.namespaceURI, 'http://www.w3.org/2000/svg', name);
-    for (const [key, value] of Object.entries({ width: '24', height: '24', viewBox: '0 0 24 24', stroke: 'currentColor', 'stroke-width': '1.8', fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) assert.equal(element.getAttribute(key), value, `${name}: ${key}`);
+    assertSvgRoot(element, name);
     for (const child of element.children) {
       assert.ok(primitives[child.tagName], `${name}: unsupported SVG primitive ${child.tagName}`);
       assert.equal(child.children.length, 0, `${name}: nested content is not approved`);
@@ -77,6 +95,17 @@ test('SVG schema stays self-contained, safe, 24px/1.8px rounded stroke', async (
         else assert.ok(Number.isFinite(Number(attribute.value)), `${name}: ${attribute.name} must be numeric`);
       }
     }
+    parsed.window.close();
+  }
+});
+
+test('rejects unapproved SVG root attributes', () => {
+  const parsed = new JSDOM(`${svgOpen}</svg>`, { contentType: 'image/svg+xml' });
+  try {
+    const element = parsed.window.document.documentElement;
+    element.setAttribute('data-unapproved', 'example');
+    assert.throws(() => assertSvgRoot(element, 'example'), /unexpected SVG root attributes/);
+  } finally {
     parsed.window.close();
   }
 });
@@ -102,6 +131,13 @@ test('catalog aliases share geometry with a canonical entry and keep their publi
   for (const [a, b] of [['car-front', 'insurance-auto'], ['cross', 'insurance-health'], ['filter', 'funnel'], ['video', 'video-call']]) {
     assert.notEqual(normalize(canonical.icons[a]), normalize(canonical.icons[b]), a + ' / ' + b);
   }
+});
+
+test('calendar navigation uses the matching LTR search terms', () => {
+  const left = manifest.icons.find(icon => icon.name === 'calendar-chevrons-left');
+  const right = manifest.icons.find(icon => icon.name === 'calendar-chevrons-right');
+  assert.ok(left.tags.includes('previous') && !left.tags.includes('next'));
+  assert.ok(right.tags.includes('next') && !right.tags.includes('previous'));
 });
 
 test('historical migration baseline is frozen and compatibility icons are excluded', () => {

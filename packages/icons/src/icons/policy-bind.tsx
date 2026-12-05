@@ -11,7 +11,7 @@ export const PolicyBindIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconProp
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M3 4h6v16H3M21 4h-6v16h6M9 12h6"/>
+        <rect x="4" y="3" width="16" height="18" rx="1.8"/><path d="M10 14H9a2 2 0 0 1 0-4h1m4 0h1a2 2 0 0 1 0 4h-1m-4-2h4"/>
         {children}
       </svg>
     );

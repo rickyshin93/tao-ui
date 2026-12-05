@@ -1,6 +1,6 @@
-import frPickerLocale from '@rc-component/picker/locale/fr_FR';
-import enPickerLocale from '@rc-component/picker/locale/en_US';
 import arPickerLocale from '@rc-component/picker/locale/ar_EG';
+import enPickerLocale from '@rc-component/picker/locale/en_US';
+import frPickerLocale from '@rc-component/picker/locale/fr_FR';
 import { expect, rstest, test } from '@rstest/core';
 import {
   fireEvent,
@@ -14,15 +14,15 @@ import 'dayjs/locale/fr';
 import 'dayjs/locale/ar';
 import { Calendar } from '../../src/components/calendar/calendar';
 import { CalendarGrid } from '../../src/components/date-picker/calendar/calendar-grid';
-import { DatePicker } from '../../src/components/date-picker/date-picker';
-import { RangePicker } from '../../src/components/date-picker/range-picker';
-import { TimePicker } from '../../src/components/time-picker/time-picker';
-import { enUS, TaoProvider } from '../../src/provider/tao-provider';
-import { koKR } from '../../src/locales/ko-KR';
 import {
   formatPickerDate,
   parsePickerDate,
 } from '../../src/components/date-picker/date-localization';
+import { DatePicker } from '../../src/components/date-picker/date-picker';
+import { RangePicker } from '../../src/components/date-picker/range-picker';
+import { TimePicker } from '../../src/components/time-picker/time-picker';
+import { koKR } from '../../src/locales/ko-KR';
+import { enUS, TaoProvider } from '../../src/provider/tao-provider';
 
 const french = {
   ...enUS,

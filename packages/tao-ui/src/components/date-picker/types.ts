@@ -1,4 +1,5 @@
 import type { Dayjs } from 'dayjs';
+import type { TaoVariant } from '../../provider/tao-context';
 
 export interface PickerRef {
   focus: (position?: 'start' | 'end') => void;
@@ -7,7 +8,7 @@ export interface PickerRef {
 }
 
 import type { ReactNode } from 'react';
-import type { TaoSize, TaoVariant } from '../../provider/tao-provider';
+import type { TaoSize } from '../../provider/tao-provider';
 
 export type PickerMode = 'date' | 'month' | 'year';
 export type PanelMode = 'date' | 'month' | 'year' | 'decade';

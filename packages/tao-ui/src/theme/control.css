@@ -1,246 +1,209 @@
 /*
- * Shared interaction states for all form controls (Input, Select)
+ * Shared interaction states for all form controls (Input, Select, DatePicker, ...)
  * Mirrors antd's genBaseOutlinedStyle / genBaseFilledStyle / genBorderlessStyle
  *
  * Uses data-tao-variant="outlined|filled|borderless"
- * Uses data-tao-error for error state
+ * Uses data-tao-error / data-tao-warning for validation states
  */
 
-/* ===========================
-   Box sizing + width defaults (per antd)
-     - Input / Textarea / DatePicker / RangePicker → width: 100% (fill parent)
-       — set on each component's own selector, not here, since Select must
-       remain inline-flex-sized-to-content when not in a form.
-     - Select → inline-flex (shrinks to content), unless nested in <FormField>.
-   In <FormField> ALL controls fill the field width — matches antd Form.Item.
-   =========================== */
-[data-tao-control] {
-  box-sizing: border-box;
-}
-[data-tao-form-field] [data-tao-control] {
-  width: 100%;
-}
-
-/* ===========================
-   Base transition
-   =========================== */
-[data-tao-control] {
-  transition:
-    border-color var(--tao-motion-duration-mid) var(--tao-motion-ease-out),
-    background-color var(--tao-motion-duration-mid) var(--tao-motion-ease-out),
-    box-shadow var(--tao-motion-duration-mid) var(--tao-motion-ease-out);
-}
-
-/* ===========================
-   Outlined (default)
-   =========================== */
-[data-tao-control][data-tao-variant="outlined"] {
-  /* transparent so the control blends into any host background;
-     use the `filled` variant when an opaque surface is wanted. */
-  background: transparent;
-  border: var(--tao-line-width) solid var(--tao-color-border);
-}
-
-/* Outlined: hover — 比静止边框增强 8 个百分点；focus 使用主题色。 */
-[data-tao-control][data-tao-variant="outlined"]:hover:not([data-disabled]):not(
-  :has(input:disabled)
-):not(:focus-within):not([data-state="open"]) {
-  border-color: var(
-    --tao-input-hover-border-color,
-    color-mix(
-      in oklch,
-      var(--tao-color-text-base) calc(var(--tao-border-text-weight) + 8%),
-      var(--tao-color-bg-base)
-    )
-  );
-}
-
-/* Outlined: focus / open */
-[data-tao-control][data-tao-variant="outlined"]:focus-within,
-[data-tao-control][data-tao-variant="outlined"][data-state="open"] {
-  border-color: var(--tao-input-active-border-color, var(--tao-primary));
-  box-shadow: var(
-    --tao-input-active-shadow,
-    0 0 0 var(--tao-ring-width) var(--tao-control-outline)
-  );
-  outline: none;
-}
-
-/* Outlined: error */
-[data-tao-control][data-tao-variant="outlined"][data-tao-error] {
-  border-color: var(--tao-error);
-}
-
-/* Outlined: error + hover */
-[data-tao-control][data-tao-variant="outlined"][data-tao-error]:hover:not(
-  [data-disabled]
-):not(:focus-within) {
-  border-color: var(--tao-error-hover);
-}
-
-/* Outlined: error + focus */
-[data-tao-control][data-tao-variant="outlined"][data-tao-error]:focus-within,
-[data-tao-control][data-tao-variant="outlined"][data-tao-error][data-state="open"] {
-  border-color: var(--tao-error);
-  box-shadow: var(
-    --tao-input-error-active-shadow,
-    0 0 0 var(--tao-ring-width) var(--tao-color-error-outline)
-  );
-}
-
-/* Outlined: warning */
-[data-tao-control][data-tao-variant="outlined"][data-tao-warning] {
-  border-color: var(--tao-warning);
-}
-
-/* Outlined: warning + hover */
-[data-tao-control][data-tao-variant="outlined"][data-tao-warning]:hover:not(
-  [data-disabled]
-):not(:focus-within) {
-  border-color: color-mix(in oklch, var(--tao-color-warning) 80%, white);
-}
-
-/* Outlined: warning + focus */
-[data-tao-control][data-tao-variant="outlined"][data-tao-warning]:focus-within,
-[data-tao-control][data-tao-variant="outlined"][data-tao-warning][data-state="open"] {
-  border-color: var(--tao-warning);
-  box-shadow: 0 0 0 var(--tao-ring-width) var(--tao-color-warning-outline);
-}
-
-/* Outlined: disabled */
-[data-tao-control][data-tao-variant="outlined"][data-disabled],
-[data-tao-control][data-tao-variant="outlined"]:has(input:disabled) {
-  background: var(--tao-color-bg-disabled);
-  border-color: var(--tao-color-border);
-  color: var(--tao-color-text-disabled);
-  cursor: not-allowed;
-  box-shadow: none;
-}
-
-/* ===========================
-   Filled
-   =========================== */
-[data-tao-control][data-tao-variant="filled"] {
-  background: var(--tao-color-fill-tertiary);
-  border: var(--tao-line-width) solid transparent;
-}
-
-/* Filled: hover */
-[data-tao-control][data-tao-variant="filled"]:hover:not([data-disabled]):not(
-  :focus-within
-):not([data-state="open"]) {
-  background: var(--tao-input-hover-bg, var(--tao-color-fill-secondary));
-}
-
-/* Filled: focus / open */
-[data-tao-control][data-tao-variant="filled"]:focus-within,
-[data-tao-control][data-tao-variant="filled"][data-state="open"] {
-  background: var(--tao-input-active-bg, var(--tao-color-bg-container));
-  border-color: var(--tao-input-active-border-color, var(--tao-primary));
-  box-shadow: var(
-    --tao-input-active-shadow,
-    0 0 0 var(--tao-ring-width) var(--tao-control-outline)
-  );
-  outline: none;
-}
-
-/* Filled: error */
-[data-tao-control][data-tao-variant="filled"][data-tao-error] {
-  background: var(--tao-error-bg);
-}
-
-/* Filled: error + hover */
-[data-tao-control][data-tao-variant="filled"][data-tao-error]:hover:not(
-  [data-disabled]
-):not(:focus-within) {
-  background: color-mix(
-    in oklab,
-    var(--tao-color-error) 10%,
-    var(--tao-color-bg-base)
-  );
-}
-
-/* Filled: error + focus */
-[data-tao-control][data-tao-variant="filled"][data-tao-error]:focus-within,
-[data-tao-control][data-tao-variant="filled"][data-tao-error][data-state="open"] {
-  background: var(--tao-input-active-bg, var(--tao-color-bg-container));
-  border-color: var(--tao-error);
-  box-shadow: var(
-    --tao-input-error-active-shadow,
-    0 0 0 var(--tao-ring-width) var(--tao-color-error-outline)
-  );
-}
-
-/* Filled: warning */
-[data-tao-control][data-tao-variant="filled"][data-tao-warning] {
-  background: var(--tao-warning-bg);
-}
-
-/* Filled: warning + hover */
-[data-tao-control][data-tao-variant="filled"][data-tao-warning]:hover:not(
-  [data-disabled]
-):not(:focus-within) {
-  background: color-mix(
-    in oklab,
-    var(--tao-color-warning) 10%,
-    var(--tao-color-bg-base)
-  );
-}
-
-/* Filled: warning + focus */
-[data-tao-control][data-tao-variant="filled"][data-tao-warning]:focus-within,
-[data-tao-control][data-tao-variant="filled"][data-tao-warning][data-state="open"] {
-  background: var(--tao-color-bg-container);
-  border-color: var(--tao-warning);
-  box-shadow: 0 0 0 var(--tao-ring-width) var(--tao-color-warning-outline);
-}
-
-/* Filled: disabled */
-[data-tao-control][data-tao-variant="filled"][data-disabled],
-[data-tao-control][data-tao-variant="filled"]:has(input:disabled) {
-  background: var(--tao-color-bg-disabled);
-  border-color: var(--tao-color-border);
-  color: var(--tao-color-text-disabled);
-  cursor: not-allowed;
-  box-shadow: none;
-}
-
-/* ===========================
-   Borderless
-   =========================== */
-[data-tao-control][data-tao-variant="borderless"] {
-  background: transparent;
-  border: var(--tao-line-width) solid transparent;
-  border-radius: 0 !important;
-}
-
-/* Borderless: focus — subtle bottom border only, no shadow */
-[data-tao-control][data-tao-variant="borderless"]:focus-within,
-[data-tao-control][data-tao-variant="borderless"][data-state="open"] {
-  border-block-end-color: var(--tao-primary);
-  outline: none;
-}
-
-/* Borderless: error — text color change */
-[data-tao-control][data-tao-variant="borderless"][data-tao-error] {
-  border-block-end-color: var(--tao-error);
-}
-
-/* Borderless: disabled */
-[data-tao-control][data-tao-variant="borderless"][data-disabled],
-[data-tao-control][data-tao-variant="borderless"]:has(input:disabled) {
-  color: var(--tao-color-text-disabled);
-  cursor: not-allowed;
-}
-
-/* Coarse primary pointers get 44px targets; fine-pointer density is unchanged. */
-@media (pointer: coarse) {
+@layer components.control {
   [data-tao-control] {
-    min-height: 44px;
+    box-sizing: border-box;
+    transition:
+      border-color var(--tao-motion-duration-mid) var(--tao-motion-ease-out),
+      background-color var(--tao-motion-duration-mid) var(--tao-motion-ease-out),
+      box-shadow var(--tao-motion-duration-mid) var(--tao-motion-ease-out);
   }
-  [data-tao-control] input,
-  input[data-tao-control],
-  textarea[data-tao-control] {
-    font-size: max(16px, 1em);
+  [data-tao-form-field] [data-tao-control] {
+    width: 100%;
+  }
+
+  /* ===========================
+     Outlined (default)
+     =========================== */
+  [data-tao-control][data-tao-variant="outlined"] {
+    background: transparent;
+    border: var(--tao-line-width) solid var(--tao-color-border);
+  }
+
+  [data-tao-control][data-tao-variant="outlined"]:hover:not(
+    [data-disabled]
+  ):not(:has(input:disabled)):not(:focus-within):not([data-state="open"]) {
+    border-color: var(
+      --tao-input-hover-border-color,
+      color-mix(
+        in oklch,
+        var(--tao-color-text-base) calc(var(--tao-border-text-weight) + 8%),
+        var(--tao-color-bg-base)
+      )
+    );
+  }
+
+  [data-tao-control][data-tao-variant="outlined"][data-tao-error] {
+    border-color: var(--tao-error);
+  }
+
+  [data-tao-control][data-tao-variant="outlined"][data-tao-error]:hover:not(
+    [data-disabled]
+  ):not(:focus-within) {
+    border-color: var(--tao-error-hover);
+  }
+
+  [data-tao-control][data-tao-variant="outlined"][data-tao-warning] {
+    border-color: var(--tao-warning);
+  }
+
+  [data-tao-control][data-tao-variant="outlined"][data-tao-warning]:hover:not(
+    [data-disabled]
+  ):not(:focus-within) {
+    border-color: color-mix(in oklab, var(--tao-color-warning) 80%, white);
+  }
+
+  /* ===========================
+     Filled
+     =========================== */
+  [data-tao-control][data-tao-variant="filled"] {
+    background: var(--tao-color-fill-tertiary);
+    border: var(--tao-line-width) solid transparent;
+  }
+
+  [data-tao-control][data-tao-variant="filled"]:hover:not([data-disabled]):not(
+    :focus-within
+  ):not([data-state="open"]) {
+    background: var(--tao-input-hover-bg, var(--tao-color-fill-secondary));
+  }
+
+  [data-tao-control][data-tao-variant="filled"]:is(
+    :focus-within,
+    [data-state="open"]
+  ) {
+    background: var(--tao-input-active-bg, var(--tao-color-bg-container));
+  }
+
+  [data-tao-control][data-tao-variant="filled"][data-tao-error] {
+    background: var(--tao-error-bg);
+  }
+
+  [data-tao-control][data-tao-variant="filled"][data-tao-error]:hover:not(
+    [data-disabled]
+  ):not(:focus-within) {
+    background: color-mix(
+      in oklab,
+      var(--tao-color-error) 10%,
+      var(--tao-color-bg-base)
+    );
+  }
+
+  [data-tao-control][data-tao-variant="filled"][data-tao-warning] {
+    background: var(--tao-warning-bg);
+  }
+
+  [data-tao-control][data-tao-variant="filled"][data-tao-warning]:hover:not(
+    [data-disabled]
+  ):not(:focus-within) {
+    background: color-mix(
+      in oklab,
+      var(--tao-color-warning) 10%,
+      var(--tao-color-bg-base)
+    );
+  }
+
+  [data-tao-control][data-tao-variant="filled"][data-tao-warning]:is(
+    :focus-within,
+    [data-state="open"]
+  ) {
+    background: var(--tao-color-bg-container);
+  }
+
+  /* ===========================
+     Shared focus & disabled (Outlined + Filled)
+     =========================== */
+  [data-tao-control]:is(
+    [data-tao-variant="outlined"],
+    [data-tao-variant="filled"]
+  ):is(:focus-within, [data-state="open"]) {
+    border-color: var(--tao-input-active-border-color, var(--tao-primary));
+    box-shadow: var(
+      --tao-input-active-shadow,
+      0 0 0 var(--tao-ring-width) var(--tao-control-outline)
+    );
+    outline: none;
+  }
+
+  [data-tao-control]:is(
+    [data-tao-variant="outlined"],
+    [data-tao-variant="filled"]
+  )[data-tao-error]:is(:focus-within, [data-state="open"]) {
+    border-color: var(--tao-error);
+    box-shadow: var(
+      --tao-input-error-active-shadow,
+      0 0 0 var(--tao-ring-width) var(--tao-color-error-outline)
+    );
+  }
+
+  [data-tao-control]:is(
+    [data-tao-variant="outlined"],
+    [data-tao-variant="filled"]
+  )[data-tao-warning]:is(:focus-within, [data-state="open"]) {
+    border-color: var(--tao-warning);
+    box-shadow: 0 0 0 var(--tao-ring-width) var(--tao-color-warning-outline);
+  }
+
+  [data-tao-control]:is(
+    [data-tao-variant="outlined"],
+    [data-tao-variant="filled"]
+  ):is([data-disabled], :has(input:disabled)) {
+    background: var(--tao-color-bg-disabled);
+    border-color: var(--tao-color-border);
+    color: var(--tao-color-text-disabled);
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* ===========================
+     Borderless
+     =========================== */
+  [data-tao-control][data-tao-variant="borderless"] {
+    background: transparent;
+    border: var(--tao-line-width) solid transparent;
+    border-radius: 0 !important;
+  }
+
+  [data-tao-control][data-tao-variant="borderless"]:is(
+    :focus-within,
+    [data-state="open"]
+  ) {
+    border-block-end-color: var(--tao-primary);
+    outline: none;
+  }
+
+  [data-tao-control][data-tao-variant="borderless"][data-tao-error] {
+    border-block-end-color: var(--tao-error);
+  }
+
+  [data-tao-control][data-tao-variant="borderless"][data-tao-warning] {
+    border-block-end-color: var(--tao-warning);
+  }
+
+  [data-tao-control][data-tao-variant="borderless"]:is(
+    [data-disabled],
+    :has(input:disabled)
+  ) {
+    color: var(--tao-color-text-disabled);
+    cursor: not-allowed;
+  }
+
+  /* Coarse primary pointers get 44px targets; fine-pointer density is unchanged. */
+  @media (pointer: coarse) {
+    [data-tao-control] {
+      min-height: 44px;
+    }
+    :is(
+        [data-tao-control] input,
+        input[data-tao-control],
+        textarea[data-tao-control]
+      ) {
+      font-size: max(16px, 1em);
+    }
   }
 }

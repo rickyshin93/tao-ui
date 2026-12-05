@@ -11,7 +11,7 @@ export const BellCheckIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconProps
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M10 3.2h4M12 3.2v2M5.5 16.8c1.2-1.4 1.2-3.4 1.2-6a5.3 5.3 0 0 1 10.6 0v1.4M5.5 16.8H12M10 20a2.2 2.2 0 0 0 4 0"/><path d="M 15.083,18 L 16.958,20.083 L 20.917,15.917"/>
+        <path d="M5.65 12.4v-1.9C5.65 6.45 7.95 3.9 12 3.9s6.35 2.55 6.35 6.6v1.3M5.65 12.4c0 1.4-.35 2.4-1.15 3.6-.65 1-.05 2.2 1.15 2.2H12"/><path d="M9.6 20.6q2.4 1.55 4.8 0"/><path d="m16.2 17.5 1.65 1.7 3.15-3.25"/>
         {children}
       </svg>
     );

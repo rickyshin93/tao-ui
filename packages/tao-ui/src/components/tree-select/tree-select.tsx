@@ -18,11 +18,11 @@ import {
   useRef,
 } from 'react';
 import {
-  type TaoSize,
   type TaoStatus,
   useTaoDirection,
   useTaoInternalConfig,
-} from '../../provider/tao-provider';
+} from '../../provider/tao-context';
+import type { TaoSize } from '../../provider/tao-provider';
 import { mergeRefs } from '../../utils/refs';
 import { cx } from '../../utils/semantic';
 import { ChevronDownIcon, CloseIcon } from '../select/select-icons';
@@ -37,6 +37,7 @@ import {
   type SelectEngineVariant,
   selectAllowClear,
 } from './select-engine';
+import '../../theme/control.css';
 import '../tree/tree.css';
 import './select-engine.css';
 import { interopDefault } from '../../utils/interop-default';
@@ -218,6 +219,7 @@ function InternalTreeSelect<
       data-tao-error={status === 'error' || undefined}
       data-tao-warning={status === 'warning' || undefined}
       disabled={disabled}
+      aria-invalid={status === 'error' ? true : props['aria-invalid']}
       onInputKeyDown={(event) => {
         props.onInputKeyDown?.(event);
         if (

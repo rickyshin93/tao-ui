@@ -1,16 +1,31 @@
-import pickerLocale from '@rc-component/picker/locale/zh_CN';
 import 'dayjs/locale/zh-cn';
+import pickerLocale from '@rc-component/picker/locale/zh_CN';
 import {
   createFormMessages,
   createItemCount,
   createLocale,
 } from './create-locale';
 
-export const zhCN = createLocale({
+export const zhCN = /*#__PURE__*/ createLocale({
   locale: 'zh_CN',
   numberLocale: 'zh-CN',
   dayjsLocale: 'zh-cn',
   weekStartsOn: 1,
+  weekdays: ['一', '二', '三', '四', '五', '六', '日'],
+  months: [
+    '1月',
+    '2月',
+    '3月',
+    '4月',
+    '5月',
+    '6月',
+    '7月',
+    '8月',
+    '9月',
+    '10月',
+    '11月',
+    '12月',
+  ],
   pickerLocale,
   select: '选择',
   searchPlaceholder: '搜索…',

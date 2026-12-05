@@ -9,6 +9,7 @@ import {
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
+import '../../theme/theme.css';
 import './layout.css';
 
 export type StackSemanticPart = 'root';

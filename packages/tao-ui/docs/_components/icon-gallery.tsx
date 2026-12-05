@@ -4,6 +4,7 @@ import {
   Input,
   Pagination,
   Select,
+  type SelectRef,
   TaoProvider,
   zhCN,
 } from '@rockshin/tao-ui';
@@ -17,6 +18,11 @@ import './icon-gallery.css';
 type Locale = 'en' | 'zh';
 const pageSize = 96;
 const previewSize = 6;
+const defaultIconSize = '24';
+const iconSizeOptions = ['16', '20', defaultIconSize].map((size) => ({
+  value: size,
+  label: `${size} px`,
+}));
 
 const categoryByName = new Map(
   galleryCategories.groups.flatMap(({ id, names }) =>
@@ -74,8 +80,12 @@ export function IconGallery({ locale }: { locale: Locale }) {
   const galleryRef = useRef<HTMLDivElement>(null);
   const searchId = useId();
   const categoryId = useId();
+  const sizeId = useId();
+  const categorySelect = useRef<SelectRef>(null);
+  const sizeSelect = useRef<SelectRef>(null);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
+  const [iconSize, setIconSize] = useState(defaultIconSize);
   const [page, setPage] = useState(1);
   const [notice, setNotice] = useState('');
   const zh = locale === 'zh';
@@ -129,7 +139,9 @@ export function IconGallery({ locale }: { locale: Locale }) {
                   : `Copy ${icon.component} import`
               }
             >
-              <Icon size={24} />
+              <span data-icon-gallery-glyph>
+                <Icon size={iconSize} />
+              </span>
               <span>{icon.name}</span>
             </button>
           );
@@ -164,10 +176,15 @@ export function IconGallery({ locale }: { locale: Locale }) {
               />
             </div>
             <div className="icon-gallery-field">
-              <label htmlFor={categoryId}>{zh ? '分类' : 'Category'}</label>
-              <Select
+              <label
                 id={categoryId}
-                aria-label={zh ? '分类' : 'Category'}
+                onClick={() => categorySelect.current?.focus()}
+              >
+                {zh ? '分类' : 'Category'}
+              </label>
+              <Select
+                ref={categorySelect}
+                aria-labelledby={categoryId}
                 size="large"
                 value={category}
                 onChange={(value) => selectCategory(value as string)}
@@ -179,6 +196,20 @@ export function IconGallery({ locale }: { locale: Locale }) {
                     label: zh ? item.labelZh : item.label,
                   })),
                 ]}
+              />
+            </div>
+            <div className="icon-gallery-field" data-icon-gallery-size>
+              <label id={sizeId} onClick={() => sizeSelect.current?.focus()}>
+                {zh ? '图标尺寸' : 'Icon size'}
+              </label>
+              <Select
+                ref={sizeSelect}
+                aria-labelledby={sizeId}
+                size="large"
+                value={iconSize}
+                onChange={(value) => setIconSize(value as string)}
+                style={{ width: '100%' }}
+                options={iconSizeOptions}
               />
             </div>
           </div>

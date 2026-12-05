@@ -1,6 +1,3 @@
-import { Popover } from '../../src/components/popover/popover';
-import { Segmented } from '../../src/components/segmented/segmented';
-import { Table } from '../../src/components/table/table';
 import { expect, rstest, test } from '@rstest/core';
 import {
   act,
@@ -15,9 +12,12 @@ import {
   Cascader,
   type CascaderRef,
 } from '../../src/components/cascader/cascader';
+import { Popover } from '../../src/components/popover/popover';
 import { Rate } from '../../src/components/rate/rate';
+import { Segmented } from '../../src/components/segmented/segmented';
 import { Select } from '../../src/components/select/select';
 import { Slider } from '../../src/components/slider/slider';
+import { Table } from '../../src/components/table/table';
 import {
   TaoPortalScope,
   TaoProvider,

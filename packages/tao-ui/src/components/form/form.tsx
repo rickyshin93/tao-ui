@@ -4,14 +4,11 @@ import RcForm, {
   type FormProps as RcFormProps,
   useWatch,
 } from '@rc-component/form';
-import { forwardRef, type ReactNode, useContext, useMemo } from 'react';
 import RcFormContext from '@rc-component/form/es/FormContext';
-import {
-  TaoProvider,
-  type TaoSize,
-  useTaoConfig,
-} from '../../provider/tao-provider';
+import { forwardRef, type ReactNode, useContext, useMemo } from 'react';
 import { mergeValidateMessages } from '../../provider/merge-locale';
+import { type TaoSize, useTaoConfig } from '../../provider/tao-context';
+import { TaoProvider } from '../../provider/tao-provider';
 import {
   cx,
   type SemanticClassNames,

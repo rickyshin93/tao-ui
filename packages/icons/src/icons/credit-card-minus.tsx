@@ -11,7 +11,7 @@ export const CreditCardMinusIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, Ico
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M11.4 19.3H4.8q-1.6 0-1.6-1.6V6.5q0-1.6 1.6-1.6h14.4q1.6 0 1.6 1.6v5.1M3.2 9.6h17.6"/><path d="M14.8 17.6h6.4"/>
+        <path d="M11.4 18.7H4.85Q3 18.7 3 16.85v-9.7Q3 5.3 4.85 5.3h14.3Q21 5.3 21 7.15v4.1M3.2 9.65h17.6"/><path d="M14.8 17.6h6.4"/>
         {children}
       </svg>
     );

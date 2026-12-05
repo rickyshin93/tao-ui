@@ -1,4 +1,3 @@
-import { useLayoutEffect as useClientLayoutEffect } from '@rc-component/util';
 import {
   createContext,
   type ReactNode,
@@ -10,6 +9,7 @@ import {
   useState,
 } from 'react';
 import { useTaoConfig } from '../../provider/tao-provider';
+import { useIsomorphicLayoutEffect as useClientLayoutEffect } from '../../utils/rc-compat';
 import { cx } from '../../utils/semantic';
 import { Button, type ButtonProps } from '../button/button';
 import { Modal } from '../modal/modal';

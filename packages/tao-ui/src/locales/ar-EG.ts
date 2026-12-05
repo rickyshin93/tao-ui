@@ -1,16 +1,31 @@
-import pickerLocale from '@rc-component/picker/locale/ar_EG';
 import 'dayjs/locale/ar';
+import pickerLocale from '@rc-component/picker/locale/ar_EG';
 import {
   createFormMessages,
   createItemCount,
   createLocale,
 } from './create-locale';
 
-export const arEG = createLocale({
+export const arEG = /*#__PURE__*/ createLocale({
   locale: 'ar_EG',
   numberLocale: 'ar-EG',
   dayjsLocale: 'ar',
   weekStartsOn: 6,
+  weekdays: ['ن', 'ث', 'ر', 'خ', 'ج', 'س', 'ح'],
+  months: [
+    'يناير',
+    'فبراير',
+    'مارس',
+    'أبريل',
+    'مايو',
+    'يونيو',
+    'يوليو',
+    'أغسطس',
+    'سبتمبر',
+    'أكتوبر',
+    'نوفمبر',
+    'ديسمبر',
+  ],
   pickerLocale,
   select: 'اختيار',
   searchPlaceholder: 'بحث…',

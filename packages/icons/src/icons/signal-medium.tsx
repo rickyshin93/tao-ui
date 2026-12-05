@@ -11,7 +11,7 @@ export const SignalMediumIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconPr
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <circle cx="3.5" cy="20.5" r="0.85" fill="currentColor" stroke="none"/><path d="M9 15.5v5"/><path d="M14.5 10.5v10"/><circle cx="20" cy="20.5" r="0.85" fill="currentColor" stroke="none"/>
+        <path d="M9 12v8m5-13v13"/><circle cx="4" cy="20" r="1.05" fill="currentColor" stroke="none"/><circle cx="19" cy="20" r="1.05" fill="currentColor" stroke="none"/>
         {children}
       </svg>
     );

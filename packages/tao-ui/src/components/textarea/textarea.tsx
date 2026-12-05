@@ -8,11 +8,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import {
-  type TaoSize,
-  type TaoStatus,
-  useTaoConfig,
-} from '../../provider/tao-provider';
+import { type TaoStatus, useTaoConfig } from '../../provider/tao-context';
+import type { TaoSize } from '../../provider/tao-provider';
 import {
   cx,
   type SemanticClassNames,
@@ -27,6 +24,7 @@ import {
   useTextControl,
   useTextControlRef,
 } from '../input/input-shared';
+import '../../theme/control.css';
 import './textarea.css';
 
 export type TextareaSemanticPart = 'root' | 'textarea' | 'clear' | 'count';
@@ -158,7 +156,10 @@ export const Textarea = forwardRef(function Textarea(
     const root = rootRef.current;
     if (!count || !root) return;
     const update = () => {
-      root.style.setProperty('--tao-textarea-count-width', `${count.offsetWidth}px`);
+      root.style.setProperty(
+        '--tao-textarea-count-width',
+        `${count.offsetWidth}px`,
+      );
     };
     update();
     const observer = new ResizeObserver(update);

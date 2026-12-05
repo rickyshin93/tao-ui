@@ -9,7 +9,6 @@ import RcCascader, {
 import type { SingleValueType } from '@rc-component/cascader/es/Cascader';
 import { fillFieldNames } from '@rc-component/cascader/es/utils/commonUtil';
 import { toPathOptions } from '@rc-component/cascader/es/utils/treeUtil';
-import isEqual from '@rc-component/util/es/isEqual';
 import {
   type CSSProperties,
   forwardRef,
@@ -24,11 +23,12 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  type TaoSize,
   type TaoStatus,
   useTaoDirection,
   useTaoInternalConfig,
-} from '../../provider/tao-provider';
+} from '../../provider/tao-context';
+import type { TaoSize } from '../../provider/tao-provider';
+import { isEqual } from '../../utils/rc-compat';
 import { mergeRefs } from '../../utils/refs';
 import { cx } from '../../utils/semantic';
 import { ChevronDownIcon, CloseIcon } from '../select/select-icons';
@@ -40,6 +40,7 @@ import {
   type SelectEngineVariant,
   selectAllowClear,
 } from '../tree-select/select-engine';
+import '../../theme/control.css';
 import '../tree-select/select-engine.css';
 import './cascader.css';
 import { useBreakpoint } from '../../utils/breakpoint';
@@ -332,6 +333,7 @@ function InternalCascader<
         data-tao-error={status === 'error' || undefined}
         data-tao-warning={status === 'warning' || undefined}
         disabled={disabled}
+        aria-invalid={status === 'error' ? true : props['aria-invalid']}
         className={cx(className, rootClassName, classes?.root)}
         style={{ ...semanticStyles?.root, ...style }}
         classNames={classes}

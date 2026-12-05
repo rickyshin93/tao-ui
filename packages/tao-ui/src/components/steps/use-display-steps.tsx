@@ -45,7 +45,11 @@ function getEllipsisStep(
       // its neighbours — antd does the same.
       title: '',
       icon: <StepEllipsisIcon />,
-      status: hiddenError ? 'error' : nextIndex - 1 < currentIndex ? 'finish' : 'wait',
+      status: hiddenError
+        ? 'error'
+        : nextIndex - 1 < currentIndex
+          ? 'finish'
+          : 'wait',
       disabled: true,
     },
     originIndex: -1,

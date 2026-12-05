@@ -14,7 +14,7 @@ bun run check:extended
 
 根目录 `bun install` 使用唯一的 `bun.lockb`，不要执行 `npm install` / `npm ci`。全量检查需要 npm 官方 registry 的网络访问；消费项目中的 React、类型、Next 及其传递依赖由 `tests/fixtures/*/package-lock.json` 冻结，先 `npm ci` 再安装本次 tgz，不把可变 tgz hash 写入依赖基线。需要完全离线时先准备这些 registry 依赖的 npm 缓存。新机器第一次安装/构建 Next 比快测慢。
 
-V13 使用独立的 geometry-v13.json 校验快照。几何修订使用 geometry-refinement.1.json 记录变更 SVG 的哈希，其余图标继续使用冻结的 V13 哈希。旧版 554 个图标的 canonical 和 manifest 保存在测试 fixture 内；39 个 original-* 兼容图标不属于当前包，其他图标继续使用冻结基线验证；`geometry-current.json` 记录当前集合及移除的名称。
+V13 使用独立的 `geometry-v13.json` 校验快照。`geometry-refinement.*.json` 记录每次修订相对上一版的 SVG 哈希，按版本顺序叠加。旧版 554 个图标的 canonical 和 manifest 保存在测试 fixture 内。`geometry-current.json` 冻结移除 39 个 `original-*` 后的集合，最新修订快照记录当前 canonical 哈希。
 
 ## 测试分层
 
@@ -40,7 +40,7 @@ V13 使用独立的 geometry-v13.json 校验快照。几何修订使用 geometry
 - `sideEffects:false`、forwardRef PURE 注解、React external 和 逐图标独立模块必须同时成立
 - esbuild 的输出 metafile 按 `bytesInOutput` 验证每次只有所选 SearchIcon、保险或新增通用代表图标贡献代码；并非仅看输入列表或包配置
 - 体积预算在 `tests/fixtures/budgets.json`：Search 示例 minified ≤1200 B / gzip ≤700 B，React external；2,126 枚 V13 tgz ≤1329000 B / unpacked ≤5667000 B；保险及新增通用单图标 minified ≤1600 B / gzip ≤850 B。Search 原预算保持不变
-- Next 图标是 client boundary，测试覆盖生产编译和服务端 HTML。根入口同样保留 client boundary。测试扫描客户端 chunk 中未使用图标的独有几何指纹。Next 16.4.5 的两条独立根导入检出 1,292 个未使用图标指纹，报告为 `unusedExclusionPassed: false`。单条根导入、合并根导入和逐图标子路径严格断言零泄漏。客户端事件和 hydration 由 React DOM 消费测试覆盖。
+- Next 图标是 client boundary，测试覆盖生产编译和服务端 HTML。根入口同样保留 client boundary。测试扫描客户端 chunk 中未使用图标的独有几何指纹。Next 16.4.5 的两条独立根导入仍会检出未使用的图标，最新检测结果见 `artifacts/next-vanilla-separate-root.json`，报告为 `unusedExclusionPassed: false`。单条根导入、合并根导入和逐图标子路径严格断言零泄漏。客户端事件和 hydration 由 React DOM 消费测试覆盖。
 - 包自身和 React 18/19 消费声明检查使用 `skipLibCheck: false`。Next fixture 沿用框架默认的 `skipLibCheck: true`，因此其类型检查覆盖应用代码和包的使用方式。
 
 ## 输出与故障定位

@@ -13,6 +13,7 @@ import {
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
+import '../../theme/theme.css';
 import './form.css';
 
 export type FormFieldLayout = 'vertical' | 'horizontal';

@@ -125,8 +125,7 @@ const AvatarRoot = forwardRef<HTMLSpanElement, AvatarProps>((props, ref) => {
   const imageSrc = typeof src === 'string' && src !== '' ? src : undefined;
   const hasNativeImage = !customImage && !failed && (!!imageSrc || !!srcSet);
   const hasImage = hasNativeImage || customImage !== null;
-  const hasIcon =
-    icon != null && icon !== '' && typeof icon !== 'boolean';
+  const hasIcon = icon != null && icon !== '' && typeof icon !== 'boolean';
   const [scale, setScale] = useState(1);
   useLayoutEffect(() => {
     if (hasImage || hasIcon) return;

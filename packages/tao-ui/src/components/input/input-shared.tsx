@@ -13,7 +13,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { type TaoVariant, useTaoConfig } from '../../provider/tao-provider';
+import { useTaoConfig } from '../../provider/tao-context';
+import type { TaoVariant } from '../../provider/tao-provider';
 import { mergeRefs } from '../../utils/refs';
 import { CloseIcon } from '../select/select-icons';
 import './input-shared.css';

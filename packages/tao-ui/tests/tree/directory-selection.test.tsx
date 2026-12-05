@@ -78,7 +78,11 @@ test('DirectoryTree modifier selection does not report a deleted node', () => {
   );
   fireEvent.click(screen.getByText('Alpha'));
   view.rerender(
-    <Tree.DirectoryTree treeData={data.slice(1)} multiple onSelect={onSelect} />,
+    <Tree.DirectoryTree
+      treeData={data.slice(1)}
+      multiple
+      onSelect={onSelect}
+    />,
   );
   fireEvent.click(screen.getByText('Beta'), { ctrlKey: true });
   expect(onSelect).toHaveBeenLastCalledWith(
@@ -134,7 +138,9 @@ test('DirectoryTree Shift selection cannot reintroduce a removed node', () => {
   );
   fireEvent.click(screen.getByText('Removed'));
   fireEvent.click(screen.getByText('Alpha'), { metaKey: true });
-  view.rerender(<Tree.DirectoryTree treeData={data} multiple onSelect={onSelect} />);
+  view.rerender(
+    <Tree.DirectoryTree treeData={data} multiple onSelect={onSelect} />,
+  );
   fireEvent.click(screen.getByText('Gamma'), { shiftKey: true });
   expect(onSelect).toHaveBeenLastCalledWith(
     ['a', 'b', 'c'],

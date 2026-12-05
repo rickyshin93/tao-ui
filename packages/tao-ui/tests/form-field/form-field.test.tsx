@@ -1,7 +1,7 @@
 import { expect, test } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
-import { FormField } from '../../src/components/form-field/form-field';
 import { Form } from '../../src/components/form/form';
+import { FormField } from '../../src/components/form-field/form-field';
 import { Select } from '../../src/components/select/select';
 
 test('renders label text', () => {

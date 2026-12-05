@@ -1,4 +1,4 @@
-@layer tao {
+@layer components {
   [data-tao-float-button],
   [data-tao-float-button-group] {
     position: fixed;

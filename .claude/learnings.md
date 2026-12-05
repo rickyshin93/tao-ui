@@ -350,3 +350,15 @@
 - **真实行为**: 本机 npm registry 指向 `npmmirror`；镜像同步滞后会让 release 脚本在官方 npm 已发布成功后误报旧版本。
 - **正确做法**: 发布后的权威校验显式使用 `--registry=https://registry.npmjs.org/ --prefer-online`；镜像只用于日常安装加速。
 - **适用场景**: release workflow 已成功，但本地版本校验仍返回上一版本。
+
+## [测试] rc 引擎（Cascader/TreeSelect/AutoComplete）的 Escape 在 happy-dom 里不生效
+- 日期：2026-11-22
+- 错误假设：测试里按 Escape 收不起下拉，就说明组件坏了。
+- 正确做法：rc-select / rc-cascader 用 `event.which === 27` 判断按键，happy-dom 不会填 `which`，所以测试里永远收不起下拉。真实 Chrome 里是正常的。测「弹窗内 Escape 先关下拉」这类行为，单测里用最小的 `role=combobox` + `aria-expanded` 替身，真实引擎走 CDP 浏览器验证（脚本见 `.logs/bug-review-10-rounds-20261122/browser/`）。
+- 适用场景：Modal/Drawer 内嵌 rc 下拉的键盘行为；rc-picker 用 `event.key`，不受影响。
+
+## [构建] React Compiler 只在 rslib 构建启用，测试不走
+- 日期：2026-11-22
+- 错误假设：rstest 跑绿的渲染期逻辑，到 dist 里行为也一样。
+- 正确做法：`rslib.config.ts` 给构建加了 `babel-plugin-react-compiler`，rstest 没加。渲染期调用用户函数并读 ref/DOM（例如 `getContainer={() => ref.current}`），在 dist 里会按函数引用被缓存，测试里却不会。这类解析一律放到 `useLayoutEffect`/事件里做，不要在渲染期做。
+- 适用场景：getContainer、getPopupContainer 这类接收用户函数并在渲染期读取 DOM 的 API。

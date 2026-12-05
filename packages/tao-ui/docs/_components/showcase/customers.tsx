@@ -82,10 +82,7 @@ export function CustomersPage({ lang }: { lang: Lang }) {
     <>
       <PageTitle
         title={L('客户', 'Customers')}
-        sub={L(
-          '选择客户查看资料',
-          'Select a customer to view their profile',
-        )}
+        sub={L('选择客户查看资料', 'Select a customer to view their profile')}
       />
       <div className="tao-console-split">
         <Splitter>

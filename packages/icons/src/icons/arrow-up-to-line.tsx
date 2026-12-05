@@ -11,7 +11,7 @@ export const ArrowUpToLineIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconP
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M 4.5,3 L 19.5,3 M 12,20 L 12,7 M 8,11 L 12,7 L 16,11"/>
+        <path d="M4.5 3h15M12 21V7m-4 4 4-4 4 4"/>
         {children}
       </svg>
     );

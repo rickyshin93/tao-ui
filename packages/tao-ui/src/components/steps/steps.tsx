@@ -1,14 +1,15 @@
 import {
   type CSSProperties,
-  type KeyboardEvent,
+  createContext,
   type Key,
+  type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
-  createContext,
   useContext,
   useMemo,
 } from 'react';
-import { type TaoSize, useTaoConfig } from '../../provider/tao-provider';
+import { useTaoConfig } from '../../provider/tao-context';
+import type { TaoSize } from '../../provider/tao-provider';
 import { useBreakpoint } from '../../utils/breakpoint';
 import {
   cx,
@@ -255,6 +256,7 @@ export function Steps({
   classNames,
   styles,
 }: StepsProps) {
+  'use memo';
   const { size: contextSize, disabled: contextDisabled } = useTaoConfig();
   const screens = useBreakpoint();
 
@@ -357,13 +359,15 @@ export function Steps({
           const nextStatus = statuses[displayIndex + 1];
           const isLast = displayIndex === displaySteps.length - 1;
           const active = displayIndex === displayCurrent;
-          const stepIndex = originIndex >= 0 ? initial + originIndex : displayIndex;
+          const stepIndex =
+            originIndex >= 0 ? initial + originIndex : displayIndex;
 
           const hasTitle = item.title !== undefined && item.title !== null;
           const hasIcon = !!item.icon || item.icon === 0;
           const hasSubTitle =
             item.subTitle !== undefined && item.subTitle !== null;
-          const hasContent = item.content !== undefined && item.content !== null;
+          const hasContent =
+            item.content !== undefined && item.content !== null;
 
           const itemClassNames = item.classNames;
           const itemStyles = item.styles;
@@ -389,7 +393,9 @@ export function Steps({
 
             if (stepStatus === 'process' && mergedPercent !== undefined) {
               numberNode = (
-                <ProgressIcon percent={mergedPercent}>{numberNode}</ProgressIcon>
+                <ProgressIcon percent={mergedPercent}>
+                  {numberNode}
+                </ProgressIcon>
               );
             }
 
@@ -453,7 +459,9 @@ export function Steps({
               data-tao-active={active || undefined}
               data-tao-disabled={disabled || undefined}
               data-tao-custom={hasIcon || undefined}
-              data-tao-empty-header={!hasTitle && !hasSubTitle ? true : undefined}
+              data-tao-empty-header={
+                !hasTitle && !hasSubTitle ? true : undefined
+              }
               data-tao-ellipsis={isEllipsisStep || undefined}
               aria-current={active ? 'step' : undefined}
               className={cx(

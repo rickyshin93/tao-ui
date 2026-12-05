@@ -305,8 +305,8 @@ export const ResponsiveWidth: StoryObj = {
             onClose={() => setOpen(false)}
             onOk={() => setOpen(false)}
           >
-            Resize the viewport: full-width on phones, 640px from md up,
-            800px from xl up.
+            Resize the viewport: full-width on phones, 640px from md up, 800px
+            from xl up.
           </Modal>
         </>
       );

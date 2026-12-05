@@ -11,7 +11,7 @@ export const UnderwritingConditionsIcon = /* @__PURE__ */ forwardRef<SVGSVGEleme
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M3 11a9 8 0 0 1 18 0H3M6 17h12"/>
+        <path d="M3 11a9 8 0 0 1 18 0H3M8 15h8m-8 4.5h6"/>
         {children}
       </svg>
     );

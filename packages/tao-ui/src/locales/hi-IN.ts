@@ -1,16 +1,31 @@
-import pickerLocale from '@rc-component/picker/locale/hi_IN';
 import 'dayjs/locale/hi';
+import pickerLocale from '@rc-component/picker/locale/hi_IN';
 import {
   createFormMessages,
   createItemCount,
   createLocale,
 } from './create-locale';
 
-export const hiIN = createLocale({
+export const hiIN = /*#__PURE__*/ createLocale({
   locale: 'hi_IN',
   numberLocale: 'hi-IN',
   dayjsLocale: 'hi',
   weekStartsOn: 0,
+  weekdays: ['सो', 'मं', 'बु', 'गु', 'शु', 'श', 'र'],
+  months: [
+    'जन.',
+    'फ़र.',
+    'मार्च',
+    'अप्रै.',
+    'मई',
+    'जून',
+    'जुल.',
+    'अग.',
+    'सित.',
+    'अक्टू.',
+    'नव.',
+    'दिस.',
+  ],
   pickerLocale,
   select: 'चुनें',
   searchPlaceholder: 'खोजें…',

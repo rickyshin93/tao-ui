@@ -11,7 +11,7 @@ export const ClaimReopenIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconPro
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M3.5 10.5v-1h4.2l3.4 3h7.4q2 0 2 2v3.9q0 2-2 2h-13q-2 0-2-2Zm17-1.4V8q0-2.5-2.5-2.5h-5.5m2.7-2.7-2.7 2.7 2.7 2.7"/>
+        <path d="M3.5 7V5.5q0-1.5 1.5-1.5h4l2.5 3H19q1.5 0 1.5 1.5v10q0 1.5-1.5 1.5H5q-1.5 0-1.5-1.5V7Z"/><path d="M9 16.4h5a2.7 2.7 0 0 0 0-5.4H8m2.2-2.2L8 11l2.2 2.2"/>
         {children}
       </svg>
     );

@@ -1,6 +1,6 @@
 import { afterEach, expect, rs, test } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { startTransition, Suspense, useState } from 'react';
+import { Suspense, startTransition, useState } from 'react';
 import { Dropdown } from '../src/components/dropdown/dropdown';
 import { Popover } from '../src/components/popover/popover';
 import { Tooltip } from '../src/components/tooltip/tooltip';

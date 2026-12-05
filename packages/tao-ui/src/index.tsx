@@ -1,13 +1,5 @@
 'use client';
 
-// Global theme — imported once here so consumers don't need a separate CSS import.
-// This entry's CSS side effects are preserved end-to-end via the `sideEffects`
-// whitelist in package.json (./dist/index.js + ./src/index.tsx). Without that
-// whitelist, tree-shakers mark this module side-effect-free based on the CSS-only
-// sideEffects glob and silently drop these two imports.
-import './theme/theme.css';
-import './theme/control.css';
-
 // Provider
 
 export type {
@@ -27,6 +19,29 @@ export {
   type AlertSemanticPart,
   type AlertType,
 } from './components/alert/alert';
+export {
+  App,
+  type AppConfig,
+  type AppInstance,
+  type AppMessageArgs,
+  type AppMessageConfig,
+  type AppMessageInstance,
+  type AppMessageOpen,
+  type AppMessageSemanticPart,
+  type AppMessageType,
+  type AppModalConfig,
+  type AppModalInstance,
+  type AppModalResult,
+  type AppNoticeType,
+  type AppNotificationArgs,
+  type AppNotificationConfig,
+  type AppNotificationInstance,
+  type AppNotificationPlacement,
+  type AppNotificationSemanticPart,
+  type AppProps,
+  type AppSemanticPart,
+  type useAppProps,
+} from './components/app/app';
 export type {
   AutoCompleteOption,
   AutoCompleteProps,
@@ -233,12 +248,12 @@ export {
 export {
   Form,
   type FormInstance,
-  type FormScrollOptions,
   type FormItemChildren,
   type FormItemProps,
   type FormItemSemanticPart,
   type FormItemValidateStatus,
   type FormProps,
+  type FormScrollOptions,
   type FormSemanticPart,
 } from './components/form';
 export {
@@ -272,24 +287,24 @@ export {
   type ProgressStyles,
 } from './components/image/image';
 export {
-  Input,
-  type InputProps,
-  type InputRef,
-  type InputFocusOptions,
-  type InputVariant,
   type AllowClearConfig,
   type CountConfig,
   type CountInfo,
-  type PasswordProps,
-  type VisibilityToggle,
-  type SearchProps,
-  type SearchSemanticPart,
+  Input,
+  type InputFocusOptions,
+  type InputProps,
+  type InputRef,
+  type InputSemanticPart,
+  type InputVariant,
   type OTPProps,
   type OTPRef,
   type OTPSemanticPart,
+  type PasswordProps,
+  type SearchProps,
+  type SearchSemanticPart,
   type TextAreaProps,
   type TextAreaRef,
-  type InputSemanticPart,
+  type VisibilityToggle,
 } from './components/input/input';
 export {
   InputNumber,
@@ -297,9 +312,9 @@ export {
   type InputNumberSemanticPart,
 } from './components/input-number/input-number';
 export {
-  List,
   type ColumnCount,
   type ColumnType,
+  List,
   type ListConsumerProps,
   type ListGridType,
   type ListItemLayout,
@@ -702,6 +717,25 @@ export {
   type StackProps,
   type StackSemanticPart,
 } from './layouts/stack/stack';
+export {
+  arEG,
+  type BuiltinTaoLocale,
+  deDE,
+  esES,
+  frFR,
+  hiIN,
+  idID,
+  itIT,
+  jaJP,
+  koKR,
+  ptBR,
+  ruRU,
+  type TaoMessages,
+  thTH,
+  trTR,
+  viVN,
+  zhTW,
+} from './locales';
 // Number input — headless component + hook (the styled InputNumber is above)
 export {
   type FormatOptions,
@@ -736,25 +770,6 @@ export {
   useTaoToken,
   zhCN,
 } from './provider/tao-provider';
-export {
-  arEG,
-  deDE,
-  esES,
-  frFR,
-  hiIN,
-  idID,
-  itIT,
-  jaJP,
-  koKR,
-  ptBR,
-  ruRU,
-  thTH,
-  trTR,
-  viVN,
-  zhTW,
-  type BuiltinTaoLocale,
-  type TaoMessages,
-} from './locales';
 // Theme token utilities
 export { type TaoTokenName, taoTokenNames, tokenVar } from './theme/tokens';
 // Responsive utilities
@@ -773,27 +788,3 @@ export {
   type SemanticStyles,
 } from './utils/semantic';
 export type { GetProp, GetProps, GetRef } from './utils/types';
-
-export {
-  App,
-  type AppConfig,
-  type AppInstance,
-  type AppMessageArgs,
-  type AppMessageConfig,
-  type AppMessageInstance,
-  type AppMessageOpen,
-  type AppMessageSemanticPart,
-  type AppMessageType,
-  type AppModalConfig,
-  type AppModalInstance,
-  type AppModalResult,
-  type AppNoticeType,
-  type AppNotificationArgs,
-  type AppNotificationConfig,
-  type AppNotificationInstance,
-  type AppNotificationPlacement,
-  type AppNotificationSemanticPart,
-  type AppProps,
-  type AppSemanticPart,
-  type useAppProps,
-} from './components/app/app';

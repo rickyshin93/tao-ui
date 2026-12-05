@@ -19,89 +19,86 @@ test('runs the configured React and React DOM major versions', () => {
   expect(reactDomVersion.split('.')[0]).toBe(process.env.TAO_REACT_MAJOR);
 });
 
-test.each([
-  Checkbox,
-  Textarea,
-  InputNumber,
-])('merged callback refs run each attachment cleanup exactly once (%#)', (Control) => {
-  let attachments = 0;
-  let cleanups = 0;
-  let nullCalls = 0;
-  const callback = (node: HTMLInputElement | HTMLTextAreaElement | null) => {
-    if (!node) {
-      nullCalls++;
-      return;
-    }
-    attachments++;
-    return () => {
-      cleanups++;
-    };
-  };
-  const view = render(
-    <StrictMode>
-      <Control ref={callback} />
-    </StrictMode>,
-  );
-  expect(attachments).toBeGreaterThan(0);
-  view.unmount();
-  expect(cleanups).toBe(attachments);
-  expect(nullCalls).toBe(0);
-});
-
-test.each([
-  Checkbox,
-  Textarea,
-  InputNumber,
-])('replacing a merged ref cleans up the old ref and detaches a legacy ref (%#)', (Control) => {
-  let attachments = 0;
-  let cleanups = 0;
-  const callback = (node: HTMLInputElement | HTMLTextAreaElement | null) => {
-    if (node) {
+test.each([Checkbox, Textarea, InputNumber])(
+  'merged callback refs run each attachment cleanup exactly once (%#)',
+  (Control) => {
+    let attachments = 0;
+    let cleanups = 0;
+    let nullCalls = 0;
+    const callback = (node: HTMLInputElement | HTMLTextAreaElement | null) => {
+      if (!node) {
+        nullCalls++;
+        return;
+      }
       attachments++;
       return () => {
         cleanups++;
       };
-    }
-  };
-  let latest: HTMLInputElement | HTMLTextAreaElement | null = null;
-  const legacy = (node: HTMLInputElement | HTMLTextAreaElement | null) => {
-    latest = node;
-  };
-  const view = render(<Control ref={callback} />);
-  view.rerender(<Control ref={legacy} />);
-  expect(cleanups).toBe(attachments);
-  expect(latest).not.toBeNull();
-  view.unmount();
-  expect(latest).toBeNull();
-  expect(cleanups).toBe(attachments);
-});
+    };
+    const view = render(
+      <StrictMode>
+        <Control ref={callback} />
+      </StrictMode>,
+    );
+    expect(attachments).toBeGreaterThan(0);
+    view.unmount();
+    expect(cleanups).toBe(attachments);
+    expect(nullCalls).toBe(0);
+  },
+);
 
-test.each([
-  Button,
-  Switch,
-])('button controls forward native refs (%#)', (Control) => {
-  const ref = createRef<HTMLButtonElement>();
-  const { unmount } = render(<Control ref={ref} />);
-  expect(ref.current).toBe(document.querySelector('button'));
-  ref.current?.focus();
-  expect(document.activeElement).toBe(ref.current);
-  unmount();
-  expect(ref.current).toBeNull();
-});
+test.each([Checkbox, Textarea, InputNumber])(
+  'replacing a merged ref cleans up the old ref and detaches a legacy ref (%#)',
+  (Control) => {
+    let attachments = 0;
+    let cleanups = 0;
+    const callback = (node: HTMLInputElement | HTMLTextAreaElement | null) => {
+      if (node) {
+        attachments++;
+        return () => {
+          cleanups++;
+        };
+      }
+    };
+    let latest: HTMLInputElement | HTMLTextAreaElement | null = null;
+    const legacy = (node: HTMLInputElement | HTMLTextAreaElement | null) => {
+      latest = node;
+    };
+    const view = render(<Control ref={callback} />);
+    view.rerender(<Control ref={legacy} />);
+    expect(cleanups).toBe(attachments);
+    expect(latest).not.toBeNull();
+    view.unmount();
+    expect(latest).toBeNull();
+    expect(cleanups).toBe(attachments);
+  },
+);
 
-test.each([
-  Checkbox,
-  Radio,
-  InputNumber,
-])('input controls forward native refs (%#)', (Control) => {
-  const ref = createRef<HTMLInputElement>();
-  const { unmount } = render(<Control ref={ref} />);
-  expect(ref.current).toBe(document.querySelector('input'));
-  ref.current?.focus();
-  expect(document.activeElement).toBe(ref.current);
-  unmount();
-  expect(ref.current).toBeNull();
-});
+test.each([Button, Switch])(
+  'button controls forward native refs (%#)',
+  (Control) => {
+    const ref = createRef<HTMLButtonElement>();
+    const { unmount } = render(<Control ref={ref} />);
+    expect(ref.current).toBe(document.querySelector('button'));
+    ref.current?.focus();
+    expect(document.activeElement).toBe(ref.current);
+    unmount();
+    expect(ref.current).toBeNull();
+  },
+);
+
+test.each([Checkbox, Radio, InputNumber])(
+  'input controls forward native refs (%#)',
+  (Control) => {
+    const ref = createRef<HTMLInputElement>();
+    const { unmount } = render(<Control ref={ref} />);
+    expect(ref.current).toBe(document.querySelector('input'));
+    ref.current?.focus();
+    expect(document.activeElement).toBe(ref.current);
+    unmount();
+    expect(ref.current).toBeNull();
+  },
+);
 
 test('Textarea forwards its native ref', () => {
   const ref = createRef<HTMLTextAreaElement>();
@@ -125,22 +122,22 @@ test('Select forwards its imperative ref', () => {
   expect(ref.current).toBeNull();
 });
 
-test.each([
-  DatePicker,
-  RangePicker,
-])('date controls forward their imperative refs (%#)', (Control) => {
-  const ref = createRef<PickerRef>();
-  const { unmount } = render(<Control ref={ref} mobile={false} />);
-  const input = screen.getAllByRole('combobox')[0];
-  expect(ref.current?.nativeElement).toBe(input);
-  act(() => ref.current?.focus());
-  expect(document.activeElement).toBe(input);
-  if (Control === RangePicker) {
-    act(() => ref.current?.focus('end'));
-    expect(document.activeElement).toBe(screen.getAllByRole('combobox')[1]);
-  }
-  act(() => ref.current?.blur());
-  expect(document.activeElement).not.toBe(input);
-  unmount();
-  expect(ref.current).toBeNull();
-});
+test.each([DatePicker, RangePicker])(
+  'date controls forward their imperative refs (%#)',
+  (Control) => {
+    const ref = createRef<PickerRef>();
+    const { unmount } = render(<Control ref={ref} mobile={false} />);
+    const input = screen.getAllByRole('combobox')[0];
+    expect(ref.current?.nativeElement).toBe(input);
+    act(() => ref.current?.focus());
+    expect(document.activeElement).toBe(input);
+    if (Control === RangePicker) {
+      act(() => ref.current?.focus('end'));
+      expect(document.activeElement).toBe(screen.getAllByRole('combobox')[1]);
+    }
+    act(() => ref.current?.blur());
+    expect(document.activeElement).not.toBe(input);
+    unmount();
+    expect(ref.current).toBeNull();
+  },
+);

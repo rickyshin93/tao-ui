@@ -6,7 +6,8 @@ import {
   useId,
   useMemo,
 } from 'react';
-import { useTaoConfig, useTaoDirection } from '../../provider/tao-provider';
+import { useTaoDirection } from '../../provider/tao-context';
+import { useTaoConfig } from '../../provider/tao-provider';
 import { mergeRefs } from '../../utils/refs';
 import {
   cx,

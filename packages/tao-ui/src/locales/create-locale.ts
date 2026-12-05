@@ -1,5 +1,4 @@
 import type { ValidateMessages } from '@rc-component/form/es/interface';
-import dayjs from 'dayjs';
 import type { BuiltinTaoLocale } from './types';
 
 export function createItemCount(
@@ -15,46 +14,9 @@ export function createItemCount(
     );
 }
 
-type LocaleDefinition = Omit<
-  BuiltinTaoLocale,
-  'weekdays' | 'months' | 'monthTitle' | 'calendarTitle'
->;
+type LocaleDefinition = Omit<BuiltinTaoLocale, 'monthTitle' | 'calendarTitle'>;
 
-/** Each language module registers only its own Day.js resource before calling this. */
 export function createLocale(definition: LocaleDefinition): BuiltinTaoLocale {
-  const weekday = (index: number) =>
-    dayjs('2020-01-06')
-      .add(index, 'day')
-      .locale(definition.dayjsLocale)
-      .format('dd');
-  const month = (index: number) =>
-    dayjs('2020-01-01')
-      .month(index)
-      .locale(definition.dayjsLocale)
-      .format('MMM');
-  const weekdays: BuiltinTaoLocale['weekdays'] = [
-    weekday(0),
-    weekday(1),
-    weekday(2),
-    weekday(3),
-    weekday(4),
-    weekday(5),
-    weekday(6),
-  ];
-  const months: BuiltinTaoLocale['months'] = [
-    month(0),
-    month(1),
-    month(2),
-    month(3),
-    month(4),
-    month(5),
-    month(6),
-    month(7),
-    month(8),
-    month(9),
-    month(10),
-    month(11),
-  ];
   const title = (month: 'short' | 'long') => {
     const formatter = new Intl.DateTimeFormat(definition.numberLocale, {
       year: 'numeric',
@@ -106,8 +68,6 @@ export function createLocale(definition: LocaleDefinition): BuiltinTaoLocale {
         definition.messages.meridiem,
       ),
     },
-    weekdays,
-    months,
     monthTitle: title('short'),
     calendarTitle: title('long'),
   };

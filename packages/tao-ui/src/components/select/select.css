@@ -2,666 +2,670 @@
    Select Trigger (extends data-tao-control)
    Works for both Radix <Trigger> and mobile <button>
    =========================== */
-[data-tao-select] {
-  --tao-select-height: var(--tao-control-height);
-  --tao-select-font-size: var(--tao-font-size-base);
-  --tao-select-line-height: var(--tao-line-height);
-  --tao-select-padding-block: calc(
-    (
-      var(--tao-select-height) -
-      var(--tao-select-font-size) *
-      var(--tao-select-line-height)
-    ) /
-    2 -
-    var(--tao-line-width)
-  ); /* = (32 - 14×1.5714) / 2 - 1 ≈ 4px */
-  --tao-select-padding-inline: calc(
-    var(--tao-padding-sm) -
-    var(--tao-line-width)
-  );
-  /* = 12 - 1 = 11px */
-  /* 默认撑满父容器——跟 Input/Textarea/DatePicker 一致。
-     antd Select 本身是 inline-flex 缩到内容宽度，但那在现代
-     form 布局（Card + Field）里几乎总要用户额外 w-full，
-     反直觉。想要缩到内容宽的场景：style={{ width: 'fit-content' }}。 */
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: var(--tao-padding-xs);
-  font-family: var(--tao-font-family);
-  font-size: var(--tao-select-font-size);
-  line-height: var(--tao-select-line-height);
-  height: var(--tao-select-height);
-  padding-block: var(--tao-select-padding-block);
-  padding-inline: var(--tao-select-padding-inline);
-  cursor: pointer;
-  outline: none;
-}
+@layer components {
+  [data-tao-select] {
+    --tao-select-height: var(--tao-control-height);
+    --tao-select-font-size: var(--tao-font-size-base);
+    --tao-select-line-height: var(--tao-line-height);
+    --tao-select-padding-block: calc(
+      (
+        var(--tao-select-height) -
+        var(--tao-select-font-size) *
+        var(--tao-select-line-height)
+      ) /
+      2 -
+      var(--tao-line-width)
+    ); /* = (32 - 14×1.5714) / 2 - 1 ≈ 4px */
+    --tao-select-padding-inline: calc(
+      var(--tao-padding-sm) -
+      var(--tao-line-width)
+    );
+    /* = 12 - 1 = 11px */
+    /* 默认撑满父容器——跟 Input/Textarea/DatePicker 一致。
+       antd Select 本身是 inline-flex 缩到内容宽度，但那在现代
+       form 布局（Card + Field）里几乎总要用户额外 w-full，
+       反直觉。想要缩到内容宽的场景：style={{ width: 'fit-content' }}。 */
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: var(--tao-padding-xs);
+    font-family: var(--tao-font-family);
+    font-size: var(--tao-select-font-size);
+    line-height: var(--tao-select-line-height);
+    height: var(--tao-select-height);
+    padding-block: var(--tao-select-padding-block);
+    padding-inline: var(--tao-select-padding-inline);
+    cursor: pointer;
+    outline: none;
+  }
 
-/* Custom labelRender result (span, non-editable) */
-[data-tao-select-value] {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--tao-color-text);
-  line-height: inherit;
-}
+  /* Custom labelRender result (span, non-editable) */
+  [data-tao-select-value] {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--tao-color-text);
+    line-height: inherit;
+  }
 
-[data-tao-select-search-trigger] {
-  position: relative;
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  align-items: center;
-}
-
-[data-tao-select-trigger-input],
-[data-tao-select-trigger-value] {
-  grid-area: 1 / 1;
-  min-width: 0;
-}
-
-[data-tao-select-trigger-input] {
-  width: 100%;
-  border: 0;
-  outline: 0;
-  padding: 0;
-  background: transparent;
-  font: inherit;
-  line-height: inherit;
-  color: var(--tao-color-text);
-  cursor: text;
-}
-
-[data-tao-select-trigger-input]::placeholder {
-  color: var(--tao-color-text-placeholder);
-}
-
-[data-tao-select-trigger-value] {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-[data-tao-select-placeholder] {
-  color: var(--tao-color-text-placeholder);
-  line-height: var(--tao-select-line-height);
-}
-
-/* Multi-select uses a compact 4px trigger start padding (tags carry the
-   spacing). The empty-state placeholder needs the same start padding the
-   single-select trigger has, so it lines up with the first tag once picked. */
-[data-tao-select][data-tao-multiple] [data-tao-select-placeholder] {
-  padding-inline-start: var(--tao-select-padding-inline);
-}
-
-/* Sizes */
-[data-tao-select][data-tao-size="small"] {
-  --tao-select-height: var(--tao-control-height-sm);
-  --tao-select-font-size: var(--tao-font-size-sm);
-  --tao-select-line-height: var(--tao-line-height-sm);
-  --tao-select-padding-inline: calc(
-    var(--tao-padding-xs) -
-    var(--tao-line-width)
-  );
-  border-radius: var(--tao-radius-sm);
-}
-
-[data-tao-select][data-tao-size="medium"] {
-  border-radius: var(--tao-radius-md);
-}
-
-[data-tao-select][data-tao-size="large"] {
-  --tao-select-height: var(--tao-control-height-lg);
-  --tao-select-font-size: var(--tao-font-size-lg);
-  --tao-select-line-height: var(--tao-line-height-lg);
-  border-radius: var(--tao-radius-md);
-}
-
-/* Prefix */
-[data-tao-select-prefix] {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  align-self: center;
-  color: var(--tao-color-text-tertiary);
-  flex-shrink: 0;
-  line-height: 0;
-}
-
-/* Selected option's leading icon/avatar (shown in trigger). */
-[data-tao-select] > span[data-tao-select-value-icon] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  align-self: center;
-  flex: 0 0 auto;
-  width: 1.25rem;
-  height: 1.25rem;
-  overflow: hidden;
-  border-radius: var(--tao-radius-sm);
-}
-
-[data-tao-select-value-icon] > * {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* Icons container (right side) */
-[data-tao-select-icons] {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  align-self: center;
-  gap: 4px;
-  flex-shrink: 0;
-  margin-inline-start: auto;
-  position: relative;
-  line-height: 0;
-}
-
-/* Arrow / Clear — fixed size container, icon centered */
-[data-tao-select-icon],
-[data-tao-select-clear] {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
-
-button[data-tao-select-clear] {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  font: inherit;
-}
-
-/* Touch keeps clear visible; fine pointers reveal it on hover or keyboard focus. */
-[data-tao-select-icons][data-tao-clearable]
-[data-tao-select-icon]:not([data-tao-select-loading-slot]) {
-  display: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  [data-tao-select-icons][data-tao-clearable] {
+  [data-tao-select-search-trigger] {
+    position: relative;
     display: grid;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
   }
-  [data-tao-select-icons][data-tao-clearable] > * {
+
+  [data-tao-select-trigger-input],
+  [data-tao-select-trigger-value] {
     grid-area: 1 / 1;
+    min-width: 0;
   }
-  [data-tao-select]:not(:hover) [data-tao-select-clear]:not(:focus-visible) {
-    opacity: 0;
+
+  [data-tao-select-trigger-input] {
+    width: 100%;
+    border: 0;
+    outline: 0;
+    padding: 0;
+    background: transparent;
+    font: inherit;
+    line-height: inherit;
+    color: var(--tao-color-text);
+    cursor: text;
+  }
+
+  [data-tao-select-trigger-input]::placeholder {
+    color: var(--tao-color-text-placeholder);
+  }
+
+  [data-tao-select-trigger-value] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     pointer-events: none;
   }
-  [data-tao-select]:not(:hover)
-    [data-tao-select-icons][data-tao-clearable]:not(:has(:focus-visible))
-    [data-tao-select-icon] {
+
+  [data-tao-select-placeholder] {
+    color: var(--tao-color-text-placeholder);
+    line-height: var(--tao-select-line-height);
+  }
+
+  /* Multi-select uses a compact 4px trigger start padding (tags carry the
+     spacing). The empty-state placeholder needs the same start padding the
+     single-select trigger has, so it lines up with the first tag once picked. */
+  [data-tao-select][data-tao-multiple] [data-tao-select-placeholder] {
+    padding-inline-start: var(--tao-select-padding-inline);
+  }
+
+  /* Sizes */
+  [data-tao-select][data-tao-size="small"] {
+    --tao-select-height: var(--tao-control-height-sm);
+    --tao-select-font-size: var(--tao-font-size-sm);
+    --tao-select-line-height: var(--tao-line-height-sm);
+    --tao-select-padding-inline: calc(
+      var(--tao-padding-xs) -
+      var(--tao-line-width)
+    );
+    border-radius: var(--tao-radius-sm);
+  }
+
+  [data-tao-select][data-tao-size="medium"] {
+    border-radius: var(--tao-radius-md);
+  }
+
+  [data-tao-select][data-tao-size="large"] {
+    --tao-select-height: var(--tao-control-height-lg);
+    --tao-select-font-size: var(--tao-font-size-lg);
+    --tao-select-line-height: var(--tao-line-height-lg);
+    border-radius: var(--tao-radius-md);
+  }
+
+  /* Prefix */
+  [data-tao-select-prefix] {
     display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    color: var(--tao-color-text-tertiary);
+    flex-shrink: 0;
+    line-height: 0;
   }
-}
 
-[data-tao-select-icon] {
-  color: var(--tao-color-text-tertiary);
-  transition: transform var(--tao-motion-duration-fast)
-    var(--tao-motion-ease-out);
-}
+  /* Selected option's leading icon/avatar (shown in trigger). */
+  [data-tao-select] > span[data-tao-select-value-icon] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    flex: 0 0 auto;
+    width: 1.25rem;
+    height: 1.25rem;
+    overflow: hidden;
+    border-radius: var(--tao-radius-sm);
+  }
 
-[data-tao-select][data-state="open"] [data-tao-select-icon] {
-  transform: rotate(180deg);
-}
+  [data-tao-select-value-icon] > * {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 
-/* A custom suffix icon (e.g. the ↕ switcher icon) keeps its orientation. */
-[data-tao-select][data-state="open"]
+  /* Icons container (right side) */
+  [data-tao-select-icons] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    gap: 4px;
+    flex-shrink: 0;
+    margin-inline-start: auto;
+    position: relative;
+    line-height: 0;
+  }
+
+  /* Arrow / Clear — fixed size container, icon centered */
+  [data-tao-select-icon],
+  [data-tao-select-clear] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  button[data-tao-select-clear] {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    font: inherit;
+  }
+
+  /* Touch keeps clear visible; fine pointers reveal it on hover or keyboard focus. */
+  [data-tao-select-icons][data-tao-clearable]
+  [data-tao-select-icon]:not([data-tao-select-loading-slot]) {
+    display: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-tao-select-icons][data-tao-clearable] {
+      display: grid;
+    }
+    [data-tao-select-icons][data-tao-clearable] > * {
+      grid-area: 1 / 1;
+    }
+    [data-tao-select]:not(:hover) [data-tao-select-clear]:not(:focus-visible) {
+      opacity: 0;
+      pointer-events: none;
+    }
+    [data-tao-select]:not(:hover)
+      [data-tao-select-icons][data-tao-clearable]:not(:has(:focus-visible))
+      [data-tao-select-icon] {
+      display: flex;
+    }
+  }
+
+  [data-tao-select-icon] {
+    color: var(--tao-color-text-tertiary);
+    transition: transform var(--tao-motion-duration-fast)
+      var(--tao-motion-ease-out);
+  }
+
+  [data-tao-select][data-state="open"] [data-tao-select-icon] {
+    transform: rotate(180deg);
+  }
+
+  /* A custom suffix icon (e.g. the ↕ switcher icon) keeps its orientation. */
+  [data-tao-select][data-state="open"]
   [data-tao-select-icon][data-tao-custom-suffix] {
-  transform: none;
-}
+    transform: none;
+  }
 
-/* Loading sits in the same slot as the arrow; don't let the open-rotate
-   stack on top of its own spin animation. */
-[data-tao-select][data-state="open"]
+  /* Loading sits in the same slot as the arrow; don't let the open-rotate
+     stack on top of its own spin animation. */
+  [data-tao-select][data-state="open"]
   [data-tao-select-icon][data-tao-select-loading-slot] {
-  transform: none;
-}
-
-[data-tao-select-clear] {
-  position: relative;
-  color: var(--tao-color-text-quaternary);
-  cursor: pointer;
-  transition: color var(--tao-motion-duration-fast) var(--tao-motion-ease-out);
-}
-[data-tao-select-clear]:hover {
-  color: var(--tao-color-text-secondary);
-}
-/* Enlarge the hit area beyond the 16px glyph box: a near miss would land on
-   the trigger, open the popup and make the clear button vanish. */
-[data-tao-select-clear]::before {
-  content: "";
-  position: absolute;
-  inset: -6px -8px;
-}
-
-/* Loading spinner */
-[data-tao-select-loading] {
-  color: var(--tao-color-text-tertiary);
-  animation: tao-spin calc(var(--tao-motion-unit) * 8) linear infinite;
-}
-
-@keyframes tao-spin {
-  from {
-    transform: rotate(0deg);
+    transform: none;
   }
-  to {
-    transform: rotate(360deg);
+
+  [data-tao-select-clear] {
+    position: relative;
+    color: var(--tao-color-text-quaternary);
+    cursor: pointer;
+    transition: color var(--tao-motion-duration-fast) var(--tao-motion-ease-out);
   }
-}
-
-/* Disabled — handled by control.css, add select-specific */
-[data-tao-select][data-disabled] {
-  cursor: not-allowed;
-  pointer-events: none;
-}
-
-/* ===========================
-   Dropdown Content
-   =========================== */
-[data-tao-select-content] {
-  --tao-select-available-width: var(
-    --radix-popover-content-available-width,
-    var(--radix-select-content-available-width)
-  );
-  --tao-select-height: var(--tao-control-height);
-  --tao-select-font-size: var(--tao-font-size-base);
-  font-size: var(--tao-select-font-size);
-  background: var(--tao-color-bg-elevated);
-  border: var(--tao-line-width) solid var(--tao-color-border);
-  border-radius: var(--tao-radius-lg);
-  box-shadow: var(--tao-box-shadow-secondary);
-  z-index: var(--tao-z-index-popup);
-  overflow: hidden;
-  min-width: var(--radix-select-trigger-width);
-
-  animation-duration: var(--tao-motion-duration-fast);
-  animation-timing-function: var(--tao-motion-ease-out-quint);
-}
-
-[data-tao-select-content][data-state="open"] {
-  animation-name: tao-select-in;
-}
-
-[data-tao-select-content][data-tao-size="small"] {
-  --tao-select-height: var(--tao-control-height-sm);
-  --tao-select-font-size: var(--tao-font-size-sm);
-}
-
-[data-tao-select-content][data-tao-size="large"] {
-  --tao-select-height: var(--tao-control-height-lg);
-  --tao-select-font-size: var(--tao-font-size-lg);
-}
-
-/* popupMatchSelectWidth={false}: fit the widest option instead of the trigger */
-[data-tao-select-content][data-tao-popup-width="content"] {
-  min-width: max-content;
-}
-
-@keyframes tao-select-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
+  [data-tao-select-clear]:hover {
+    color: var(--tao-color-text-secondary);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  /* Enlarge the hit area beyond the 16px glyph box: a near miss would land on
+     the trigger, open the popup and make the clear button vanish. */
+  [data-tao-select-clear]::before {
+    content: "";
+    position: absolute;
+    inset: -6px -8px;
   }
-}
 
-/* Search input */
-[data-tao-select-search] {
-  display: flex;
-  align-items: center;
-  gap: var(--tao-padding-xs);
-  min-height: var(--tao-select-height);
-  padding: var(--tao-padding-xs) var(--tao-padding-sm);
-  border-block-end: var(--tao-line-width) solid
-    var(--tao-color-border-secondary);
-  color: var(--tao-color-text-tertiary);
-  line-height: 1;
-}
-
-[data-tao-select-search-input] {
-  flex: 1;
-  height: calc(var(--tao-select-height) - var(--tao-padding-xs) * 2);
-  border: none;
-  outline: none;
-  background: transparent;
-  font-family: var(--tao-font-family);
-  font-size: var(--tao-select-font-size);
-  line-height: 1;
-  color: var(--tao-color-text);
-  min-width: 0;
-}
-
-[data-tao-select-search-input]::placeholder {
-  color: var(--tao-color-text-placeholder);
-}
-
-/* Viewport */
-[data-tao-select-viewport] {
-  padding: var(--tao-padding-xxs);
-  max-height: 256px;
-  overflow-y: auto;
-}
-
-/* Group */
-[data-tao-select-group]:not(:first-child) {
-  margin-block-start: var(--tao-padding-xxs);
-}
-
-fieldset[data-tao-select-group] {
-  min-inline-size: 0;
-  margin-inline: 0;
-  border: 0;
-  padding: 0;
-}
-
-legend[data-tao-select-group-label] {
-  width: 100%;
-}
-
-[data-tao-select-group-label] {
-  padding: var(--tao-padding-xs) var(--tao-padding-sm) var(--tao-padding-xxs);
-  font-size: var(--tao-font-size-xs);
-  font-weight: var(--tao-font-weight-medium);
-  color: var(--tao-color-text-tertiary);
-  user-select: none;
-}
-
-/* Item */
-[data-tao-select-item] {
-  display: flex;
-  width: 100%;
-  box-sizing: border-box;
-  align-items: center;
-  min-height: var(--tao-select-height);
-  padding-inline: var(--tao-padding-sm);
-  font-size: var(--tao-select-font-size);
-  font-family: var(--tao-font-family);
-  line-height: var(--tao-line-height);
-  color: var(--tao-color-text);
-  border: 0;
-  background: transparent;
-  text-align: start;
-  border-radius: var(--tao-radius-sm);
-  cursor: pointer;
-  outline: none;
-  user-select: none;
-  transition: background-color var(--tao-motion-duration-fast)
-    var(--tao-motion-ease-out);
-}
-
-[data-tao-select-item][data-highlighted] {
-  background: var(--tao-control-item-bg-hover);
-}
-
-[data-tao-select-item][data-state="checked"] {
-  font-weight: var(--tao-font-weight-medium);
-  color: var(--tao-color-text);
-}
-
-[data-tao-select-item][data-disabled] {
-  color: var(--tao-color-text-disabled);
-  cursor: not-allowed;
-}
-
-/* Rich item: leading icon + (label + description) */
-[data-tao-select-item][data-tao-has-desc] {
-  align-items: center;
-  min-height: auto;
-  padding-block: var(--tao-padding-xs);
-}
-
-[data-tao-select-item-icon] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 2rem;
-  height: 2rem;
-  overflow: hidden;
-  border-radius: var(--tao-radius-md);
-  margin-inline-end: var(--tao-padding-xs);
-}
-
-[data-tao-select-item-icon] > * {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-[data-tao-select-item-main] {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-width: 0;
-  flex: 1;
-  line-height: inherit;
-}
-
-[data-tao-select-item-desc] {
-  margin-block-start: 2px;
-  font-size: var(--tao-font-size-sm);
-  line-height: var(--tao-line-height-sm);
-  color: var(--tao-color-text-tertiary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-[data-tao-select-item-label] {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-[data-tao-select-item][data-tao-label-wrap] {
-  align-items: flex-start;
-  padding-block: var(--tao-padding-xs);
-  line-height: var(--tao-line-height);
-}
-
-[data-tao-select-item][data-tao-label-wrap] [data-tao-select-item-main] {
-  line-height: inherit;
-}
-
-[data-tao-select-item][data-tao-label-wrap] [data-tao-select-item-label] {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-[data-tao-select-item][data-tao-label-wrap] [data-tao-select-check] {
-  height: 1lh;
-}
-
-[data-tao-select-item][data-tao-label-wrap][data-state="unchecked"]:not(
-    [data-tao-selected]
-  )
-  [data-tao-select-check] {
-  visibility: hidden;
-}
-
-/* Check icon */
-[data-tao-select-check] {
-  flex-shrink: 0;
-  margin-inline-start: auto;
-  padding-inline-start: var(--tao-padding-xs);
-  color: var(--tao-primary);
-  display: flex;
-  align-items: center;
-}
-
-/* Empty state */
-[data-tao-select-empty] {
-  padding: var(--tao-padding) var(--tao-padding-sm);
-  text-align: center;
-  font-size: var(--tao-font-size-sm);
-  color: var(--tao-color-text-tertiary);
-}
-
-/* ===========================
-   Multi-select tags
-   =========================== */
-
-/* Allow multi-select trigger to grow with tags.
-   In multi mode the trigger's own padding is minimal — tags themselves
-   carry the visual spacing, matching antd's compact trigger style. */
-[data-tao-select][data-tao-multiple] {
-  height: auto;
-  min-height: var(--tao-select-height);
-  flex-wrap: wrap;
-  padding-block: max(
-    0px,
-    calc((var(--tao-select-height) - 24px) / 2 - var(--tao-line-width))
-  );
-  padding-inline-start: 4px;
-  padding-inline-end: var(--tao-select-padding-inline);
-}
-
-/* Tags container */
-[data-tao-select-values] {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  align-items: center;
-  flex: 1;
-  min-width: 0;
-}
-
-[data-tao-select][data-tao-inline-search][data-tao-multiple]
-  [data-tao-select-trigger-input] {
-  flex: 1 0 4ch;
-  width: 4ch;
-}
-
-/* Without tags, restore the regular Select text inset. Once a tag is present,
-   the input keeps the compact spacing between tags. */
-[data-tao-select][data-tao-inline-search][data-tao-multiple]
-  [data-tao-select-values] > [data-tao-select-trigger-input]:only-child {
-  padding-inline-start: calc(var(--tao-select-padding-inline) - 4px);
-}
-
-/* Individual tag pill */
-[data-tao-select-tag] {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  gap: 0;
-  min-width: 0;
-  max-width: 160px;
-  padding-inline: 6px;
-  padding-block: 0;
-  font-size: var(--tao-font-size-sm);
-  line-height: calc(20 / 13);
-  height: 24px;
-  color: var(--tao-color-text);
-  background: var(--tao-color-fill-quaternary);
-  border-radius: var(--tao-radius-sm);
-  border: var(--tao-line-width) solid var(--tao-color-border-secondary);
-}
-
-[data-tao-select-tag][data-tao-disabled] {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* Tag label */
-[data-tao-select-tag-label] {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Tag close button — hit area extends the full tag height for easy tap/click */
-[data-tao-select-tag-close] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-  margin-inline-start: 2px;
-  margin-inline-end: -2px;
-  cursor: pointer;
-  color: var(--tao-color-text-quaternary);
-  border-radius: var(--tao-radius-xs);
-  transition:
-    color var(--tao-motion-duration-fast) var(--tao-motion-ease-out),
-    background-color var(--tao-motion-duration-fast) var(--tao-motion-ease-out);
-}
-
-[data-tao-select-tag-close]:hover {
-  color: var(--tao-color-text-secondary);
-}
-
-/* "+N" rest tag */
-[data-tao-select-tag-rest] {
-  flex-shrink: 0;
-  cursor: default;
-  color: var(--tao-color-text-tertiary);
-}
-
-/* In multi mode, selected items show their own checkmark */
-[data-tao-select-item][data-tao-selected] {
-  font-weight: var(--tao-font-weight-medium);
-}
-
-/* Measure overflowed tags without exposing duplicate focus targets. */
-[data-tao-select-responsive-tags] {
-  display: flex;
-  align-items: center;
-  position: relative;
-  flex: 1 1 0%;
-  min-width: 0;
-  gap: 4px;
-  overflow: hidden;
-}
-[data-tao-select][data-tao-inline-search][data-tao-multiple]
-  [data-tao-select-values]:has([data-tao-select-responsive-tags])
-  > [data-tao-select-trigger-input] {
-  flex: 0 0 4ch;
-}
-[data-tao-select-tag-measure] {
-  display: inline-flex;
-  flex: none;
-}
-[data-tao-select-responsive-tags] [data-tao-select-tag-rest] {
-  box-sizing: border-box;
-  flex: none;
-  max-width: 100%;
-  overflow: hidden;
-}
-[data-tao-select-responsive-tags] [data-tao-overflow] {
-  position: absolute;
-  visibility: hidden;
-  pointer-events: none;
-  white-space: nowrap;
-}
-
-@media (pointer: coarse) {
-  [data-tao-select] [data-tao-select-clear] {
-    min-width: 44px;
-    min-height: 44px;
+  /* Loading spinner */
+  [data-tao-select-loading] {
+    color: var(--tao-color-text-tertiary);
+    animation: tao-spin calc(var(--tao-motion-unit) * 8) linear infinite;
   }
-  [data-tao-select] [data-tao-select-tag] {
-    height: 44px;
+
+  @keyframes tao-spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
   }
-  [data-tao-select] [data-tao-select-tag-close] {
-    width: 44px;
-    height: 44px;
+
+  /* Disabled — handled by control.css, add select-specific */
+  [data-tao-select][data-disabled] {
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  /* ===========================
+     Dropdown Content
+     =========================== */
+  [data-tao-select-content] {
+    --tao-select-available-width: var(
+      --radix-popover-content-available-width,
+      var(--radix-select-content-available-width)
+    );
+    --tao-select-height: var(--tao-control-height);
+    --tao-select-font-size: var(--tao-font-size-base);
+    font-size: var(--tao-select-font-size);
+    background: var(--tao-color-bg-elevated);
+    border: var(--tao-line-width) solid var(--tao-color-border);
+    border-radius: var(--tao-radius-lg);
+    box-shadow: var(--tao-box-shadow-secondary);
+    z-index: var(--tao-z-index-popup);
+    overflow: hidden;
+    min-width: var(--radix-select-trigger-width);
+
+    animation-duration: var(--tao-motion-duration-fast);
+    animation-timing-function: var(--tao-motion-ease-out-quint);
+  }
+
+  [data-tao-select-content][data-state="open"] {
+    animation-name: tao-select-in;
+  }
+
+  [data-tao-select-content][data-tao-size="small"] {
+    --tao-select-height: var(--tao-control-height-sm);
+    --tao-select-font-size: var(--tao-font-size-sm);
+  }
+
+  [data-tao-select-content][data-tao-size="large"] {
+    --tao-select-height: var(--tao-control-height-lg);
+    --tao-select-font-size: var(--tao-font-size-lg);
+  }
+
+  /* popupMatchSelectWidth={false}: fit the widest option instead of the trigger */
+  [data-tao-select-content][data-tao-popup-width="content"] {
+    min-width: max-content;
+  }
+
+  @keyframes tao-select-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Search input */
+  [data-tao-select-search] {
+    display: flex;
+    align-items: center;
+    gap: var(--tao-padding-xs);
+    min-height: var(--tao-select-height);
+    padding: var(--tao-padding-xs) var(--tao-padding-sm);
+    border-block-end: var(--tao-line-width) solid
+      var(--tao-color-border-secondary);
+    color: var(--tao-color-text-tertiary);
+    line-height: 1;
+  }
+
+  [data-tao-select-search-input] {
+    flex: 1;
+    height: calc(var(--tao-select-height) - var(--tao-padding-xs) * 2);
+    border: none;
+    outline: none;
+    background: transparent;
+    font-family: var(--tao-font-family);
+    font-size: var(--tao-select-font-size);
+    line-height: 1;
+    color: var(--tao-color-text);
+    min-width: 0;
+  }
+
+  [data-tao-select-search-input]::placeholder {
+    color: var(--tao-color-text-placeholder);
+  }
+
+  /* Viewport */
+  [data-tao-select-viewport] {
+    padding: var(--tao-padding-xxs);
+    max-height: 256px;
+    overflow-y: auto;
+  }
+
+  /* Group */
+  [data-tao-select-group]:not(:first-child) {
+    margin-block-start: var(--tao-padding-xxs);
+  }
+
+  fieldset[data-tao-select-group] {
+    min-inline-size: 0;
     margin-inline: 0;
+    border: 0;
+    padding: 0;
+  }
+
+  legend[data-tao-select-group-label] {
+    width: 100%;
+  }
+
+  [data-tao-select-group-label] {
+    padding: var(--tao-padding-xs) var(--tao-padding-sm) var(--tao-padding-xxs);
+    font-size: var(--tao-font-size-xs);
+    font-weight: var(--tao-font-weight-medium);
+    color: var(--tao-color-text-tertiary);
+    user-select: none;
+  }
+
+  /* Item */
+  [data-tao-select-item] {
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+    align-items: center;
+    min-height: var(--tao-select-height);
+    padding-inline: var(--tao-padding-sm);
+    font-size: var(--tao-select-font-size);
+    font-family: var(--tao-font-family);
+    line-height: var(--tao-line-height);
+    color: var(--tao-color-text);
+    border: 0;
+    background: transparent;
+    text-align: start;
+    border-radius: var(--tao-radius-sm);
+    cursor: pointer;
+    outline: none;
+    user-select: none;
+    transition: background-color var(--tao-motion-duration-fast)
+      var(--tao-motion-ease-out);
+  }
+
+  [data-tao-select-item][data-highlighted] {
+    background: var(--tao-control-item-bg-hover);
+  }
+
+  [data-tao-select-item][data-state="checked"] {
+    font-weight: var(--tao-font-weight-medium);
+    color: var(--tao-color-text);
+  }
+
+  [data-tao-select-item][data-disabled] {
+    color: var(--tao-color-text-disabled);
+    cursor: not-allowed;
+  }
+
+  /* Rich item: leading icon + (label + description) */
+  [data-tao-select-item][data-tao-has-desc] {
+    align-items: center;
+    min-height: auto;
+    padding-block: var(--tao-padding-xs);
+  }
+
+  [data-tao-select-item-icon] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 2rem;
+    height: 2rem;
+    overflow: hidden;
+    border-radius: var(--tao-radius-md);
+    margin-inline-end: var(--tao-padding-xs);
+  }
+
+  [data-tao-select-item-icon] > * {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  [data-tao-select-item-main] {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    flex: 1;
+    line-height: inherit;
+  }
+
+  [data-tao-select-item-desc] {
+    margin-block-start: 2px;
+    font-size: var(--tao-font-size-sm);
+    line-height: var(--tao-line-height-sm);
+    color: var(--tao-color-text-tertiary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-tao-select-item-label] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-tao-select-item][data-tao-label-wrap] {
+    align-items: flex-start;
+    padding-block: var(--tao-padding-xs);
+    line-height: var(--tao-line-height);
+  }
+
+  [data-tao-select-item][data-tao-label-wrap] [data-tao-select-item-main] {
+    line-height: inherit;
+  }
+
+  [data-tao-select-item][data-tao-label-wrap] [data-tao-select-item-label] {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  [data-tao-select-item][data-tao-label-wrap] [data-tao-select-check] {
+    height: 1lh;
+  }
+
+  [data-tao-select-item][data-tao-label-wrap][data-state="unchecked"]:not(
+      [data-tao-selected]
+    )
+    [data-tao-select-check] {
+    visibility: hidden;
+  }
+
+  /* Check icon */
+  [data-tao-select-check] {
+    flex-shrink: 0;
+    margin-inline-start: auto;
+    padding-inline-start: var(--tao-padding-xs);
+    color: var(--tao-primary);
+    display: flex;
+    align-items: center;
+  }
+
+  /* Empty state */
+  [data-tao-select-empty] {
+    padding: var(--tao-padding) var(--tao-padding-sm);
+    text-align: center;
+    font-size: var(--tao-font-size-sm);
+    color: var(--tao-color-text-tertiary);
+  }
+
+  /* ===========================
+     Multi-select tags
+     =========================== */
+
+  /* Allow multi-select trigger to grow with tags.
+     In multi mode the trigger's own padding is minimal — tags themselves
+     carry the visual spacing, matching antd's compact trigger style. */
+  [data-tao-select][data-tao-multiple] {
+    height: auto;
+    min-height: var(--tao-select-height);
+    flex-wrap: wrap;
+    padding-block: max(
+      0px,
+      calc((var(--tao-select-height) - 24px) / 2 - var(--tao-line-width))
+    );
+    padding-inline-start: 4px;
+    padding-inline-end: var(--tao-select-padding-inline);
+  }
+
+  /* Tags container */
+  [data-tao-select-values] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+  }
+
+  [data-tao-select][data-tao-inline-search][data-tao-multiple]
+    [data-tao-select-trigger-input] {
+    flex: 1 0 4ch;
+    width: 4ch;
+  }
+
+  /* Without tags, restore the regular Select text inset. Once a tag is present,
+     the input keeps the compact spacing between tags. */
+  [data-tao-select][data-tao-inline-search][data-tao-multiple]
+    [data-tao-select-values]
+    > [data-tao-select-trigger-input]:only-child {
+    padding-inline-start: calc(var(--tao-select-padding-inline) - 4px);
+  }
+
+  /* Individual tag pill */
+  [data-tao-select-tag] {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    min-width: 0;
+    max-width: 160px;
+    padding-inline: 6px;
+    padding-block: 0;
+    font-size: var(--tao-font-size-sm);
+    line-height: calc(20 / 13);
+    height: 24px;
+    color: var(--tao-color-text);
+    background: var(--tao-color-fill-quaternary);
+    border-radius: var(--tao-radius-sm);
+    border: var(--tao-line-width) solid var(--tao-color-border-secondary);
+  }
+
+  [data-tao-select-tag][data-tao-disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Tag label */
+  [data-tao-select-tag-label] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Tag close button — hit area extends the full tag height for easy tap/click */
+  [data-tao-select-tag-close] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin-inline-start: 2px;
+    margin-inline-end: -2px;
+    cursor: pointer;
+    color: var(--tao-color-text-quaternary);
+    border-radius: var(--tao-radius-xs);
+    transition:
+      color var(--tao-motion-duration-fast) var(--tao-motion-ease-out),
+      background-color var(--tao-motion-duration-fast)
+      var(--tao-motion-ease-out);
+  }
+
+  [data-tao-select-tag-close]:hover {
+    color: var(--tao-color-text-secondary);
+  }
+
+  /* "+N" rest tag */
+  [data-tao-select-tag-rest] {
+    flex-shrink: 0;
+    cursor: default;
+    color: var(--tao-color-text-tertiary);
+  }
+
+  /* In multi mode, selected items show their own checkmark */
+  [data-tao-select-item][data-tao-selected] {
+    font-weight: var(--tao-font-weight-medium);
+  }
+
+  /* Measure overflowed tags without exposing duplicate focus targets. */
+  [data-tao-select-responsive-tags] {
+    display: flex;
+    align-items: center;
+    position: relative;
+    flex: 1 1 0%;
+    min-width: 0;
+    gap: 4px;
+    overflow: hidden;
+  }
+  [data-tao-select][data-tao-inline-search][data-tao-multiple]
+    [data-tao-select-values]:has([data-tao-select-responsive-tags])
+    > [data-tao-select-trigger-input] {
+    flex: 0 0 4ch;
+  }
+  [data-tao-select-tag-measure] {
+    display: inline-flex;
+    flex: none;
+  }
+  [data-tao-select-responsive-tags] [data-tao-select-tag-rest] {
+    box-sizing: border-box;
+    flex: none;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  [data-tao-select-responsive-tags] [data-tao-overflow] {
+    position: absolute;
+    visibility: hidden;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  @media (pointer: coarse) {
+    [data-tao-select] [data-tao-select-clear] {
+      min-width: 44px;
+      min-height: 44px;
+    }
+    [data-tao-select] [data-tao-select-tag] {
+      height: 44px;
+    }
+    [data-tao-select] [data-tao-select-tag-close] {
+      width: 44px;
+      height: 44px;
+      margin-inline: 0;
+    }
   }
 }

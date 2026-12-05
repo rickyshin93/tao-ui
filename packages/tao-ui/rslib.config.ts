@@ -14,9 +14,6 @@ export default defineConfig({
       bundle: false,
       dts: true,
       format: 'esm',
-      style: {
-        inject: true,
-      },
     },
   ],
   output: {
@@ -29,7 +26,10 @@ export default defineConfig({
       exclude: [/[\\/]node_modules[\\/]/],
       babelLoaderOptions(opts) {
         opts.plugins ??= [];
-        opts.plugins.unshift(['babel-plugin-react-compiler', { target: '18' }]);
+        opts.plugins.unshift([
+          'babel-plugin-react-compiler',
+          { target: '18', compilationMode: 'annotation' },
+        ]);
       },
     }),
   ],

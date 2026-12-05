@@ -259,7 +259,11 @@ html.rp-dark .tao-brand {
   padding: 32px 28px;
   border-radius: 12px 12px 0 0;
   /* Specimen paper: a faint seed wash. */
-  background-color: color-mix(in oklab, var(--rp-c-brand) 5%, var(--rp-c-bg-soft));
+  background-color: color-mix(
+    in oklab,
+    var(--rp-c-brand) 5%,
+    var(--rp-c-bg-soft)
+  );
 }
 .tao-preview-stage > * {
   min-width: 0;

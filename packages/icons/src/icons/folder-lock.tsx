@@ -11,7 +11,7 @@ export const FolderLockIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconProp
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M3.2 6.1q0-1.8 1.8-1.8h3.6q.7 0 1.2.55l1.35 1.5q.45.5 1.15.5H19q1.8 0 1.8 1.8V18q0 1.8-1.8 1.8H5q-1.8 0-1.8-1.8Z"/><rect x="8.1" y="12.9" width="7.8" height="4.8" rx="1"/><path d="M9.7 12.8v-2a2.3 2.3 0 0 1 4.6 0v2"/>
+        <path d="M3.1 6.1q0-1.9 1.9-1.9h3.9q.7 0 1.15.5l1.3 1.5q.45.5 1.15.5H19q1.9 0 1.9 1.9v9.3q0 1.9-1.9 1.9H5q-1.9 0-1.9-1.9Z"/><rect x="8.5" y="12.3" width="7" height="4.75" rx="1"/><path d="M9.8 12.3v-1.2a2.2 2.2 0 0 1 4.4 0v1.2"/>
         {children}
       </svg>
     );

@@ -9,11 +9,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import {
-  TaoPortalScope,
-  TaoProvider,
-  useTaoConfig,
-} from '../../provider/tao-provider';
+import { useTaoConfig } from '../../provider/tao-context';
+import { TaoPortalScope, TaoProvider } from '../../provider/tao-provider';
 import { DialogContent } from '../../utils/dialog-content';
 import {
   isEscapeForOpenCombobox,

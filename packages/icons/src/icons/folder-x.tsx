@@ -11,7 +11,7 @@ export const FolderXIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconProps>(
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M3.2 6q0-1.8 1.8-1.8h4l2.2 2.4H19q1.8 0 1.8 1.8V19q0 1.8-1.8 1.8H5q-1.8 0-1.8-1.8Z"/><path d="M 9.917,12.917 L 14.083,17.083 M 14.083,12.917 L 9.917,17.083"/>
+        <path d="M3.1 6.1q0-1.9 1.9-1.9h3.9q.7 0 1.15.5l1.3 1.5q.45.5 1.15.5H19q1.9 0 1.9 1.9v9.3q0 1.9-1.9 1.9H5q-1.9 0-1.9-1.9Z"/><path d="m9.8 11.95 4.4 4.4m0-4.4-4.4 4.4"/>
         {children}
       </svg>
     );

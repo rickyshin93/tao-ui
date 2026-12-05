@@ -449,7 +449,11 @@ test('a larger page rearms the end callback before the next jump to the bottom',
 test('a horizontal scroll alone does not fire the vertical end callback in both mode', () => {
   const onScrollEnd = rstest.fn();
   const { container } = render(
-    <ScrollArea direction="both" scrollEndThreshold={20} onScrollEnd={onScrollEnd}>
+    <ScrollArea
+      direction="both"
+      scrollEndThreshold={20}
+      onScrollEnd={onScrollEnd}
+    >
       <div>Content</div>
     </ScrollArea>,
   );

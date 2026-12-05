@@ -17,13 +17,13 @@ import {
   useState,
 } from 'react';
 import {
-  TaoPortalScope,
   type TaoSize,
   type TaoStatus,
   type TaoVariant,
   useTaoConfig,
   useTaoDirection,
-} from '../../provider/tao-provider';
+} from '../../provider/tao-context';
+import { TaoPortalScope } from '../../provider/tao-provider';
 import { useIsMobile } from '../../utils/breakpoint';
 import { useMobileTitle } from '../../utils/field-label';
 import { mergeRefs } from '../../utils/refs';
@@ -39,9 +39,10 @@ import { CalendarHeader } from './calendar/calendar-header';
 import { MonthGrid } from './calendar/month-grid';
 import { getTimeUnits, TimePanel } from './calendar/time-panel';
 import { YearGrid } from './calendar/year-grid';
+import '../../theme/control.css';
 import './date-picker.css';
-import { Presets } from './presets';
 import { formatPickerDate, parsePickerDate } from './date-localization';
+import { Presets } from './presets';
 import {
   getDefaultFormat,
   type PanelMode,
@@ -535,7 +536,8 @@ export const DatePicker = forwardRef(function DatePicker(
             data-tao-picker-footer-btn=""
             data-tao-primary=""
             onClick={() => {
-              if (inputValue === displayValue || !commitInputValue()) setOpen(false);
+              if (inputValue === displayValue || !commitInputValue())
+                setOpen(false);
             }}
           >
             {ctx.locale.ok}
@@ -621,6 +623,7 @@ export const DatePicker = forwardRef(function DatePicker(
       data-tao-size={resolvedSize}
       data-tao-variant={resolvedVariant}
       data-tao-error={status === 'error' || undefined}
+      data-tao-warning={status === 'warning' || undefined}
       disabled={resolvedDisabled}
       onClick={() => setOpen(true)}
       className={cx(classNames?.root, className)}
@@ -652,6 +655,7 @@ export const DatePicker = forwardRef(function DatePicker(
       data-tao-size={resolvedSize}
       data-tao-variant={resolvedVariant}
       data-tao-error={status === 'error' || undefined}
+      data-tao-warning={status === 'warning' || undefined}
       data-disabled={resolvedDisabled || undefined}
       className={cx(classNames?.root, className)}
       style={{ ...styles?.root, ...style }}

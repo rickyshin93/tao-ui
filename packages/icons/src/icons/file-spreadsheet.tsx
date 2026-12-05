@@ -11,7 +11,7 @@ export const FileSpreadsheetIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, Ico
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M14 3.3H6q-1.8 0-1.8 1.8v13.8q0 1.8 1.8 1.8h12q1.8 0 1.8-1.8V9.1L14 3.3Zm0 .2v4.3q0 1.3 1.3 1.3h4.3M8 12h8m-8 4.3h8m-4-4.3v4.3"/>
+        <path d="M13.1 3.3H6q-1.8 0-1.8 1.8v13.8q0 1.8 1.8 1.8h12q1.8 0 1.8-1.8V10l-6.7-6.7Z"/><path d="M13.1 3.5v5.2q0 1.3 1.3 1.3h5.2"/><path d="M8 13h8v4.7H8Zm4 0v4.7"/>
         {children}
       </svg>
     );

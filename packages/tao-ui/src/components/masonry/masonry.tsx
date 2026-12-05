@@ -22,6 +22,7 @@ import {
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
+import '../../theme/theme.css';
 import './masonry.css';
 export type MasonrySemanticPart = 'root' | 'item';
 export type MasonryGutter =

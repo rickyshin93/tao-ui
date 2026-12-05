@@ -5,13 +5,13 @@ import {
   useCallback,
   useState,
 } from 'react';
+import { useTaoConfig } from '../../provider/tao-provider';
 import {
   cx,
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
 import { StatusIcon } from '../status-icon/status-icon';
-import { useTaoConfig } from '../../provider/tao-provider';
 import './alert.css';
 
 // ---- Types ----

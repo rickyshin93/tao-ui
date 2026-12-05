@@ -1,7 +1,7 @@
 import { type MouseEvent, useState } from 'react';
 import { useTaoConfig } from '../../provider/tao-provider';
 import { Checkbox } from '../checkbox/checkbox';
-import { Dropdown } from '../dropdown/dropdown';
+import { DropdownCore as Dropdown } from '../dropdown/dropdown-core';
 import { Empty } from '../empty/empty';
 import { ListPaginationControl } from '../list/list-pagination';
 import { ChevronDownIcon } from '../select/select-icons';

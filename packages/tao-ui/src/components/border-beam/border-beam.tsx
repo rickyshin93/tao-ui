@@ -15,6 +15,7 @@ import {
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
+import '../../theme/theme.css';
 import './border-beam.css';
 export type BorderBeamGradient = { color: string; percent: number }[];
 export type BorderBeamColor = string | BorderBeamGradient;

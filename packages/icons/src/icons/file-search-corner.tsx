@@ -11,7 +11,7 @@ export const FileSearchCornerIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, Ic
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M13 21H6q-1.8 0-1.8-1.8V5q0-1.8 1.8-1.8h7.4l6.4 6.3v3M13.4 3.2V8q0 1.5 1.5 1.5h4.9"/><circle cx="17.75" cy="17.75" r="2.25"/><path d="M 19.625,19.625 L 21.875,21.875"/>
+        <path d="M12.7 20.7H6q-1.8 0-1.8-1.8V5.1q0-1.8 1.8-1.8h7.1l6.7 6.7v2.1"/><path d="M13.1 3.5v5.2q0 1.3 1.3 1.3h5.2"/><circle cx="17.4" cy="17.4" r="2.25"/><path d="m19 19 2.25 2.25"/>
         {children}
       </svg>
     );

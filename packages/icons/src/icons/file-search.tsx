@@ -11,7 +11,7 @@ export const FileSearchIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconProp
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M14 3.3H6q-1.8 0-1.8 1.8v13.8q0 1.8 1.8 1.8h12q1.8 0 1.8-1.8V9.1L14 3.3Z"/><path d="M14 3.5v4.3q0 1.3 1.3 1.3h4.3"/><circle cx="10.8" cy="13.7" r="2.8"/><path d="m12.8 15.7 3 3"/>
+        <path d="M13.1 3.3H6q-1.8 0-1.8 1.8v13.8q0 1.8 1.8 1.8h12q1.8 0 1.8-1.8V10l-6.7-6.7Z"/><path d="M13.1 3.5v5.2q0 1.3 1.3 1.3h5.2"/><circle cx="10.65" cy="14" r="2.55"/><path d="m12.5 15.85 2.6 2.1"/>
         {children}
       </svg>
     );

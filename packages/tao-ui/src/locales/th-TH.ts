@@ -1,16 +1,31 @@
-import pickerLocale from '@rc-component/picker/locale/th_TH';
 import 'dayjs/locale/th';
+import pickerLocale from '@rc-component/picker/locale/th_TH';
 import {
   createFormMessages,
   createItemCount,
   createLocale,
 } from './create-locale';
 
-export const thTH = createLocale({
+export const thTH = /*#__PURE__*/ createLocale({
   locale: 'th_TH',
   numberLocale: 'th-TH',
   dayjsLocale: 'th',
   weekStartsOn: 0,
+  weekdays: ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.'],
+  months: [
+    'ม.ค.',
+    'ก.พ.',
+    'มี.ค.',
+    'เม.ย.',
+    'พ.ค.',
+    'มิ.ย.',
+    'ก.ค.',
+    'ส.ค.',
+    'ก.ย.',
+    'ต.ค.',
+    'พ.ย.',
+    'ธ.ค.',
+  ],
   pickerLocale,
   select: 'เลือก',
   searchPlaceholder: 'ค้นหา…',

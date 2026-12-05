@@ -11,7 +11,7 @@ export const ClaimInvestigationIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, 
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <circle cx="14" cy="9.5" r="6"/><path d="m9.5 14-6 6"/>
+        <path d="M3.5 7V5.5q0-1.5 1.5-1.5h4l2.5 3H19q1.5 0 1.5 1.5v10q0 1.5-1.5 1.5H5q-1.5 0-1.5-1.5V7Z"/><circle cx="13.5" cy="12.8" r="2.75"/><path d="m11.55 14.75-3.2 3.2"/>
         {children}
       </svg>
     );

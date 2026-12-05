@@ -9,7 +9,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useTaoConfig, useTaoDirection } from '../../provider/tao-provider';
+import { useTaoDirection } from '../../provider/tao-context';
+import { useTaoConfig } from '../../provider/tao-provider';
 import { useBreakpoint } from '../../utils/breakpoint';
 import { getScrollLeft } from '../../utils/scroll-left';
 import { cx } from '../../utils/semantic';
@@ -490,7 +491,10 @@ export function Table<T extends TableRecord = Record<string, unknown>>({
                       className={resolvedClassNames['selection.cell']}
                       style={{
                         width: selectionColWidth,
-                        ...stickyStyle(stickyPositions[SELECTION_COLUMN_INDEX], 3),
+                        ...stickyStyle(
+                          stickyPositions[SELECTION_COLUMN_INDEX],
+                          3,
+                        ),
                         ...resolvedStyles['selection.cell'],
                       }}
                     >
@@ -580,6 +584,7 @@ export function Table<T extends TableRecord = Record<string, unknown>>({
                             <TableFilterDropdown
                               filters={col.filters!}
                               activeValues={activeFilterValues}
+                              direction={direction}
                               onSelect={onFilter}
                             />
                           )}

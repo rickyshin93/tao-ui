@@ -77,12 +77,16 @@ Directional keys, horizontal scrolling, splitters, ratings and fixed table colum
 
 ### Component imports
 
-Use component entries to include only their styles and shared theme styles. No separate CSS import is needed. The root entry remains available and includes all component styles.
+Use component entries to guarantee minimal CSS across all bundlers (Vite, esbuild, Bun, Rspack, Webpack) — each entry includes only its own styles, shared theme tokens, and (for form controls) control styles. No separate CSS import is needed.
 
 ```tsx
 import { Button, type ButtonProps } from '@rockshin/tao-ui/button';
 import { TaoProvider } from '@rockshin/tao-ui/provider';
 ```
+
+The root `@rockshin/tao-ui` entry is a pure barrel with CSS-only `sideEffects`, so Rspack / Webpack / Next.js (`optimizePackageImports`) tree-shake unused component CSS from root imports too. Standalone stylesheets are also exported at `@rockshin/tao-ui/theme.css` and `@rockshin/tao-ui/control.css`.
+
+Browser baseline: Chrome 111+, Edge 111+, Safari 16.2+, Firefox 113+ (matching native `oklch()`, `color-mix()`, cascade layers, and logical properties; configure your bundler target accordingly to avoid unnecessary logical-property fallback expansion).
 
 Entry names use kebab-case, such as `/input-number`, `/range-picker`, and `/form-layout`. Related exports share an entry: `CheckboxGroup` uses `/checkbox`, and `HeadlessInputNumber` uses `/number-input`.
 

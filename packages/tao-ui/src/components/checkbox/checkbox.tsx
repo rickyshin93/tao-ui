@@ -14,7 +14,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { type TaoSize, useTaoConfig } from '../../provider/tao-provider';
+import { useTaoConfig } from '../../provider/tao-context';
+import type { TaoSize } from '../../provider/tao-provider';
 import { mergeRefs } from '../../utils/refs';
 import {
   cx,

@@ -11,7 +11,7 @@ export const PolicySurrenderIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, Ico
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M11 4H4v16h7M9 12h12M17 8l4 4-4 4"/>
+        <rect x="4" y="3" width="16" height="18" rx="1.8"/><path d="M8 12h8m-2.8-2.8L16 12l-2.8 2.8"/>
         {children}
       </svg>
     );

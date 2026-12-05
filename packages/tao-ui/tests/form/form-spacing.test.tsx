@@ -6,6 +6,13 @@ import { FormField } from '../../src/components/form-field/form-field';
 import { FormSection } from '../../src/components/form-section/form-section';
 import { Stack } from '../../src/layouts/stack/stack';
 
+// happy-dom's CSSOM does not yet parse @layer blocks; unwrap the outer layer
+// directive so the real component rules still evaluate in unit tests.
+function stripOuterLayer(css: string): string {
+  const match = css.match(/@layer\s+[^{]+\{([\s\S]*)\}\s*$/);
+  return match ? match[1] : css;
+}
+
 const stylesheet = document.createElement('style');
 beforeAll(() => {
   stylesheet.textContent = [
@@ -13,7 +20,7 @@ beforeAll(() => {
     'src/components/form-field/form.css',
     'src/layouts/stack/layout.css',
   ]
-    .map((path) => readFileSync(path, 'utf8'))
+    .map((path) => stripOuterLayer(readFileSync(path, 'utf8')))
     .join('\n');
   document.head.append(stylesheet);
   document.documentElement.style.setProperty('--tao-padding-md', '20px');

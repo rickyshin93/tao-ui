@@ -15,7 +15,7 @@ import {
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
-import { Dropdown } from '../dropdown/dropdown';
+import { DropdownCore as Dropdown } from '../dropdown/dropdown-core';
 import { menuItemAsChild } from '../menu/menu-render';
 import './breadcrumb.css';
 
@@ -199,7 +199,8 @@ export function Breadcrumb({
           ...(content.type === 'a' ? { href: undefined } : {}),
           ...(content.type === 'button' ? { disabled: true } : {}),
           onClick: (event: MouseEvent<HTMLElement>) => event.preventDefault(),
-          onAuxClick: (event: MouseEvent<HTMLElement>) => event.preventDefault(),
+          onAuxClick: (event: MouseEvent<HTMLElement>) =>
+            event.preventDefault(),
         });
       }
       return <Slot {...linkProps}>{content}</Slot>;

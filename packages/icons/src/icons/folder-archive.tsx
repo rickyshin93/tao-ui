@@ -11,7 +11,7 @@ export const FolderArchiveIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconP
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M3 8V5q0-2 2-2h4l3 3h7q2 0 2 2v11q0 2-2 2H5q-2 0-2-2Z"/><path d="M12 8v10M9 11h3M12 15h3"/>
+        <path d="M3.1 6.1q0-1.9 1.9-1.9h3.9q.7 0 1.15.5l1.3 1.5q.45.5 1.15.5H19q1.9 0 1.9 1.9v9.3q0 1.9-1.9 1.9H5q-1.9 0-1.9-1.9Z"/><path d="M12 9.4v7.8m-2.5-5.4H12m0 3h2.5"/>
         {children}
       </svg>
     );

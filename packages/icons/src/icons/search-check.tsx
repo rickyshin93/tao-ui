@@ -11,7 +11,7 @@ export const SearchCheckIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconPro
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <circle cx="10.6" cy="10.6" r="7"/><path d="m16 16 4.5 4.5"/><path d="M 7.96,10.72 L 9.76,12.52 L 13.36,8.68"/>
+        <path d="M17.65 10.8C17.65 15.05 15.05 17.65 10.8 17.65S3.95 15.05 3.95 10.8 6.55 3.95 10.8 3.95 17.65 6.55 17.65 10.8Z"/><path d="m16 16 4.25 4.25"/><path d="m7.95 10.8 1.85 1.85 3.85-3.85"/>
         {children}
       </svg>
     );

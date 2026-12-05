@@ -1,9 +1,6 @@
 import type { AriaAttributes, CSSProperties, ReactNode, Ref } from 'react';
-import type {
-  TaoSize,
-  TaoStatus,
-  TaoVariant,
-} from '../../provider/tao-provider';
+import type { TaoStatus, TaoVariant } from '../../provider/tao-context';
+import type { TaoSize } from '../../provider/tao-provider';
 import type { SemanticClassNames, SemanticStyles } from '../../utils/semantic';
 
 export interface SelectOption {

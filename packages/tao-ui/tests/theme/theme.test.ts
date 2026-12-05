@@ -180,9 +180,33 @@ test('taoTokenNames mirrors the tokens declared in theme.css', () => {
   ].sort();
   const fromTs = [
     ...new Set(
-      matches(readFileSync('src/theme/tokens.ts', 'utf8'), /'(--tao-[a-z0-9-]+)'/g),
+      matches(
+        readFileSync('src/theme/tokens.ts', 'utf8'),
+        /'(--tao-[a-z0-9-]+)'/g,
+      ),
     ),
   ].sort();
 
   expect(fromTs).toEqual(fromCss);
+});
+
+test('all stylesheets share a unified cascade layer hierarchy', () => {
+  const theme = readFileSync('src/theme/theme.css', 'utf8');
+  const control = readFileSync('src/theme/control.css', 'utf8');
+  expect(theme).toContain('@layer base, components;');
+  expect(control).toContain('@layer components.control');
+
+  const files = styleDirectories().flatMap((dir) =>
+    readdirSync(dir)
+      .filter((file) => file.endsWith('.css'))
+      .map((file) => join(dir, file)),
+  );
+  const offenders: string[] = [];
+  for (const file of files) {
+    const css = readFileSync(file, 'utf8');
+    if (/@layer\s+tao\b/.test(css)) offenders.push(`${file}: uses @layer tao`);
+    if (!/@layer\s+components\s*\{/.test(css))
+      offenders.push(`${file}: missing @layer components`);
+  }
+  expect(offenders).toEqual([]);
 });

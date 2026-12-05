@@ -11,7 +11,7 @@ export const ClaimNotificationIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, I
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M6 10a6 6 0 0 1 12 0v3l2 4H4l2-4ZM9 21h6"/>
+        <path d="M3.5 7V5.5q0-1.5 1.5-1.5h4l2.5 3H19q1.5 0 1.5 1.5v10q0 1.5-1.5 1.5H5q-1.5 0-1.5-1.5V7Z"/><path d="M9.4 13a2.6 2.6 0 0 1 5.2 0v.85l1.15 1.9h-7.5l1.15-1.9ZM11.7 17.7h.6"/>
         {children}
       </svg>
     );

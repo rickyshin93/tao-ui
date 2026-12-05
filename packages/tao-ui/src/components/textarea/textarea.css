@@ -119,7 +119,8 @@
 }
 :where([data-tao-textarea]:has(> [data-tao-input-count]) textarea) {
   padding-inline-end: calc(
-    var(--tao-textarea-count-width, 0px) + var(--tao-padding-md) +
+    var(--tao-textarea-count-width, 0px) +
+    var(--tao-padding-md) +
     var(--tao-padding-xs)
   );
 }

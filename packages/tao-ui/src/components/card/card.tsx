@@ -1,4 +1,3 @@
-import type { Tab, TabBarExtraContent } from '@rc-component/tabs';
 import {
   Children,
   type CSSProperties,
@@ -10,14 +9,19 @@ import {
   useImperativeHandle,
   useRef,
 } from 'react';
-import { useTaoConfig } from '../../provider/tao-provider';
+import { useTaoConfig } from '../../provider/tao-context';
 import {
   cx,
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
 import { Skeleton } from '../skeleton/skeleton';
-import { CardTabs, type CardTabsProps } from './card-tabs';
+import {
+  CardTabs,
+  type CardTabsProps,
+  type Tab,
+  type TabBarExtraContent,
+} from './card-tabs';
 import './card.css';
 
 export type { CardTabsProps } from './card-tabs';

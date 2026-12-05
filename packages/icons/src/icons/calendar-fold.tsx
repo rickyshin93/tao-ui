@@ -11,7 +11,7 @@ export const CalendarFoldIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconPr
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M5.5 5h13q1.8 0 1.8 1.8V15l-5.8 5.8h-9q-1.8 0-1.8-1.8V6.8Q3.7 5 5.5 5ZM8 3.2v4M16 3.2v4M3.7 9.6h16.6M14.5 20.8V16q0-1 1-1h4.8"/>
+        <path d="M5.3 5h13.4q1.8 0 1.8 1.8v8.3l-5.9 5.9H5.3q-1.8 0-1.8-1.8V6.8Q3.5 5 5.3 5ZM14.6 21v-4.9q0-1 1-1h4.9"/><path d="M8 3v4M16 3v4M3.5 10h17"/>
         {children}
       </svg>
     );

@@ -1,16 +1,31 @@
-import pickerLocale from '@rc-component/picker/locale/pt_BR';
 import 'dayjs/locale/pt-br';
+import pickerLocale from '@rc-component/picker/locale/pt_BR';
 import {
   createFormMessages,
   createItemCount,
   createLocale,
 } from './create-locale';
 
-export const ptBR = createLocale({
+export const ptBR = /*#__PURE__*/ createLocale({
   locale: 'pt_BR',
   numberLocale: 'pt-BR',
   dayjsLocale: 'pt-br',
   weekStartsOn: 0,
+  weekdays: ['2ª', '3ª', '4ª', '5ª', '6ª', 'Sá', 'Do'],
+  months: [
+    'jan',
+    'fev',
+    'mar',
+    'abr',
+    'mai',
+    'jun',
+    'jul',
+    'ago',
+    'set',
+    'out',
+    'nov',
+    'dez',
+  ],
   pickerLocale,
   select: 'Selecionar',
   searchPlaceholder: 'Pesquisar…',

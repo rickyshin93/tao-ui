@@ -11,7 +11,7 @@ export const ClaimSettlementIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, Ico
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M12 3.5v17M4.5 8h15M5.5 8l-3 8h6l-3-8ZM18.5 8l-3 8h6l-3-8Z"/>
+        <path d="M3.5 7V5.5q0-1.5 1.5-1.5h4l2.5 3H19q1.5 0 1.5 1.5v10q0 1.5-1.5 1.5H5q-1.5 0-1.5-1.5V7Z"/><path d="M7.5 13.6h4.7m-2.35-2.35v4.7M14.7 12.2h2.8m-2.8 2.8h2.8"/>
         {children}
       </svg>
     );

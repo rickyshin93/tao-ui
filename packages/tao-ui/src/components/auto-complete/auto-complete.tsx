@@ -20,11 +20,11 @@ import {
   useMemo,
 } from 'react';
 import {
-  type TaoSize,
   type TaoStatus,
   useTaoDirection,
   useTaoInternalConfig,
-} from '../../provider/tao-provider';
+} from '../../provider/tao-context';
+import type { TaoSize } from '../../provider/tao-provider';
 import { mergeRefs } from '../../utils/refs';
 import { cx } from '../../utils/semantic';
 import {
@@ -33,6 +33,7 @@ import {
   type SelectEngineVariant,
   selectAllowClear,
 } from '../tree-select/select-engine';
+import '../../theme/control.css';
 import '../tree-select/select-engine.css';
 import './auto-complete.css';
 import { interopDefault } from '../../utils/interop-default';

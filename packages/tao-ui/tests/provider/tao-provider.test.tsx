@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@rstest/core';
 import { render, screen, waitFor } from '@testing-library/react';
-import { createRef, type CSSProperties, useEffect, useRef } from 'react';
+import { type CSSProperties, createRef, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   TaoPortalScope,

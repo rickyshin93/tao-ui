@@ -1,4 +1,4 @@
-@layer tao {
+@layer components {
   [data-tao-segmented] {
     position: relative;
     display: inline-flex;

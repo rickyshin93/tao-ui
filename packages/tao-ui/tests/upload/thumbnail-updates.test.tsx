@@ -1,8 +1,8 @@
 import { expect, rs, test } from '@rstest/core';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import {
-  Upload,
   type RcFile,
+  Upload,
   type UploadFile,
 } from '../../src/components/upload/upload';
 

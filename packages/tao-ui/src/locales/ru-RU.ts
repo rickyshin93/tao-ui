@@ -1,16 +1,31 @@
-import pickerLocale from '@rc-component/picker/locale/ru_RU';
 import 'dayjs/locale/ru';
+import pickerLocale from '@rc-component/picker/locale/ru_RU';
 import {
   createFormMessages,
   createItemCount,
   createLocale,
 } from './create-locale';
 
-export const ruRU = createLocale({
+export const ruRU = /*#__PURE__*/ createLocale({
   locale: 'ru_RU',
   numberLocale: 'ru-RU',
   dayjsLocale: 'ru',
   weekStartsOn: 1,
+  weekdays: ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'],
+  months: [
+    'янв.',
+    'февр.',
+    'март',
+    'апр.',
+    'май',
+    'июнь',
+    'июль',
+    'авг.',
+    'сент.',
+    'окт.',
+    'нояб.',
+    'дек.',
+  ],
   pickerLocale,
   select: 'Выбрать',
   searchPlaceholder: 'Поиск…',

@@ -2,6 +2,7 @@ import '@fontsource/geist-sans/400.css';
 import '@fontsource/geist-sans/500.css';
 import '@fontsource/geist-sans/600.css';
 import '@fontsource/geist-mono/400.css';
+import '../src/theme/theme.css';
 import type { Preview } from '@storybook/react';
 
 const preview: Preview = {

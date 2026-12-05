@@ -1,8 +1,5 @@
 'use client';
 
-import '../theme/theme.css';
-import '../theme/control.css';
-
 export { Upload } from '../components/upload/upload';
 export type {
   DraggerProps,

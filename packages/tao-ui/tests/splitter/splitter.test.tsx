@@ -156,7 +156,11 @@ test('a secondary mouse button cannot resize splitter panels', () => {
       <Panel>Right</Panel>
     </Splitter>,
   );
-  fireEvent.pointerDown(screen.getByRole('separator'), { button: 2, pointerId: 1, clientX: 100 });
+  fireEvent.pointerDown(screen.getByRole('separator'), {
+    button: 2,
+    pointerId: 1,
+    clientX: 100,
+  });
   fireEvent.pointerMove(document, { pointerId: 1, clientX: 120 });
   fireEvent.pointerUp(document, { button: 2, pointerId: 1 });
   expect(onResizeStart).not.toHaveBeenCalled();
@@ -201,7 +205,9 @@ test('a keyboard resize at its size limit emits no resize lifecycle callbacks', 
       onResize={onResize}
       onResizeEnd={onResizeEnd}
     >
-      <Panel defaultSize={249} min={249}>Left</Panel>
+      <Panel defaultSize={249} min={249}>
+        Left
+      </Panel>
       <Panel>Right</Panel>
     </Splitter>,
   );
@@ -248,39 +254,55 @@ test('dragger exposes separator semantics and supports keyboard resize', () => {
   expect(resized[0]).toBeGreaterThan(before);
 });
 
-test.each([
-  'horizontal',
-  'vertical',
-] as const)('pointer cancellation stops %s resizing and other pointers are ignored', (orientation) => {
-  const onResize = rstest.fn();
-  const onResizeEnd = rstest.fn();
-  render(
-    <Splitter
-      orientation={orientation}
-      onResize={onResize}
-      onResizeEnd={onResizeEnd}
-    >
-      <Panel>Left</Panel>
-      <Panel>Right</Panel>
-    </Splitter>,
-  );
-  const separator = screen.getByRole('separator');
-  try {
-    fireEvent.pointerDown(separator, { pointerId: 1, clientX: 0, clientY: 0 });
-    fireEvent.pointerMove(document, { pointerId: 2, clientX: 30, clientY: 30 });
-    expect(onResize).not.toHaveBeenCalled();
-    fireEvent.pointerUp(document, { pointerId: 2 });
-    fireEvent.pointerMove(document, { pointerId: 1, clientX: 30, clientY: 30 });
-    expect(onResize).toHaveBeenCalledTimes(1);
-    const finalSizes = onResize.mock.calls[0][0];
-    fireEvent.pointerCancel(document, { pointerId: 1 });
-    fireEvent.pointerMove(document, { pointerId: 1, clientX: 60, clientY: 60 });
-    expect(onResize).toHaveBeenCalledTimes(1);
-    expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith(finalSizes);
-  } finally {
-    fireEvent.pointerUp(document, { pointerId: 1 });
-  }
-});
+test.each(['horizontal', 'vertical'] as const)(
+  'pointer cancellation stops %s resizing and other pointers are ignored',
+  (orientation) => {
+    const onResize = rstest.fn();
+    const onResizeEnd = rstest.fn();
+    render(
+      <Splitter
+        orientation={orientation}
+        onResize={onResize}
+        onResizeEnd={onResizeEnd}
+      >
+        <Panel>Left</Panel>
+        <Panel>Right</Panel>
+      </Splitter>,
+    );
+    const separator = screen.getByRole('separator');
+    try {
+      fireEvent.pointerDown(separator, {
+        pointerId: 1,
+        clientX: 0,
+        clientY: 0,
+      });
+      fireEvent.pointerMove(document, {
+        pointerId: 2,
+        clientX: 30,
+        clientY: 30,
+      });
+      expect(onResize).not.toHaveBeenCalled();
+      fireEvent.pointerUp(document, { pointerId: 2 });
+      fireEvent.pointerMove(document, {
+        pointerId: 1,
+        clientX: 30,
+        clientY: 30,
+      });
+      expect(onResize).toHaveBeenCalledTimes(1);
+      const finalSizes = onResize.mock.calls[0][0];
+      fireEvent.pointerCancel(document, { pointerId: 1 });
+      fireEvent.pointerMove(document, {
+        pointerId: 1,
+        clientX: 60,
+        clientY: 60,
+      });
+      expect(onResize).toHaveBeenCalledTimes(1);
+      expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith(finalSizes);
+    } finally {
+      fireEvent.pointerUp(document, { pointerId: 1 });
+    }
+  },
+);
 
 test('starting another drag replaces listeners and unmount removes the active drag', () => {
   const onResize = rstest.fn();
@@ -357,7 +379,9 @@ test('collapsing does not push the adjacent panel above its maximum', () => {
   const onResize = rstest.fn();
   render(
     <Splitter onResize={onResize}>
-      <Panel collapsible defaultSize={250}>Left</Panel>
+      <Panel collapsible defaultSize={250}>
+        Left
+      </Panel>
       <Panel max={400}>Right</Panel>
     </Splitter>,
   );
@@ -369,7 +393,9 @@ test('restoring a collapsed panel respects its minimum', () => {
   const onResize = rstest.fn();
   render(
     <Splitter onResize={onResize}>
-      <Panel collapsible defaultSize={150} min={200}>Left</Panel>
+      <Panel collapsible defaultSize={150} min={200}>
+        Left
+      </Panel>
       <Panel>Right</Panel>
     </Splitter>,
   );
@@ -556,23 +582,23 @@ function resizeContainer(width: number, height = 400) {
   act(() => MockResizeObserver.current.resize(width, height));
 }
 
-test.each([
-  'horizontal',
-  'vertical',
-] as const)('redistributes %s panels when the container shrinks and grows', (orientation) => {
-  render(
-    <Splitter orientation={orientation}>
-      <Panel defaultSize="30%">First</Panel>
-      <Panel>Second</Panel>
-    </Splitter>,
-  );
-  resizeContainer(300, 300);
-  expect(panelSizes(orientation)[0]).toBeCloseTo(299 * 0.3);
-  expect(panelSizes(orientation)[1]).toBeCloseTo(299 * 0.7);
-  resizeContainer(600, 600);
-  expect(panelSizes(orientation)[0]).toBeCloseTo(599 * 0.3);
-  expect(panelSizes(orientation)[1]).toBeCloseTo(599 * 0.7);
-});
+test.each(['horizontal', 'vertical'] as const)(
+  'redistributes %s panels when the container shrinks and grows',
+  (orientation) => {
+    render(
+      <Splitter orientation={orientation}>
+        <Panel defaultSize="30%">First</Panel>
+        <Panel>Second</Panel>
+      </Splitter>,
+    );
+    resizeContainer(300, 300);
+    expect(panelSizes(orientation)[0]).toBeCloseTo(299 * 0.3);
+    expect(panelSizes(orientation)[1]).toBeCloseTo(299 * 0.7);
+    resizeContainer(600, 600);
+    expect(panelSizes(orientation)[0]).toBeCloseTo(599 * 0.3);
+    expect(panelSizes(orientation)[1]).toBeCloseTo(599 * 0.7);
+  },
+);
 
 test('preserves the dragged proportion across hidden and resized containers', () => {
   render(
@@ -686,27 +712,25 @@ test('collapsed panels stay at zero through resize despite their minimum', () =>
 test.each([
   { min: 200, max: undefined, width: 300, expected: [200, 200] },
   { min: undefined, max: 100, width: 600, expected: [100, 100] },
-])('keeps unsatisfiable bounds without repeatedly updating state: $expected', ({
-  min,
-  max,
-  width,
-  expected,
-}) => {
-  render(
-    <Splitter>
-      <Panel min={min} max={max}>
-        First
-      </Panel>
-      <Panel min={min} max={max}>
-        Second
-      </Panel>
-    </Splitter>,
-  );
-  resizeContainer(width);
-  expect(panelSizes()).toEqual(expected);
-  resizeContainer(width);
-  expect(panelSizes()).toEqual(expected);
-});
+])(
+  'keeps unsatisfiable bounds without repeatedly updating state: $expected',
+  ({ min, max, width, expected }) => {
+    render(
+      <Splitter>
+        <Panel min={min} max={max}>
+          First
+        </Panel>
+        <Panel min={min} max={max}>
+          Second
+        </Panel>
+      </Splitter>,
+    );
+    resizeContainer(width);
+    expect(panelSizes()).toEqual(expected);
+    resizeContainer(width);
+    expect(panelSizes()).toEqual(expected);
+  },
+);
 
 test('fully controlled sizes remain parent-owned even when they cannot fill or fit', () => {
   const view = (left: number, right: number) => (

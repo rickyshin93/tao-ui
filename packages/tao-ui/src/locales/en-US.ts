@@ -5,11 +5,26 @@ import {
   createLocale,
 } from './create-locale';
 
-export const enUS = createLocale({
+export const enUS = /*#__PURE__*/ createLocale({
   locale: 'en_US',
   numberLocale: 'en-US',
   dayjsLocale: 'en',
   weekStartsOn: 0,
+  weekdays: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
+  months: [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ],
   pickerLocale,
   select: 'Select',
   searchPlaceholder: 'Search...',

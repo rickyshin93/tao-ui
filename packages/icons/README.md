@@ -58,7 +58,7 @@ const icon = <SearchIcon {...props} title="Search" />;
 
 ### Accessibility
 
-Icons without a name are decorative by default (`aria-hidden="true"`, `focusable="false"`). Leave an icon decorative when its button already has visible text or an accessible label. For an icon that conveys meaning on its own, provide `title`, `aria-label`, or `aria-labelledby`; named icons default to `role="img"`. An explicit ARIA name takes precedence over the title. An empty title does not provide a name. Explicit `aria-hidden` and `role` remain the caller's responsibility.
+Icons without a name are decorative by default (`aria-hidden="true"`, `focusable="false"`). Leave an icon decorative when its button already has visible text or an accessible label. For an icon that conveys meaning on its own, provide `title`, `aria-label`, or `aria-labelledby`; named icons default to `role="img"`. An explicit ARIA name takes precedence over the title. Empty and whitespace-only names are ignored. Explicit `aria-hidden` and `role` remain the caller's responsibility.
 
 ```tsx
 <SearchIcon title="Search" />

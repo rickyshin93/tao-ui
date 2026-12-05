@@ -11,7 +11,7 @@ export const SignalZeroIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconProp
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <circle cx="3.5" cy="20.5" r="0.85" fill="currentColor" stroke="none"/><circle cx="9" cy="20.5" r="0.85" fill="currentColor" stroke="none"/><circle cx="14.5" cy="20.5" r="0.85" fill="currentColor" stroke="none"/><circle cx="20" cy="20.5" r="0.85" fill="currentColor" stroke="none"/>
+        <circle cx="4" cy="20" r="1.05" fill="currentColor" stroke="none"/><circle cx="9" cy="20" r="1.05" fill="currentColor" stroke="none"/><circle cx="14" cy="20" r="1.05" fill="currentColor" stroke="none"/><circle cx="19" cy="20" r="1.05" fill="currentColor" stroke="none"/>
         {children}
       </svg>
     );

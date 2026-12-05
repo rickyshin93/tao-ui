@@ -1,8 +1,5 @@
 'use client';
 
-import '../theme/theme.css';
-import '../theme/control.css';
-
 export {
   Spinner,
   type SpinnerProps,

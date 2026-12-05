@@ -1,15 +1,18 @@
 import type { IconProps } from './types.js';
 
+const nonBlank = (value?: string) => value?.trim() ? value : undefined;
+
 /** Pure and hook-free: no global counter, generated ID, or hydration-dependent state. */
 export function resolveIconProps({ size = 24, width = size, height = size, title, titleId, children, ...props }: IconProps) {
-  const labelledBy = props['aria-labelledby'] || undefined;
-  const label = props['aria-label'] || undefined;
-  const resolvedTitleId = titleId || undefined;
-  const hasName = Boolean(title || label || labelledBy);
+  const labelledBy = nonBlank(props['aria-labelledby']);
+  const label = nonBlank(props['aria-label']);
+  const resolvedTitle = nonBlank(title);
+  const resolvedTitleId = nonBlank(titleId);
+  const hasName = Boolean(resolvedTitle || label || labelledBy);
   const hidden = props['aria-hidden'] ?? !hasName;
 
   return {
-    title,
+    title: resolvedTitle,
     titleId: resolvedTitleId,
     children,
     svgProps: {
@@ -26,8 +29,8 @@ export function resolveIconProps({ size = 24, width = size, height = size, title
       ...props,
       'aria-hidden': hidden ? hidden : props['aria-hidden'],
       role: props.role ?? (hasName && hidden !== true && hidden !== 'true' ? 'img' : undefined),
-      'aria-labelledby': labelledBy ?? (title && resolvedTitleId && !label ? resolvedTitleId : undefined),
-      'aria-label': label ?? (title && !labelledBy && !resolvedTitleId ? title : undefined),
+      'aria-labelledby': labelledBy ?? (resolvedTitle && resolvedTitleId && !label ? resolvedTitleId : undefined),
+      'aria-label': label ?? (resolvedTitle && !labelledBy && !resolvedTitleId ? resolvedTitle : undefined),
     },
   };
 }

@@ -533,7 +533,9 @@ export function Splitter({
                           aria-label={locale.messages.collapsePanel}
                           disabled={!startSizes}
                           onPointerDown={(event) => event.stopPropagation()}
-                          onClick={() => startSizes && handleCollapse(startSizes)}
+                          onClick={() =>
+                            startSizes && handleCollapse(startSizes)
+                          }
                         >
                           <CollapseIcon
                             direction={sizes[i] <= 0 ? 'end' : 'start'}

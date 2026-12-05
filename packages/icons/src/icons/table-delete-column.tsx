@@ -11,7 +11,7 @@ export const TableDeleteColumnIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, I
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <rect x="3.3" y="3.6" width="9.6" height="16.8" rx="1.5"/><path d="M3.3 9.3h9.6m-4.8 0v11.1"/><path d="M15.9 12h5.2"/>
+        <rect x="3.3" y="3.6" width="8" height="16.8" rx="1.5"/><path d="M3.3 9.3h8m-4 0v11.1"/><path d="M14 12h7"/>
         {children}
       </svg>
     );

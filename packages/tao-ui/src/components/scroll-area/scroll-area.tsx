@@ -8,7 +8,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useTaoConfig, useTaoDirection } from '../../provider/tao-provider';
+import { useTaoDirection } from '../../provider/tao-context';
+import { useTaoConfig } from '../../provider/tao-provider';
 import { getScrollLeft, setScrollLeft } from '../../utils/scroll-left';
 import {
   cx,
@@ -198,7 +199,8 @@ export function ScrollArea({
     const vertical = axis === 'y';
     const current = vertical ? viewport.scrollTop : getScrollLeft(viewport);
     const page = vertical ? viewport.clientHeight : viewport.clientWidth;
-    const limit = (vertical ? viewport.scrollHeight : viewport.scrollWidth) - page;
+    const limit =
+      (vertical ? viewport.scrollHeight : viewport.scrollWidth) - page;
     const previous = vertical ? 'ArrowUp' : 'ArrowLeft';
     const next = vertical ? 'ArrowDown' : 'ArrowRight';
     let position: number;

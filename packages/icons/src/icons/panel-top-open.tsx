@@ -11,7 +11,7 @@ export const PanelTopOpenIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconPr
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <rect x="3.2" y="3.5" width="17.6" height="17" rx="1.6"/><path d="M3.4 8h17.2"/><path d="m9.2 11.5 2.8 2.8 2.8-2.8"/>
+        <rect x="3.6" y="3.6" width="16.8" height="16.8" rx="1.8"/><path d="M3.8 8.7h16.4"/><path d="m8.8 13.3 3.2 3.2 3.2-3.2"/>
         {children}
       </svg>
     );

@@ -11,7 +11,7 @@ export const ClaimAssignmentIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, Ico
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M3.5 12H8q4 0 4-4V6h8M8 12q4 0 4 4v2h8M17 3l3 3-3 3M17 15l3 3-3 3"/>
+        <path d="M3.5 7V5.5q0-1.5 1.5-1.5h4l2.5 3H19q1.5 0 1.5 1.5v10q0 1.5-1.5 1.5H5q-1.5 0-1.5-1.5V7Z"/><path d="M8 14h8m-2.8-2.8L16 14l-2.8 2.8"/>
         {children}
       </svg>
     );

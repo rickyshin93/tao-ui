@@ -11,7 +11,7 @@ export const FolderDotIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconProps
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M3.2 6q0-1.8 1.8-1.8h4l2.2 2.4H19q1.8 0 1.8 1.8V19q0 1.8-1.8 1.8H5q-1.8 0-1.8-1.8Z"/><circle cx="12" cy="15" r="0.833" fill="currentColor" stroke="none"/>
+        <path d="M3.1 6.1q0-1.9 1.9-1.9h3.9q.7 0 1.15.5l1.3 1.5q.45.5 1.15.5H19q1.9 0 1.9 1.9v9.3q0 1.9-1.9 1.9H5q-1.9 0-1.9-1.9Z"/><circle cx="12" cy="14.15" r="1.3" fill="currentColor" stroke="none"/>
         {children}
       </svg>
     );

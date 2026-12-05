@@ -1,22 +1,37 @@
-import { Slot } from '@radix-ui/react-slot';
 import {
   type CSSProperties,
-  createContext,
-  type ForwardedRef,
-  forwardRef,
   type ReactNode,
   useContext,
-  useLayoutEffect,
   useMemo,
   useRef,
-  useState,
 } from 'react';
+import '../theme/theme.css';
 import { type TaoTokenName, taoTokenVars } from '../theme/tokens';
-import { getComposedParent } from '../utils/composed-parent';
-import { enUS, type TaoLocale } from './locale';
-import { mergeLocale, type ResolvedTaoLocale } from './merge-locale';
+import type { TaoLocale } from './locale';
+import { mergeLocale } from './merge-locale';
+import {
+  TaoConfigContext,
+  type TaoConfigContextValue,
+  type TaoDirection,
+  type TaoSize,
+  type TaoThemeMode,
+  type TaoVariant,
+  useTaoDirection,
+} from './tao-context';
 
 export { enUS, type TaoLocale, zhCN } from './locale';
+export {
+  type TaoConfig,
+  type TaoDirection,
+  type TaoSize,
+  type TaoStatus,
+  type TaoThemeMode,
+  type TaoVariant,
+  useTaoConfig,
+  useTaoDirection,
+  useTaoInternalConfig,
+} from './tao-context';
+export { TaoPortalScope } from './tao-portal-scope';
 
 // ---- Seed Token ----
 
@@ -42,8 +57,6 @@ export interface TaoSeedToken {
 }
 
 // ---- Theme Config ----
-
-export type TaoThemeMode = 'light' | 'dark';
 
 // ---- Component Tokens (DESIGN.md §3.6) ----
 // Serialized to `--tao-{component}-{kebab-key}` CSS custom properties;
@@ -123,113 +136,6 @@ export interface TaoThemeConfig {
   inherit?: boolean;
 }
 
-// ---- Config Context ----
-
-export type TaoSize = 'small' | 'medium' | 'large';
-export type TaoVariant = 'outlined' | 'filled' | 'borderless';
-export type TaoStatus = 'error' | 'warning';
-export type TaoDirection = 'ltr' | 'rtl';
-
-export interface TaoConfig {
-  direction?: TaoDirection;
-  locale: TaoLocale;
-  size: TaoSize;
-  disabled: boolean;
-  variant: TaoVariant;
-  /** Resolved 明暗模式，portal 浮层用它重建 data-tao-theme。 */
-  mode: TaoThemeMode;
-  /** Resolved 紧凑密度，portal 浮层用它重建 data-tao-density。 */
-  compact: boolean;
-}
-
-interface TaoConfigContextValue extends TaoConfig {
-  locale: ResolvedTaoLocale;
-  /**
-   * Merged CSS custom-property overrides from this provider and all ancestors.
-   * Carried through context so portaled layers (Modal/Drawer/Select dropdown…)
-   * — which render outside the provider's DOM subtree — can re-apply the theme.
-   */
-  tokenStyle: Record<string, string>;
-  /** Caller-provided tokens, excluding generated defaults used to isolate a scope. */
-  tokenOverrides: Record<string, string>;
-}
-
-const TaoConfigContext = createContext<TaoConfigContextValue>({
-  size: 'medium',
-  disabled: false,
-  variant: 'outlined',
-  mode: 'light',
-  compact: false,
-  tokenStyle: {},
-  tokenOverrides: {},
-  locale: enUS,
-});
-
-export function useTaoConfig(): TaoConfig & { locale: ResolvedTaoLocale } {
-  const { size, disabled, variant, mode, compact, locale, direction } =
-    useContext(TaoConfigContext);
-  return useMemo(
-    () => ({ size, disabled, variant, mode, compact, locale, direction }),
-    [size, disabled, variant, mode, compact, locale, direction],
-  );
-}
-
-/** Internal component access for token propagation through third-party portals. */
-export function useTaoInternalConfig(): TaoConfigContextValue {
-  return useContext(TaoConfigContext);
-}
-
-/** Resolve DOM inheritance at a component's source, before it creates portals. */
-export function useTaoDirection(
-  explicit?: TaoDirection | 'auto',
-  source: 'parent' | 'self' = 'parent',
-) {
-  const { direction: contextDirection } = useContext(TaoConfigContext);
-  const [element, setElement] = useState<HTMLElement | null>(null);
-  const [inherited, setInherited] = useState<TaoDirection>();
-  useLayoutEffect(() => {
-    if ((explicit && explicit !== 'auto') || !element) return;
-    // Components writing their resolved dir read the parent to avoid feedback.
-    // External triggers and dir="auto" must resolve from their own DOM instead.
-    const target =
-      source === 'self' || explicit === 'auto'
-        ? element
-        : getComposedParent(element);
-    if (!target) return;
-    const update = () => {
-      const value =
-        getComputedStyle(target).direction ||
-        target.closest('[dir]')?.getAttribute('dir') ||
-        contextDirection;
-      setInherited(value === 'rtl' ? 'rtl' : 'ltr');
-      for (
-        let ancestor: Element | null = target;
-        ancestor;
-        ancestor = getComposedParent(ancestor)
-      ) {
-        const auto = ancestor.getAttribute('dir') === 'auto';
-        observer.observe(ancestor, {
-          attributes: true,
-          attributeFilter: ['dir', 'style', 'class'],
-          childList: auto,
-          characterData: auto,
-          subtree: auto,
-        });
-      }
-    };
-    const observer = new MutationObserver(update);
-    update();
-    return () => observer.disconnect();
-  }, [element, explicit, contextDirection, source]);
-  return [
-    (explicit === 'auto' ? undefined : explicit) ??
-      inherited ??
-      contextDirection ??
-      'ltr',
-    setElement,
-  ] as const;
-}
-
 /**
  * antd `theme.useToken` counterpart, zero-runtime edition: returns every
  * design token as a `var(--tao-*)` reference string, so custom components can
@@ -244,72 +150,6 @@ export function useTaoDirection(
 export function useTaoToken(): { token: Record<TaoTokenName, string> } {
   return useMemo(() => ({ token: taoTokenVars }), []);
 }
-
-/**
- * Re-establishes the theme token scope inside a portal. Floating components
- * portal their popup to document.body, escaping the `[data-tao-provider]`
- * element that carries custom token overrides; wrapping the portal content in
- * this component re-applies those overrides so colors/sizes stay consistent.
- *
- * With `asChild`, merges the tokens onto the immediate child (via Radix Slot)
- * instead of adding a wrapper div. Prefer `asChild` inside portals whose Radix
- * primitive does NOT Presence-gate its Portal (notably `@radix-ui/react-select`
- * — see `SelectPortal` in `node_modules/@radix-ui/react-select`): the wrapper
- * div would otherwise render even while the popup is closed, leaving a ghost
- * `<div data-tao-provider>` in the body for every mounted-but-closed Select.
- */
-export const TaoPortalScope = forwardRef<
-  HTMLElement,
-  {
-    children: ReactNode;
-    style?: CSSProperties;
-    asChild?: boolean;
-    direction?: TaoDirection;
-  }
->(function TaoPortalScope(
-  { children, style, asChild, direction: directionProp },
-  ref,
-) {
-  const config = useTaoInternalConfig();
-  const { tokenStyle, mode, compact } = config;
-  const direction = directionProp ?? config.direction;
-  const portalConfig = useMemo(
-    () => ({ ...config, direction }),
-    [config, direction],
-  );
-  const themeAttr = mode === 'light' ? undefined : { 'data-tao-theme': mode };
-  const densityAttr = compact ? { 'data-tao-density': 'compact' } : undefined;
-  if (asChild) {
-    return (
-      <TaoConfigContext.Provider value={portalConfig}>
-        <Slot
-          ref={ref}
-          dir={direction}
-          data-tao-provider=""
-          {...themeAttr}
-          {...densityAttr}
-          style={{ ...tokenStyle, ...style }}
-        >
-          {children}
-        </Slot>
-      </TaoConfigContext.Provider>
-    );
-  }
-  return (
-    <TaoConfigContext.Provider value={portalConfig}>
-      <div
-        ref={ref as ForwardedRef<HTMLDivElement>}
-        dir={direction}
-        data-tao-provider=""
-        {...themeAttr}
-        {...densityAttr}
-        style={{ display: 'contents', ...tokenStyle, ...style }}
-      >
-        {children}
-      </div>
-    </TaoConfigContext.Provider>
-  );
-});
 
 // ---- Provider ----
 

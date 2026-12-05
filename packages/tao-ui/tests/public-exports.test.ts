@@ -1,9 +1,9 @@
 import { expect, test } from '@rstest/core';
 import * as metadataExports from '../src/docs';
-import * as publicExports from '../src/index';
-import * as tokenExports from '../src/theme/tokens';
-import * as localeExports from '../src/locales';
 import * as providerExports from '../src/entries/provider';
+import * as publicExports from '../src/index';
+import * as localeExports from '../src/locales';
+import * as tokenExports from '../src/theme/tokens';
 
 test('all built-in locale packs are available from the root and provider entries', () => {
   expect(Object.keys(localeExports)).toHaveLength(17);

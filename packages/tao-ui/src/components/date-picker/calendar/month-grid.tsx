@@ -1,8 +1,7 @@
 import type { Dayjs } from 'dayjs';
 import type { CSSProperties } from 'react';
-import { getMonths } from './use-calendar';
-
 import { useTaoConfig } from '../../../provider/tao-provider';
+import { getMonths } from './use-calendar';
 
 interface MonthGridProps {
   viewDate: Dayjs;

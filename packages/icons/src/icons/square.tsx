@@ -11,7 +11,7 @@ export const SquareIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconProps>(
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <rect x="4" y="4" width="16" height="16" rx="1.8"/>
+        <rect x="3.6" y="3.6" width="16.8" height="16.8" rx="1.8"/>
         {children}
       </svg>
     );

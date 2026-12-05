@@ -1,16 +1,31 @@
-import pickerLocale from '@rc-component/picker/locale/ko_KR';
 import 'dayjs/locale/ko';
+import pickerLocale from '@rc-component/picker/locale/ko_KR';
 import {
   createFormMessages,
   createItemCount,
   createLocale,
 } from './create-locale';
 
-export const koKR = createLocale({
+export const koKR = /*#__PURE__*/ createLocale({
   locale: 'ko_KR',
   numberLocale: 'ko-KR',
   dayjsLocale: 'ko',
   weekStartsOn: 0,
+  weekdays: ['월', '화', '수', '목', '금', '토', '일'],
+  months: [
+    '1월',
+    '2월',
+    '3월',
+    '4월',
+    '5월',
+    '6월',
+    '7월',
+    '8월',
+    '9월',
+    '10월',
+    '11월',
+    '12월',
+  ],
   pickerLocale,
   select: '선택',
   searchPlaceholder: '검색…',

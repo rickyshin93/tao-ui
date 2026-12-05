@@ -11,7 +11,7 @@ export const FileXCornerIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconPro
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M13 21H6q-1.8 0-1.8-1.8V5q0-1.8 1.8-1.8h7.4l6.4 6.3v3M13.4 3.2V8q0 1.5 1.5 1.5h4.9"/><path d="M 16.625,16.625 L 20.375,20.375 M 20.375,16.625 L 16.625,20.375"/>
+        <path d="M12.7 20.7H6q-1.8 0-1.8-1.8V5.1q0-1.8 1.8-1.8h7.1l6.7 6.7v2.1"/><path d="M13.1 3.5v5.2q0 1.3 1.3 1.3h5.2"/><path d="M 16.625,16.625 L 20.375,20.375 M 20.375,16.625 L 16.625,20.375"/>
         {children}
       </svg>
     );

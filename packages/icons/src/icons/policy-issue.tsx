@@ -11,7 +11,7 @@ export const PolicyIssueIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconPro
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M7 15V3h10v12M3 13v8h18v-8M7 17h10"/>
+        <rect x="4" y="3" width="16" height="18" rx="1.8"/><path d="m8.25 12 2.45 2.5 5.05-5.1"/>
         {children}
       </svg>
     );

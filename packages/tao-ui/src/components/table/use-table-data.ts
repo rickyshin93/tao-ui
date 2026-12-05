@@ -69,14 +69,13 @@ export function useTableData<T extends TableRecord>({
         return {
           column,
           key,
-          order:
-            !column.sorter
-              ? null
-              : column.sortOrder !== undefined
-                ? column.sortOrder
-                : !hasControlledSort && sort.key === key
-                  ? sort.order
-                  : null,
+          order: !column.sorter
+            ? null
+            : column.sortOrder !== undefined
+              ? column.sortOrder
+              : !hasControlledSort && sort.key === key
+                ? sort.order
+                : null,
           values:
             column.filteredValue ??
             (Object.hasOwn(filters, key) ? filters[key] : []),

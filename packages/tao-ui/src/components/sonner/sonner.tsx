@@ -8,7 +8,8 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { TaoMessages } from '../../locales/types';
-import { TaoPortalScope, useTaoConfig } from '../../provider/tao-provider';
+import { useTaoConfig } from '../../provider/tao-context';
+import { TaoPortalScope } from '../../provider/tao-provider';
 import {
   cx,
   type SemanticClassNames,

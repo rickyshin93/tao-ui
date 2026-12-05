@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { useTaoConfig } from '../../provider/tao-provider';
 import { Button } from '../button/button';
-import { Input } from '../input/input';
+import { BaseInput as Input } from '../input/base-input';
 import type {
   TransferOperationProps,
   TransferSearchProps,

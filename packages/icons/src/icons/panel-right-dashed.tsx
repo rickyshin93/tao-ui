@@ -11,7 +11,7 @@ export const PanelRightDashedIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, Ic
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <rect x="3.2" y="3.5" width="17.6" height="17" rx="1.6"/><path d="M16 3.7v16.6" strokeDasharray="2 2"/>
+        <rect x="3.6" y="3.6" width="16.8" height="16.8" rx="1.8"/><path d="M15.3 3.8v16.4" strokeDasharray="2 2"/>
         {children}
       </svg>
     );

@@ -11,7 +11,7 @@ export const MailDotIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconProps>(
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M12 19H5q-1.8 0-1.8-1.8V6.8Q3.2 5 5 5h14q1.8 0 1.8 1.8v5M3.6 6l7.4 6q1 .8 2 0l7.4-6"/><circle cx="17.5" cy="17.5" r="0.75" fill="currentColor" stroke="none"/>
+        <path d="M12 19H5q-1.8 0-1.8-1.8V6.8Q3.2 5 5 5h14q1.8 0 1.8 1.8v5M3.6 6l7.4 6q1 .8 2 0l7.4-6"/><circle cx="17.5" cy="17.5" r="1.35" fill="currentColor" stroke="none"/>
         {children}
       </svg>
     );

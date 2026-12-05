@@ -1,4 +1,3 @@
-import type { NotificationProps } from '@rc-component/notification';
 import type {
   CSSProperties,
   ElementType,
@@ -121,8 +120,14 @@ export interface AppNotificationArgs {
   readonly type?: Exclude<AppNoticeType, 'loading'>;
   onClick?: () => void;
   closeIcon?: ReactNode;
-  closable?: NotificationProps['closable'];
-  props?: NotificationProps['props'];
+  closable?:
+    | boolean
+    | ({
+        closeIcon?: ReactNode;
+        disabled?: boolean;
+        'aria-label'?: string;
+      } & Record<string, unknown>);
+  props?: Record<string, unknown>;
   role?: 'alert' | 'status';
 }
 

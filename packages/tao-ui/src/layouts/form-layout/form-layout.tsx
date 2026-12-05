@@ -4,6 +4,7 @@ import {
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
+import '../../theme/theme.css';
 import '../stack/layout.css';
 
 export type FormLayoutSemanticPart = 'root';

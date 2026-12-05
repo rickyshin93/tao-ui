@@ -326,8 +326,8 @@ export const DarkMode: StoryObj = {
   render: () => (
     <Stack gap="lg">
       <span style={swatchLabel}>
-        {'theme={{ mode: "dark" }}'} flips the whole scope via the pure-CSS
-        dark algorithm — compare with the Light/Dark toolbar toggle above.
+        {'theme={{ mode: "dark" }}'} flips the whole scope via the pure-CSS dark
+        algorithm — compare with the Light/Dark toolbar toggle above.
       </span>
       <TaoProvider theme={{ mode: 'dark' }}>
         <div

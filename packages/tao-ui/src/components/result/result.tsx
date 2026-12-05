@@ -10,6 +10,7 @@ import {
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
+import '../../theme/theme.css';
 import './result.css';
 
 export type ExceptionStatusType = 403 | 404 | 500 | '403' | '404' | '500';

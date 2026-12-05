@@ -176,7 +176,12 @@ export const FormDynamicList: StoryObj = {
           {(fields, { add, remove }) => (
             <>
               {fields.map((field, index) => (
-                <Stack key={field.key} direction="horizontal" gap="sm" align="start">
+                <Stack
+                  key={field.key}
+                  direction="horizontal"
+                  gap="sm"
+                  align="start"
+                >
                   <Form.Item
                     name={field.name}
                     label={index === 0 ? 'Members' : undefined}

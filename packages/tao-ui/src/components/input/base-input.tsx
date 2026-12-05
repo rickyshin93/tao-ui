@@ -1,20 +1,18 @@
-import { isReactRenderable } from '@rc-component/util';
 import {
   forwardRef,
   type InputHTMLAttributes,
   type ReactNode,
   useRef,
 } from 'react';
-import {
-  type TaoSize,
-  type TaoStatus,
-  useTaoConfig,
-} from '../../provider/tao-provider';
+import { type TaoStatus, useTaoConfig } from '../../provider/tao-context';
+import type { TaoSize } from '../../provider/tao-provider';
+import { isReactRenderable } from '../../utils/rc-compat';
 import {
   cx,
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
+import '../../theme/control.css';
 import './input.css';
 import {
   InputClear,

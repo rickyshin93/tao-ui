@@ -13,11 +13,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import {
-  TaoPortalScope,
-  useTaoConfig,
-  useTaoDirection,
-} from '../../provider/tao-provider';
+import { useTaoConfig, useTaoDirection } from '../../provider/tao-context';
+import { TaoPortalScope } from '../../provider/tao-provider';
 import { mergeRefs } from '../../utils/refs';
 import { cx } from '../../utils/semantic';
 import { MobileSelectDrawer } from './mobile-select';
@@ -32,6 +29,7 @@ import { defaultFilter, filterTree, flattenLeafOptions } from './select-model';
 import { SearchableSelectList } from './select-searchable-list';
 import { SelectTags } from './select-tags';
 import { useSelectSelection } from './use-select-selection';
+import '../../theme/control.css';
 import './select.css';
 import { useBreakpoint } from '../../utils/breakpoint';
 import type {

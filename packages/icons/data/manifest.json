@@ -1,6 +1,6 @@
 {
   "name": "Rounded essentials",
-  "version": "svg-v13-refinement.1",
+  "version": "svg-v13-refinement.3",
   "count": 2126,
   "viewBox": "0 0 24 24",
   "strokeWidth": 1.8,
@@ -578,7 +578,7 @@
         "V3"
       ],
       "lucideCanonical": false,
-      "sha256": "e4041466fe1f5e6770e74649916f4623644a286fc684784d2a14df4661bed0d5",
+      "sha256": "7f25434f339b63c14a337f3c3708c6172fca3344b95201b00a0613444a64486f",
       "component": "AlertCircleIcon",
       "symbol": "rounded-alert-circle"
     },
@@ -599,7 +599,7 @@
         "V3"
       ],
       "lucideCanonical": false,
-      "sha256": "7b1019e34af481798caf3180b1edb275cbc2e371e07d810633aeaa1b1249b81c",
+      "sha256": "667089392aa66422cd8ff6b0267951184577ff8f7b11ab81f92d979b83aa7f00",
       "component": "AlertTriangleIcon",
       "symbol": "rounded-alert-triangle"
     },
@@ -2326,7 +2326,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "1f66eccba8363862a4331c31d688c61a7648dfa3d98e35647f8fc5ecf00a1e64",
+      "sha256": "dc5d669b5c4ee63e7ce811fb1032afeee31a5b798cd22218f715fc86ba353a77",
       "component": "ArrowLeftToLineIcon",
       "symbol": "rounded-arrow-left-to-line"
     },
@@ -2595,7 +2595,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "24be1a66e782680c53f2b52fddadd6f504f0623b6d7481b2f7989b0f8b55dc75",
+      "sha256": "b3ad58d42c15288934e7f1ce3ba7e85b93a8990bcba6b6938e93004cac5c7106",
       "component": "ArrowUpFromLineIcon",
       "symbol": "rounded-arrow-up-from-line"
     },
@@ -2685,7 +2685,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "b91b59d65e08541981a751e839e1285e8cf9d65ba567bc776d5deddc675fc117",
+      "sha256": "0edb7e9c0294d74275fd1dddfee8aaf22c38050465c82b93c27e5d95ff0dcb24",
       "component": "ArrowUpToLineIcon",
       "symbol": "rounded-arrow-up-to-line"
     },
@@ -4187,7 +4187,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "5b7298fb19e9577d46108d19a28de15000238e782bc07bedbc1c7a650caa5f4d",
+      "sha256": "e1146ef7856a926a8f797f8e32b73665a429a76d7273ba43dd4f8e78f2b89131",
       "component": "BatteryIcon",
       "symbol": "rounded-battery"
     },
@@ -4300,7 +4300,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "4b5a55274cd7c17c7289a4ba681d6c8022ae1e236a1181db933f8512650545c9",
+      "sha256": "f411728f5eb525f638f2607e135d1331ef8c814933126568010e08849d93c838",
       "component": "BatteryPlusIcon",
       "symbol": "rounded-battery-plus"
     },
@@ -4323,7 +4323,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "09ca5fde0e8e4de5560e1a61ac6e925bf89b111102e321b31a32ff6c3c4d27d9",
+      "sha256": "60c5d87864ca4f6a8bd73361e8a64d1ca3ca370a4913d3acfd7918269ea0b6af",
       "component": "BatteryWarningIcon",
       "symbol": "rounded-battery-warning"
     },
@@ -4616,7 +4616,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "9b9b2bce4c64a723868fc56f3a4722807d0f7d9d449c36f8ad94fc7778e245d8",
+      "sha256": "86cce164305267deb460be9355187161bb0f8d67451f42017340a3d7ac18b53e",
       "component": "BellCheckIcon",
       "symbol": "rounded-bell-check"
     },
@@ -4638,7 +4638,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "b488b74007202cb694e9c90446fe29b8b1f43da246e381c7db030d2e842c251c",
+      "sha256": "f2f594b2ddd4559c0e29be327b03c9158f6ccc665fcdb2d19518bf3c4d92aa62",
       "component": "BellDotIcon",
       "symbol": "rounded-bell-dot"
     },
@@ -4698,7 +4698,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "df98b259b68a30e6b84ddbb23f935690fe14ed3d0e6d6b8cd30e01a5d1b73b8c",
+      "sha256": "f793d61ff417e295021262a72c7860c779d42e38bd5ca4f3e40e362284320ea9",
       "component": "BellMinusIcon",
       "symbol": "rounded-bell-minus"
     },
@@ -4741,7 +4741,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "27a17fc5daaa83ce5337a1f3128882fa929de0dd82acbd1d707684d933ff07a7",
+      "sha256": "0392b628c266cd8b73b4c5e9e84c81fe60c100ed50f5ffd613d4b20aa18ba450",
       "component": "BellPlusIcon",
       "symbol": "rounded-bell-plus"
     },
@@ -4761,7 +4761,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "fdc19550a9b522279df74781a6a1cbae252db7c2aeb86ddc5a4a8bc8a51021cb",
+      "sha256": "6aac6951805b107280188f6de6d856bfe5eb9324096ee188943adecb6e4c5ab2",
       "component": "BellRingIcon",
       "symbol": "rounded-bell-ring"
     },
@@ -7968,7 +7968,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "5f77e47ef67afb056bed761fe72ffa4800231cb03a736bfec1cff9d9c1c9b597",
+      "sha256": "2813ba8b1a74c5b8d56d761bc40e8b6e3f5adf1fab6894e6b99dd0d83728e2f6",
       "component": "Calendar1Icon",
       "symbol": "rounded-calendar-1"
     },
@@ -7997,7 +7997,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "d4d55d59c635abb6648700679aadfd5eb95001b3d0d13e2dad3083ec4691f37d",
+      "sha256": "71bb1771c968e8c100a0cd5331e2f28ce34ee3e1f5d936d67e2868c423a4fddf",
       "component": "CalendarArrowDownIcon",
       "symbol": "rounded-calendar-arrow-down"
     },
@@ -8026,7 +8026,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "1d0a8a20058cb73832541830b95decc2b84bd0e8ae58ca846a7c1123e4ab1889",
+      "sha256": "b753ffdfdb165cdbd9defcdd832cfddad6d62e74846d42852e2177ebcc6f6bfc",
       "component": "CalendarArrowUpIcon",
       "symbol": "rounded-calendar-arrow-up"
     },
@@ -8047,7 +8047,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "771072ad8fa46e56548d14fb427763665ee989094eafc2d5fa5035cd953fb003",
+      "sha256": "50c0997579d74a49316e8ffbe9fac26b9a288e4a4e4ccb010a1f862e0c38c92b",
       "component": "CalendarCheckIcon",
       "symbol": "rounded-calendar-check"
     },
@@ -8077,7 +8077,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "add3a56aee547f00d16376cf7fe4b0a62efe519eba84fada084c860831340c0e",
+      "sha256": "54cde8a883cb170b3168f57ce8470d6e0bfd65b15757c78f3c3534da96eaca33",
       "component": "CalendarCheck2Icon",
       "symbol": "rounded-calendar-check-2"
     },
@@ -8085,36 +8085,6 @@
       "name": "calendar-chevrons-left",
       "label": "Calendar chevrons left",
       "labelZh": "calendar chevrons left",
-      "category": "lucide-full-coverage",
-      "tags": [
-        "navigation",
-        "arrow",
-        "direction",
-        "symbol",
-        "pointer",
-        "indicator",
-        "next",
-        "menu",
-        "date",
-        "day",
-        "month",
-        "year",
-        "events"
-      ],
-      "svg": "svg/calendar-chevrons-left.svg",
-      "latestRevision": "V3",
-      "revisionHistory": [
-        "V3"
-      ],
-      "lucideCanonical": true,
-      "sha256": "c43b2980a3a577614232d9181ce755f2e9e85d606ebf5b0979f79fb386482f95",
-      "component": "CalendarChevronsLeftIcon",
-      "symbol": "rounded-calendar-chevrons-left"
-    },
-    {
-      "name": "calendar-chevrons-right",
-      "label": "Calendar chevrons right",
-      "labelZh": "calendar chevrons right",
       "category": "lucide-full-coverage",
       "tags": [
         "navigation",
@@ -8131,13 +8101,43 @@
         "year",
         "events"
       ],
+      "svg": "svg/calendar-chevrons-left.svg",
+      "latestRevision": "V3",
+      "revisionHistory": [
+        "V3"
+      ],
+      "lucideCanonical": true,
+      "sha256": "a71f00845e6945f3eae3f8133254dc41e6d81f7ce5292944684525c3578f333d",
+      "component": "CalendarChevronsLeftIcon",
+      "symbol": "rounded-calendar-chevrons-left"
+    },
+    {
+      "name": "calendar-chevrons-right",
+      "label": "Calendar chevrons right",
+      "labelZh": "calendar chevrons right",
+      "category": "lucide-full-coverage",
+      "tags": [
+        "navigation",
+        "arrow",
+        "direction",
+        "symbol",
+        "pointer",
+        "indicator",
+        "next",
+        "menu",
+        "date",
+        "day",
+        "month",
+        "year",
+        "events"
+      ],
       "svg": "svg/calendar-chevrons-right.svg",
       "latestRevision": "V3",
       "revisionHistory": [
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "77a3682fdf664b57293170902bc20ea73efc3ad444e732391a553052e6b99ccd",
+      "sha256": "a429985e47f0e3e2e6b6017231c3ff2323dcd6bc32d07f08a9471e2d3bb69f4e",
       "component": "CalendarChevronsRightIcon",
       "symbol": "rounded-calendar-chevrons-right"
     },
@@ -8157,7 +8157,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "689a984bc563be0b67f4ef4bf3239e0b4a9ea8759967552c07bd14050090854a",
+      "sha256": "9e447c113404b22429b21d9a73d5b836ecdba1e8f9aa51fb4e55091196487266",
       "component": "CalendarClockIcon",
       "symbol": "rounded-calendar-clock"
     },
@@ -8182,7 +8182,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "d6b7a0e36e1202f356131fecb5bce9c87136d765bc18770f81bed50d15948103",
+      "sha256": "04b90bfb05bdfb44042f3ae7dc4bc54a263b992d062a2dfe34aaff5b4dd4d952",
       "component": "CalendarCogIcon",
       "symbol": "rounded-calendar-cog"
     },
@@ -8227,7 +8227,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "5307897bb9cc64686e5d088c55ffe1ad8134e2a2761645770c660e89307f3aec",
+      "sha256": "0975a8e2f6443ee9e91b1aeb2c4577bc01b40b97001892116e1ce535df5b7ba3",
       "component": "CalendarFoldIcon",
       "symbol": "rounded-calendar-fold"
     },
@@ -8252,7 +8252,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "ebd6b368b324966d060eb500d35dbd5582ec29f0e8b5f590b673e623935d19ac",
+      "sha256": "ecbfb0fa478fce0579023e80ffb645d24841321d33b716b5147e5e089f19292b",
       "component": "CalendarHeartIcon",
       "symbol": "rounded-calendar-heart"
     },
@@ -8276,7 +8276,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "259e0e11c46bf7b77b494b75433801bb803eec0729bab78540101588c9fbb21e",
+      "sha256": "1c343f64b9b0022db337917a874ae5d1a4212ef9ba7033f46d0b3e95332105e3",
       "component": "CalendarMinusIcon",
       "symbol": "rounded-calendar-minus"
     },
@@ -8300,7 +8300,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "579a5273c63c0d082b54078e069c3ea1860331b402ca13ee38e72d01a56f709b",
+      "sha256": "15925a39b09032401601d2830c378099a18d0eb652eb3d444b73ff538dae1c70",
       "component": "CalendarMinus2Icon",
       "symbol": "rounded-calendar-minus-2"
     },
@@ -8324,7 +8324,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "d94d20b72e68636bcf221a7ce3cb63e8f5d380e8d2436cf333791f4cfb45ada7",
+      "sha256": "6a754ae8220da1cc97373770017a763b81ca0924c9e79f75aec8ddb9afe826cd",
       "component": "CalendarOffIcon",
       "symbol": "rounded-calendar-off"
     },
@@ -8350,7 +8350,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "aa2ff9b1e6f2c9e898c011c178221d470008e0387a022e595135463f573ac094",
+      "sha256": "0e5e44c586f9eb74a93605d631b39940b1562dc36a1b5a92900f0dd26a3275ae",
       "component": "CalendarPlusIcon",
       "symbol": "rounded-calendar-plus"
     },
@@ -8376,7 +8376,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "3d65597aff5bc4f238aa2d8b72daf1edbdee28c855e5a9fff2697a1ef8396165",
+      "sha256": "41304534d072848108ae003a50b7d726d2644c024a4fdf4e3d87064dae1d8ba7",
       "component": "CalendarPlus2Icon",
       "symbol": "rounded-calendar-plus-2"
     },
@@ -8396,7 +8396,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "26a301abf5cca8b3746fc876c669f1296ed891bed16d81cbdc283fedec9f594f",
+      "sha256": "4ecc940c44a78b39bc2667453fbe7a6354a6b1693af2680df386459bbf44da8f",
       "component": "CalendarRangeIcon",
       "symbol": "rounded-calendar-range"
     },
@@ -8420,7 +8420,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "5ed739276a5609de8d6d9f02394bb536309ddca877e3498ef9659233f1d1f94a",
+      "sha256": "ce3053c9f6ec98eee3926f2560129cb8b76e02b6fd00b8769c0944be46127b77",
       "component": "CalendarSearchIcon",
       "symbol": "rounded-calendar-search"
     },
@@ -8454,7 +8454,7 @@
         "V13"
       ],
       "lucideCanonical": true,
-      "sha256": "07152743ef0f9be330ce2f76880fa723ce4aa4e1c5be598f7396255271d52b72",
+      "sha256": "acdda728d1db703ef95ff83fcbdf3370847a25c9cd0f87379e6cfa415f6d13e0",
       "component": "CalendarSyncIcon",
       "symbol": "rounded-calendar-sync"
     },
@@ -8474,7 +8474,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "c7c49acca9468a4ac438e566da92978b3a54f0ffe1437d444442d88cfcb29b6e",
+      "sha256": "236a0c71b9ab055939a99b70a0e82c24bb848a71635426940b80c91e008616cc",
       "component": "CalendarXIcon",
       "symbol": "rounded-calendar-x"
     },
@@ -8497,7 +8497,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "a487b65bb23fa77c5a90c1a8378ceea17d8b04c913bd9d2485a7b46b17336b80",
+      "sha256": "4a87d0b982b87c3abb7a369e85e4f9698a8781eb70feda4bf29731a48af5ee49",
       "component": "CalendarX2Icon",
       "symbol": "rounded-calendar-x-2"
     },
@@ -9969,7 +9969,7 @@
         "V3"
       ],
       "lucideCanonical": false,
-      "sha256": "106b2d00e33366196f7daa4f9314fca948d3dae2ecba71d1c6af60e86b43c536",
+      "sha256": "139a52f0da6f2f2a072e6849e67eeaf4438555f8a15f98c0155668561f80171b",
       "component": "CheckboxIcon",
       "symbol": "rounded-checkbox"
     },
@@ -10318,7 +10318,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "2d775b4f1bf0e4cad3e080dff6f529a3e6410a5e6c1a66b28fec4c7099d7b36e",
+      "sha256": "93575c430bf9d317573eca37299ed60db58481a2299dd7cbc0fda47fc002a713",
       "component": "ChevronsDownIcon",
       "symbol": "rounded-chevrons-down"
     },
@@ -10338,7 +10338,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "9b50a9a0a10878667cf5e09725a93b5817f2296b55b3e101683fe5dea3aa422d",
+      "sha256": "e9e766d2ee202e44f16567152c0a2e4b73475302a139b4d8ace8dcd858cecd9c",
       "component": "ChevronsDownUpIcon",
       "symbol": "rounded-chevrons-down-up"
     },
@@ -10359,7 +10359,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "fd834c3128f770d4125389285cfe028b2d647ac1e81fd1221f2d67ff52b9b8c4",
+      "sha256": "a34086265e055a07535cc59c9fac9e4b8b377b97bd414930897f5a81c3e4e6fa",
       "component": "ChevronsLeftIcon",
       "symbol": "rounded-chevrons-left"
     },
@@ -10379,7 +10379,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "8c29cefcaf12282c90d81181e6e3dc5bd854c3c4a133a6ed6f4589c4c2142966",
+      "sha256": "a561f8275bc5572c6957a3de457a6e87615d9af7ea91ab2d07577ecf3f0ce4c1",
       "component": "ChevronsLeftRightIcon",
       "symbol": "rounded-chevrons-left-right"
     },
@@ -10443,7 +10443,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "ffae2e3071c4f557eb01ae8446e19692a21a414f7200866c3782480afc89236b",
+      "sha256": "13b5be3bb8ada968b79354d2514c31af7f7cddc6fa552742e145c7c5a6299e4b",
       "component": "ChevronsRightIcon",
       "symbol": "rounded-chevrons-right"
     },
@@ -10463,7 +10463,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "e82bc832e8247011eb36b596bbb6fe356386a89a1376e9bfd299280270f72c6f",
+      "sha256": "5f25326e9ce156addd873d95983a4c8b6ae944a85fdee2960b1c6d26405da3de",
       "component": "ChevronsRightLeftIcon",
       "symbol": "rounded-chevrons-right-left"
     },
@@ -10483,7 +10483,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "73bd06d6ba969720a2ec39fa0a81886147cdcffe1d3e88580bfb09bf8ae39b68",
+      "sha256": "ad19353b9ba8f96a1b40841a8e5585da30a3f9135f1278f01cddbad84b6c8e2a",
       "component": "ChevronsUpIcon",
       "symbol": "rounded-chevrons-up"
     },
@@ -10503,7 +10503,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "320d980ee90132950e4c36114a8ca9b8a880e8473dd4b76738b0d7df10672705",
+      "sha256": "27ce65c1601d5a5eea03d0e1263bda625a851b40ef43bdb48a84c56e909d8245",
       "component": "ChevronsUpDownIcon",
       "symbol": "rounded-chevrons-up-down"
     },
@@ -10601,7 +10601,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "e4041466fe1f5e6770e74649916f4623644a286fc684784d2a14df4661bed0d5",
+      "sha256": "7f25434f339b63c14a337f3c3708c6172fca3344b95201b00a0613444a64486f",
       "component": "CircleAlertIcon",
       "symbol": "rounded-circle-alert"
     },
@@ -11263,7 +11263,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "acd4633dca561f199d03f03ec860511dc035236ed645bff87f142f1aafc9fb15",
+      "sha256": "25cbbc15428b25abefba8560267151745796b3e652af4d7a0791052558ff3007",
       "component": "CircleEllipsisIcon",
       "symbol": "rounded-circle-ellipsis"
     },
@@ -12025,7 +12025,7 @@
         "V3"
       ],
       "lucideCanonical": false,
-      "sha256": "9d05964bb07baadd659e571d802b7efecd99262fd96bb040a79a942710e4539b",
+      "sha256": "d001f5d54a72f218ddc60f90f571e856c63e71befc2bb8e1ddadf76fd4ca3245",
       "component": "ClaimAssignmentIcon",
       "symbol": "rounded-claim-assignment"
     },
@@ -12093,7 +12093,7 @@
         "V3"
       ],
       "lucideCanonical": false,
-      "sha256": "3d9a6761dd7a4e420eabc89f62b1998cb4ed3baa437921d216fb2e92c9cc20f2",
+      "sha256": "8997f62c011b04a41809e330b0fe183faa1efac980b33d6aaf8b9a7ae79480eb",
       "component": "ClaimDenialIcon",
       "symbol": "rounded-claim-denial"
     },
@@ -12115,7 +12115,7 @@
         "V3"
       ],
       "lucideCanonical": false,
-      "sha256": "5aa79a31e59a79412284a2da7678255d79356efb2fc3df2c5de9dc1d5556b85e",
+      "sha256": "a32559c48426144d02b7c12952824eaee5e840a404547f08ff86d470cd82cf6e",
       "component": "ClaimInvestigationIcon",
       "symbol": "rounded-claim-investigation"
     },
@@ -12139,7 +12139,7 @@
         "V5"
       ],
       "lucideCanonical": false,
-      "sha256": "1367e307935e41dafb204591e4a859bee73141db71bad2d602eb69c8ab59169b",
+      "sha256": "d4902452f9daf3cd69654b9b94d583291e33cfd77471bf7f4b62ea52bfc9f910",
       "component": "ClaimNotificationIcon",
       "symbol": "rounded-claim-notification"
     },
@@ -12163,7 +12163,7 @@
         "V5"
       ],
       "lucideCanonical": false,
-      "sha256": "0f6ae240ea0e7b64b05a093008fed67d94b30603bd2bdc290511bb8247e774b4",
+      "sha256": "e4305100c42b11b54a6b8584e1630dacdfd1d20320d09fddf399f0c572c026c4",
       "component": "ClaimPaymentIcon",
       "symbol": "rounded-claim-payment"
     },
@@ -12190,7 +12190,7 @@
         "V8"
       ],
       "lucideCanonical": false,
-      "sha256": "1d10831f13a4f3bded87723eb6118377decffacf94a1947834c2e4c784a17baa",
+      "sha256": "e883cfb6958f0f0f4e77510473bd26f25a20869cd6c5e2cf5cad1a1bd2c69809",
       "component": "ClaimReopenIcon",
       "symbol": "rounded-claim-reopen"
     },
@@ -12236,7 +12236,7 @@
         "V3"
       ],
       "lucideCanonical": false,
-      "sha256": "5eb699767ac80d8304a66b22d5595372dbdcb94c638e9f99da92dfc01b173466",
+      "sha256": "0ca6b578edfe4d18e6395acca59ac13e21bb8add2f418b3769bef59209a62243",
       "component": "ClaimSettlementIcon",
       "symbol": "rounded-claim-settlement"
     },
@@ -14919,7 +14919,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "02b2226d8886ecc931076ca2754c276217d5376eaf609d0ffeed457f953a1915",
+      "sha256": "216a8c1b792d65cd9d91f170b4cc7d2f322ebb51fcf829db0a64e9e4baa02a56",
       "component": "CreditCardCheckIcon",
       "symbol": "rounded-credit-card-check"
     },
@@ -14956,7 +14956,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "b5d2831e02040e1251025d9e3bc1dfa3e715b0266ab039c6b2c8789f6e831beb",
+      "sha256": "4fad2d1aac4946a0a268ca2a495a2313ff956d8d7496a0a8231eb2c8ba7e5df7",
       "component": "CreditCardMinusIcon",
       "symbol": "rounded-credit-card-minus"
     },
@@ -14992,7 +14992,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "a629024601ea5687084237c74517cbe02ef33e7c11ba69e570ecbe78fc2a9cac",
+      "sha256": "ddee31b36bf40d53f76b181d867ee22680dc56b16c4022beb25fb3d46302550b",
       "component": "CreditCardPlusIcon",
       "symbol": "rounded-credit-card-plus"
     },
@@ -15064,7 +15064,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "e58662966ab1836f60bf6b2898865e0e2d3433d52537198e6a6595ed326b0621",
+      "sha256": "7013184507885e037f4978618acd4ad51e8b8081e8e9d7345b1a97f2ed004951",
       "component": "CreditCardXIcon",
       "symbol": "rounded-credit-card-x"
     },
@@ -15933,7 +15933,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "cc9bece20ed057b0c910a176329b7f53bcc2c39adde5828cd7442c916857b259",
+      "sha256": "b0a742c364815810b312b4cb984cbc64349c688ec70dd421231e53a53e9eee3a",
       "component": "Dice1Icon",
       "symbol": "rounded-dice-1"
     },
@@ -15956,7 +15956,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "31c95df45e2150731413c2cbd90f3023b8f8ca39447a2a57d9e2bdf30a783fbb",
+      "sha256": "6a9c267c9d56ec6921613dd36e7ac9df106dd200f8c5a223e97460e893883de9",
       "component": "Dice2Icon",
       "symbol": "rounded-dice-2"
     },
@@ -15979,7 +15979,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "8a314377e3cd7cbad46588bb907ddd45b7b100201eaab1d987d5bbf60d72b3b7",
+      "sha256": "03f0acded0e35bb74ac5168375fd64162df4eadb79cd980b3db67db80f8bee43",
       "component": "Dice3Icon",
       "symbol": "rounded-dice-3"
     },
@@ -16002,7 +16002,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "0a3adc149f48970f73b2a1e2498c9a2828415151ad455010adee63b104a870b3",
+      "sha256": "bcf445785177e11134c63a93cfb605938f9fb032545db0ea23ec02adc94d0936",
       "component": "Dice4Icon",
       "symbol": "rounded-dice-4"
     },
@@ -16025,7 +16025,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "36d97775fd337ecc8d8b7289b78ee813604222dbd167deab773732367b6e436e",
+      "sha256": "bfb7acf93538a6db59331f4d3800900af6376319681731dabccbbb30d9f57d73",
       "component": "Dice5Icon",
       "symbol": "rounded-dice-5"
     },
@@ -16048,7 +16048,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "11a44ac08a4502750b5c8e34479bf57cd70749b6c7145401ee48abe6af927488",
+      "sha256": "a7b62b5bdcc30264467bfcb73af2cf4f886d71c2f906d657d7d523d089960c8e",
       "component": "Dice6Icon",
       "symbol": "rounded-dice-6"
     },
@@ -18165,7 +18165,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "ab3a9f02d7ce47711a23aec827d7d00eae7eb492de5538d228af8145b215473a",
+      "sha256": "dd42d03fe2cb3f99ad5e6b880132156a2f1cb2f761fc85980248b59dbd3547e4",
       "component": "FileIcon",
       "symbol": "rounded-file"
     },
@@ -18327,7 +18327,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "ee37cef7ea8a819bd4f93eb587c6b7844d248aff796cbf2763aa520d432786a9",
+      "sha256": "d0e9c62a5dfecf9b74c3371abf6e5dad0dba987eabcc49f440096fcf1294a24d",
       "component": "FileBracesCornerIcon",
       "symbol": "rounded-file-braces-corner"
     },
@@ -18480,7 +18480,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "e89f628c9842ff53ce69d4f0b6cfd2584b50c99170becf000bf8a1e441f886c2",
+      "sha256": "0f8944aff65c1ac616e8a24cd788126c4185e8c130fa2a0fa25411965affb7f8",
       "component": "FileCheckCornerIcon",
       "symbol": "rounded-file-check-corner"
     },
@@ -18544,7 +18544,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "877b74e2fa2a21c5d538dd21abe6adf8769555e9c113b5034ae5f50b8a5dc238",
+      "sha256": "d4f975042ec157039879e375ffdb11576d1bcf3f3b9e7a6f45baebad100b2256",
       "component": "FileCodeCornerIcon",
       "symbol": "rounded-file-code-corner"
     },
@@ -18827,7 +18827,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "cbe35e1bc7ddef9f1a8ec67480a1ae10463c76018bd46040cbba45c075b9641d",
+      "sha256": "703487d1f338e5c30d127247be89d2d3ff31416e28b8f0fa3d228b8f4f59f82a",
       "component": "FileMinusCornerIcon",
       "symbol": "rounded-file-minus-corner"
     },
@@ -18974,7 +18974,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "35e9c9fb4878356968adda7d54fbb781afc4639d08ba0c1ac0334588acdaadcd",
+      "sha256": "bf95910f188497410c06e0d60ed93ac8fdcc75ff116258d74fee0a9828f03184",
       "component": "FilePlusCornerIcon",
       "symbol": "rounded-file-plus-corner"
     },
@@ -19034,7 +19034,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "650228afcea501c42ceea57ff5871284cf4e48dffb21ccba07db6b80cf4f47d2",
+      "sha256": "3c9e2018e7d38422078ec18b9a495d7db78386d94c69f71d7c511db176aa3487",
       "component": "FileSearchIcon",
       "symbol": "rounded-file-search"
     },
@@ -19056,7 +19056,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "1d2ae777d347499c6faa15abaa4e31161bc187a6381d643f0cf911279042cb42",
+      "sha256": "14857d247d753c496b3f008d07d01d75bd8a58a9c17ccb3f01e44f892c765192",
       "component": "FileSearchCornerIcon",
       "symbol": "rounded-file-search-corner"
     },
@@ -19125,7 +19125,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "32600f7638424f700eb66b5696b540f35f4b7a59ee5276c993d858fc7bfc3973",
+      "sha256": "74f35bcbe3f196d4fbdeffb8d720504490097c25edd789e99d642776a1516544",
       "component": "FileSpreadsheetIcon",
       "symbol": "rounded-file-spreadsheet"
     },
@@ -19253,7 +19253,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "f987b0abf6979b776ccc7a7b836eefd9d608ec3b1ae7f53fa4c700c3cf4d291a",
+      "sha256": "a72cc0e30e19848d91184cca411f9bad486b9f3829384522cb727cad097372da",
       "component": "FileTypeCornerIcon",
       "symbol": "rounded-file-type-corner"
     },
@@ -19423,7 +19423,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "6b7064acbca1f14c2ed45b79b31e49f0cce6c72471cb4d7f2fb7bac6aa226503",
+      "sha256": "3f2da9c369f2f608427e392dc8ee69b0ff564ffccf15d89a0b43f25f3fd511ff",
       "component": "FileXCornerIcon",
       "symbol": "rounded-file-x-corner"
     },
@@ -20164,7 +20164,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "e4aabaa4468cacff567c8f694cd73709ad1aac40e3769955f660eb4951eac590",
+      "sha256": "4c681a32a2f2d35638517788693509f7967e5dd3e97d8f2b2f1b7314c5e79dea",
       "component": "FolderArchiveIcon",
       "symbol": "rounded-folder-archive"
     },
@@ -20192,7 +20192,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "d6f1c086b75e6e65c87728318fa5e45e0ef36a067012428fea2ccc4e343ee11a",
+      "sha256": "4b9e7be03f86dd9fd1dacdba224e5a3c1ce8cdf4fff73e412c5247e02e15740f",
       "component": "FolderBookmarkIcon",
       "symbol": "rounded-folder-bookmark"
     },
@@ -20212,7 +20212,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "ee9a99628a7e4edbdfceb0235cf7b28f531e4d1313a29c3c11d69a5c13ee120b",
+      "sha256": "3d5dfc89009f1e2197c088d64e1119aeca27ffbfa7a9e4ee40d41c69cb1102e6",
       "component": "FolderCheckIcon",
       "symbol": "rounded-folder-check"
     },
@@ -20251,7 +20251,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "d1afb24446730fd79ef11c815f0bff59d39d017543a3efc0fdb29fb18065291d",
+      "sha256": "b57a015e6a4d9b2971265642b7b39e7d1bc7268ec65856b37cd684723eb6c32f",
       "component": "FolderClosedIcon",
       "symbol": "rounded-folder-closed"
     },
@@ -20272,7 +20272,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "5ae1facb1187efb72ffd87bf5ac1d3e19f504676de21d4f8a9c60eb11973d3a2",
+      "sha256": "55f005e3563da8cce9bbf7ab2b66ca934381e96d60bf20057439ac35e1c7e5be",
       "component": "FolderCodeIcon",
       "symbol": "rounded-folder-code"
     },
@@ -20330,7 +20330,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "43778aed990ebf913303183e135241142cadfcad6da340cc38073dd4d4039d49",
+      "sha256": "82794548a22358ddef9532eaa892573eebbc119444acf55e6094c8a810761614",
       "component": "FolderDotIcon",
       "symbol": "rounded-folder-dot"
     },
@@ -20351,7 +20351,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "c75dcdd7688f50d9a439c83642a7edbb97ea648913f0fe8e7f653280db41d4fa",
+      "sha256": "c33e61f8c173afaf9d4e6c2010b7d1c38dc3d1574ff8db86dfd8812cd78b7875",
       "component": "FolderDownIcon",
       "symbol": "rounded-folder-down"
     },
@@ -20373,7 +20373,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "e10f54f34dd422a881be810077e31073c51e1c83c6f35cad1f0cf3505803eaa9",
+      "sha256": "d30f398b87d8ff843ff297fd5418ef221a1154128f81b60fa3cc4357816ff9aa",
       "component": "FolderGitIcon",
       "symbol": "rounded-folder-git"
     },
@@ -20514,7 +20514,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "e09eef1e8f381237078ad0b93d4ce3c3e465936eef2912fc06336b617b27e986",
+      "sha256": "1dd4c138e2e27df0b05fbeb0b7eabbba7b09a4a9d19cd4fa04b7d6083dc694bd",
       "component": "FolderLockIcon",
       "symbol": "rounded-folder-lock"
     },
@@ -20534,7 +20534,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "fc88ed3b98006f8228612bde3c4e7c92cac30e93fb55fe607125979f267e22b3",
+      "sha256": "dbd6afdffa62c3fb35be2857cf25f53fc7f4056034c509bb5d1dd80ccb12410c",
       "component": "FolderMinusIcon",
       "symbol": "rounded-folder-minus"
     },
@@ -20578,7 +20578,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "fc22ae896cb54ed55d3fe757da1568ce64f2723611b6842d160888f19c09ab9f",
+      "sha256": "7ead5df1d2de30a558da747b6bf53bc58ce5e1cf02f79c008955428d53a3691c",
       "component": "FolderOpenDotIcon",
       "symbol": "rounded-folder-open-dot"
     },
@@ -20639,7 +20639,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "82a3cd2ad8a70e9d4199af8d3250e27a5c445df7ffc7b2ba5ce940ac151ebd23",
+      "sha256": "030e2e090a73cdf45e32577b594f1322f16e9fb2288e8e0c2e94970830cae011",
       "component": "FolderPlusIcon",
       "symbol": "rounded-folder-plus"
     },
@@ -20682,7 +20682,7 @@
         "V4"
       ],
       "lucideCanonical": true,
-      "sha256": "727f4f861365b6ab2282b12886f96bfe47a0b2466912cac8ac77429fd4262eea",
+      "sha256": "26f25c76d92a9042d6984661348d90813ec8fd331b473e757caa3f826a5317e6",
       "component": "FolderSearchIcon",
       "symbol": "rounded-folder-search"
     },
@@ -20705,7 +20705,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "97bd3a3c911b463cee807cc6df4b41c1d4aa63489051ae87a0e74f626f2d00f7",
+      "sha256": "804bac70614e08d0465f08b5d283d522ad8b90fbfb55593415450768230ae230",
       "component": "FolderSearch2Icon",
       "symbol": "rounded-folder-search-2"
     },
@@ -20795,7 +20795,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "b9ca073006e0ed0acdbb27c5c6a822bd96dd611a23c1d5208d553ecddbf59872",
+      "sha256": "f168162de71aec454cd126a2dc2158939f6053ff61321360c32c3c844b68ebb0",
       "component": "FolderUpIcon",
       "symbol": "rounded-folder-up"
     },
@@ -20873,7 +20873,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "088a25254d8ffe587a560300ebab3d3a0904dd2fc0a816a022dac0d9b37de805",
+      "sha256": "32f13517228e4ba91e902342db64c15cb498452823640e10c0f061ba5e95ee0e",
       "component": "FolderXIcon",
       "symbol": "rounded-folder-x"
     },
@@ -28057,7 +28057,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "a8b4be985e74326b3efc0256058ab9301d5b5752f631e0ea89f5292e87154977",
+      "sha256": "08e96ba76295d5ee339fb444090a66235080dac0eb383c0e51f08dbf752ed0c2",
       "component": "LockKeyholeOpenIcon",
       "symbol": "rounded-lock-keyhole-open"
     },
@@ -28075,7 +28075,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "ae593ebf3293d29c4d365f68482ec962f69d75beac20d17d213a3e95059c7211",
+      "sha256": "8d544757eabd28d348649397825df5e754e22cedc13a44a60bf20b21bc779348",
       "component": "LockOpenIcon",
       "symbol": "rounded-lock-open"
     },
@@ -28380,7 +28380,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "2f61084be851495ba15cc2b2f7a6f1512fad25974e8a6a0b4418a55fb8bc0a22",
+      "sha256": "eac6c0850aff70ff2745567d56277705c02f63f324e8e8dd9d92b6f1baefe567",
       "component": "MailDotIcon",
       "symbol": "rounded-mail-dot"
     },
@@ -28535,7 +28535,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "81d993b7a8f1aec061b43f61f9452b16ba9ed090755a60daf252b2e36f78ce66",
+      "sha256": "a88c83eca13e9d5c7b7e52dc3668bb24b521186974e53741eabdf59ce961ff86",
       "component": "MailWarningIcon",
       "symbol": "rounded-mail-warning"
     },
@@ -33171,7 +33171,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "3af9d2308c89a309af38e7095757edd1fcb0e1d51101ed9ef6c9fe53d15e0a05",
+      "sha256": "74f40ca3807bf4dd1e0bdf381bbfcb8439fd6e12869dbcf1f0c59db5877638d2",
       "component": "PanelBottomCloseIcon",
       "symbol": "rounded-panel-bottom-close"
     },
@@ -33197,7 +33197,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "5b93a9832d2f0715ca5f08df37986c2ae8200d496c23cd326743f74fd1da5f74",
+      "sha256": "a2d3165cb5196b25d1d004ecf75f8174562fb5edc79d392f794b569a3d0802db",
       "component": "PanelBottomDashedIcon",
       "symbol": "rounded-panel-bottom-dashed"
     },
@@ -33220,7 +33220,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "5c451e3c93bfefebedcc57ef5438d3226f5eb1edc31cd602372897acda72a330",
+      "sha256": "1a85b20a0410148fc3f57986cde0d57d077d4cb36f6a83755df2070d77ff5c9e",
       "component": "PanelBottomOpenIcon",
       "symbol": "rounded-panel-bottom-open"
     },
@@ -33286,7 +33286,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "58cf6a9c0dfe2b60395777f23b68f0b179b892122b8e653ce525153242903681",
+      "sha256": "862fcef147b2f632c2f81810a884c625a626de8638fa227eccd83dcf3b932648",
       "component": "PanelLeftDashedIcon",
       "symbol": "rounded-panel-left-dashed"
     },
@@ -33334,7 +33334,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "83b7875e6b288871d4c270866f3fd660878ffdeec05ae891a4126b8c74121475",
+      "sha256": "5086cc1ec509a7a3d5c4b59dca6e42cd19c005103f6ee6e8f43b97195a5f4cdf",
       "component": "PanelLeftRightDashedIcon",
       "symbol": "rounded-panel-left-right-dashed"
     },
@@ -33401,7 +33401,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "6be095491c320a093da5e677224d3ab7c3d505ab0199aca18dd9e706cebfd237",
+      "sha256": "2344c7a7fab3c8ffa624de0208292158f572bbf69ad13ee0bc19d160adc9b75a",
       "component": "PanelRightDashedIcon",
       "symbol": "rounded-panel-right-dashed"
     },
@@ -33470,7 +33470,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "c7382c593f72ac6671dd480abf796e25e3e59fa133a80fa77993827684731837",
+      "sha256": "c7890d24deb9224e83f5532785e8a5f489f1760e82295733ff45265edc21f21e",
       "component": "PanelTopBottomDashedIcon",
       "symbol": "rounded-panel-top-bottom-dashed"
     },
@@ -33492,7 +33492,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "86efb6270567f47b1afe709d8db057085b22a6e784ef0e7e3fbfeaaabbeedca4",
+      "sha256": "367a0bc17a65cb99e4ae2a2350561a626b36b323a5a00fc0cde74342dbac6612",
       "component": "PanelTopCloseIcon",
       "symbol": "rounded-panel-top-close"
     },
@@ -33518,7 +33518,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "d2cc7cc294e879169e80c9629fa17a3ae9451ea4febcd4f64c7d65b80c783e42",
+      "sha256": "fe5acda29a91c74476961686ac9078c98f78f4c369f5a5050118e787794da215",
       "component": "PanelTopDashedIcon",
       "symbol": "rounded-panel-top-dashed"
     },
@@ -33541,7 +33541,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "ddad905c0fdce32d3e03e5531cf6230f4cd423cdfa2cfc878a64b96abe9a67b7",
+      "sha256": "e1c8d3d76379dd826ee5de34f7ed447e9a78bf1d19fddb554d72e799ed220b54",
       "component": "PanelTopOpenIcon",
       "symbol": "rounded-panel-top-open"
     },
@@ -35490,7 +35490,7 @@
         "V3"
       ],
       "lucideCanonical": false,
-      "sha256": "9cdbbc35f5d4c6fdd9168e1cea624467d9a853ddad10056111c852f05dc26817",
+      "sha256": "bec9d7667f690e9e1e98f856571246e349c420353c0a7456f1491c97e222ea66",
       "component": "PolicyBindIcon",
       "symbol": "rounded-policy-bind"
     },
@@ -35511,7 +35511,7 @@
         "V3"
       ],
       "lucideCanonical": false,
-      "sha256": "f440e251107ec46035596f71c6f2aeee7c9f2ed7305d2f3520eb1f45a5569d0d",
+      "sha256": "1a49c4e7fca19588e2ed49727075778c2cab084720cc459d0cf16ab028cf1046",
       "component": "PolicyCancelIcon",
       "symbol": "rounded-policy-cancel"
     },
@@ -35554,7 +35554,7 @@
         "V3"
       ],
       "lucideCanonical": false,
-      "sha256": "65e8ade25fec9cc5a06f025096e5bd6de211239ee9c2f8af6773cdb58a37ee06",
+      "sha256": "a0b745176041d74dc5a72ad33fa8f802bba4f625e49259382aff8f4a4e7f7852",
       "component": "PolicyEndorsementIcon",
       "symbol": "rounded-policy-endorsement"
     },
@@ -35575,7 +35575,7 @@
         "V3"
       ],
       "lucideCanonical": false,
-      "sha256": "17d2e23df93bc08a103307d0e3ad7c9b3484272d23ab7eae699264c7e0c8a0a7",
+      "sha256": "f53cb6e1909c4da2cd828e4f2b044ca12b3e603385cb2d1a688fc6a53616a04f",
       "component": "PolicyExpiryIcon",
       "symbol": "rounded-policy-expiry"
     },
@@ -35596,7 +35596,7 @@
         "V3"
       ],
       "lucideCanonical": false,
-      "sha256": "f2380e07758791bb73bbaae81fc496a3e8bb15ca79e666f7e5021abc45fd1afe",
+      "sha256": "6e4c51fb664e2b1a5ea333e6461d0514f370a6e26f81060e9590b1b66677f2c0",
       "component": "PolicyIssueIcon",
       "symbol": "rounded-policy-issue"
     },
@@ -35639,7 +35639,7 @@
         "V9"
       ],
       "lucideCanonical": false,
-      "sha256": "326373097a7a66cbf9a8812132b8a5c0c4860d97b87bb44a84561cdc1aadb94c",
+      "sha256": "f035b5df25b9ebf9a73bf8db5c60263f37f87a6e5a44a9116640445427e8b492",
       "component": "PolicyReinstateIcon",
       "symbol": "rounded-policy-reinstate"
     },
@@ -35661,7 +35661,7 @@
         "V9"
       ],
       "lucideCanonical": false,
-      "sha256": "81cf75a31320ae80b2b4acf2be3c1cb43648e971365da97f9532d5e98f654479",
+      "sha256": "49de26111a9626ceae66b8958508058314a70ef58d65da15b186eef7688aa70f",
       "component": "PolicyRenewalIcon",
       "symbol": "rounded-policy-renewal"
     },
@@ -35703,7 +35703,7 @@
         "V3"
       ],
       "lucideCanonical": false,
-      "sha256": "2aa708e68471c4f52a8ed26af5161748191bb0563474dae4e09d11e4d7c50597",
+      "sha256": "4f8be00999c6b2e92a9cf27992c9c162ef03d1ff6de988d5e4d80934da9aa396",
       "component": "PolicySurrenderIcon",
       "symbol": "rounded-policy-surrender"
     },
@@ -37156,7 +37156,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "16725a696eea4e22571b2c66dbd2e29e1bca0a82aa41f92e294b2ea857dc3df1",
+      "sha256": "5db7b6c892a9ab4f091c97b32df01c8fb1f7ffe55bfc27abd7cfd0a728a59ff8",
       "component": "RectangleEllipsisIcon",
       "symbol": "rounded-rectangle-ellipsis"
     },
@@ -39784,7 +39784,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "529a14772b9093d9b73da5f6169c91bbe3a3a475858daff599c2e627182793ea",
+      "sha256": "95b6d3ecf9858b478e5887c8c87577f460c3e21b240bddeb7d351f1361bef080",
       "component": "SearchAlertIcon",
       "symbol": "rounded-search-alert"
     },
@@ -39815,7 +39815,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "1b17ce430d7bbacbd7de2e559126088a5c5a6c612efcc2ad0fa51e3012b5c51d",
+      "sha256": "ec6a73527cb4a6d2170f6bd11c43e323ebacdb0327eb46462b4ac71574c6eaa9",
       "component": "SearchCheckIcon",
       "symbol": "rounded-search-check"
     },
@@ -39845,7 +39845,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "bcc046180703abf2c170815523f5e36d631a9d8748de1c7abe98a0084c772232",
+      "sha256": "c0a32c7317e38937010e84aca99aca0a8cb0d74f0e29f38b3960cad64ceda160",
       "component": "SearchCodeIcon",
       "symbol": "rounded-search-code"
     },
@@ -39877,7 +39877,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "ad80ed5a5fa9b084257dc4deff0ca6e6b12a1c94c330e8b1c43a5f4cbe254649",
+      "sha256": "4b503305d1df1c189dfbced6b45383e43765f70aaedabaf8d385dc75247e7492",
       "component": "SearchSlashIcon",
       "symbol": "rounded-search-slash"
     },
@@ -39897,7 +39897,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "81a3655b13be2f3f70a741814df681db3cf4083acb69681835df39589ec69de6",
+      "sha256": "102cd93e15c0ade2da0cd566a1ac84aad38438087a66939f7869e2851ca0f9f6",
       "component": "SearchXIcon",
       "symbol": "rounded-search-x"
     },
@@ -41720,7 +41720,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "6e32fd94c742defde8d915b5ef0d9c97882bd0f2716633a7ddda4aff80462b4d",
+      "sha256": "b42c7b3fb07a7351d651401665d010244cae009500f497e7747aa8010912bcc2",
       "component": "SignalHighIcon",
       "symbol": "rounded-signal-high"
     },
@@ -41745,7 +41745,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "1a5a3d85ba832d1ff53b0e1e33403683116fa450330d6d2542ecfd658abc42e9",
+      "sha256": "3f013b962ea5930fdbfb9327104191a1df37a531df679f7bf75541999a7ba363",
       "component": "SignalLowIcon",
       "symbol": "rounded-signal-low"
     },
@@ -41770,7 +41770,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "d866035fba7592773500610283f4666c9ec4e3eba700a3e3b0920ac09d57bde7",
+      "sha256": "67ee244ceca536c010e5293c5ed7e1c47be56335ef91099220c0ef26f8b323c8",
       "component": "SignalMediumIcon",
       "symbol": "rounded-signal-medium"
     },
@@ -41816,7 +41816,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "83d60c22213f5db7b42c19176c733c9b95adae0b184256b09659773f628c2f7b",
+      "sha256": "bf69f32692ff1af136255316f639b9869c6f9f13fe37aea3169aa31f06c0a208",
       "component": "SignalZeroIcon",
       "symbol": "rounded-signal-zero"
     },
@@ -42853,7 +42853,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "106b2d00e33366196f7daa4f9314fca948d3dae2ecba71d1c6af60e86b43c536",
+      "sha256": "139a52f0da6f2f2a072e6849e67eeaf4438555f8a15f98c0155668561f80171b",
       "component": "SquareIcon",
       "symbol": "rounded-square"
     },
@@ -46141,7 +46141,7 @@
         "V3"
       ],
       "lucideCanonical": false,
-      "sha256": "5e01e6b76752d98b0a6005872ff7f251572f580e918d514a83763b45d4459f48",
+      "sha256": "84b1d34c740fa4be98a45bc7b77785cad329aa5622a311ca072c164a9d1708d2",
       "component": "TableAddColumnIcon",
       "symbol": "rounded-table-add-column"
     },
@@ -46161,7 +46161,7 @@
         "V3"
       ],
       "lucideCanonical": false,
-      "sha256": "d94323420a50619da1986e9d9b7a9487ce72930fc72042515fa6cd642e954623",
+      "sha256": "27edc469b20167747f1ebb900eea880062b904ca57dd66362b9749ac7a7ce5a2",
       "component": "TableAddRowIcon",
       "symbol": "rounded-table-add-row"
     },
@@ -46245,7 +46245,7 @@
         "V3"
       ],
       "lucideCanonical": false,
-      "sha256": "6fde06dc826570ff86b5dda67d085d49f63bd649b55f2111832d0f0b3e5d99f0",
+      "sha256": "bd5025bd28775f17c51d3c6e3648747049199a5c548abf730c66f52b0499e6f2",
       "component": "TableDeleteColumnIcon",
       "symbol": "rounded-table-delete-column"
     },
@@ -46265,7 +46265,7 @@
         "V3"
       ],
       "lucideCanonical": false,
-      "sha256": "d9d9cafe4e5380310059e6870cc6cf1864c388cdd7069e608cf1b463741a36f7",
+      "sha256": "68f1b2ed1fca9842f29c3a2fc5a273d0591bbd57681fcde325758e405b5073ed",
       "component": "TableDeleteRowIcon",
       "symbol": "rounded-table-delete-row"
     },
@@ -48567,7 +48567,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "7b1019e34af481798caf3180b1edb275cbc2e371e07d810633aeaa1b1249b81c",
+      "sha256": "667089392aa66422cd8ff6b0267951184577ff8f7b11ab81f92d979b83aa7f00",
       "component": "TriangleAlertIcon",
       "symbol": "rounded-triangle-alert"
     },
@@ -49117,7 +49117,7 @@
         "V3"
       ],
       "lucideCanonical": false,
-      "sha256": "a51ed9e2742fd36bbf5c3ca5e09f25a150e387a16ae51f00508c4db171d3f443",
+      "sha256": "366f7ad0d39cf064cd3d10e60c3b338cbcddc122765e632b781f0ce1e2afe70b",
       "component": "UnderwritingConditionsIcon",
       "symbol": "rounded-underwriting-conditions"
     },
@@ -49159,7 +49159,7 @@
         "V3"
       ],
       "lucideCanonical": false,
-      "sha256": "2e6f6c2d29237ae6b54033252844a22721212e985687442fe7d582907b5eec2b",
+      "sha256": "9ae812a84f8ada26c94bcb12dcdd5d0b8bcbc4c0e936e3b876734ec16e5a58cf",
       "component": "UnderwritingReferralIcon",
       "symbol": "rounded-underwriting-referral"
     },
@@ -49180,7 +49180,7 @@
         "V3"
       ],
       "lucideCanonical": false,
-      "sha256": "2126f70d6a508fc84d9d303db286af127e4ea7c3a243e9e779ce718d8c529750",
+      "sha256": "b6d29d521f1d970e9201d40f215913970b631a5d2402d9ce897e2c60a5d997bc",
       "component": "UnderwritingReviewIcon",
       "symbol": "rounded-underwriting-review"
     },
@@ -49417,7 +49417,7 @@
         "V3"
       ],
       "lucideCanonical": false,
-      "sha256": "a8b4be985e74326b3efc0256058ab9301d5b5752f631e0ea89f5292e87154977",
+      "sha256": "08e96ba76295d5ee339fb444090a66235080dac0eb383c0e51f08dbf752ed0c2",
       "component": "UnlockIcon",
       "symbol": "rounded-unlock"
     },
@@ -49841,7 +49841,7 @@
         "V3"
       ],
       "lucideCanonical": true,
-      "sha256": "c11f7ec03d55ce87763eb7decc520e8b300c80fbe72b86e43ebf390a0802be2e",
+      "sha256": "14445aa91827fad4c18ef978c24552768a4d0eb4a1b39661fa255fb1806144b8",
       "component": "UserRoundCogIcon",
       "symbol": "rounded-user-round-cog"
     },
@@ -52623,8 +52623,8 @@
     "canonicalCount": 1903,
     "extraCount": 262,
     "refinement": {
-      "revision": "svg-v13-refinement.1",
-      "basedOn": "svg-v13-complete"
+      "revision": "svg-v13-refinement.3",
+      "basedOn": "svg-v13-refinement.2"
     },
     "removedLegacyCompatibility": 39
   },

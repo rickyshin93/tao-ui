@@ -11,7 +11,7 @@ export const CalendarX2Icon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconProp
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M12 20.8H5.5q-1.8 0-1.8-1.8V6.8Q3.7 5 5.5 5h13q1.8 0 1.8 1.8V11M8 3.2v4M16 3.2v4M3.7 9.6h16.6"/><path d="M 15.695,15.695 L 20.385,20.385 M 20.385,15.695 L 15.695,20.385"/>
+        <path d="M12 21H5.3q-1.8 0-1.8-1.8V6.8Q3.5 5 5.3 5h13.4q1.8 0 1.8 1.8v4.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="m15.7 15.8 4.6 4.6m0-4.6-4.6 4.6"/>
         {children}
       </svg>
     );

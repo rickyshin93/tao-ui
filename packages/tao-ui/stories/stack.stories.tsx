@@ -1,6 +1,4 @@
-import {
-  Stack,
-} from '@rockshin/tao-ui';
+import { Stack } from '@rockshin/tao-ui';
 import type { Meta, StoryObj } from '@storybook/react';
 
 const meta: Meta = {

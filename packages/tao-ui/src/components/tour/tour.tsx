@@ -1,9 +1,4 @@
 import { FocusScope } from '@radix-ui/react-focus-scope';
-import RcTour, {
-  type TourProps as RcTourProps,
-  type TourStepProps as RcTourStepProps,
-} from '@rc-component/tour';
-import { getPlacements } from '@rc-component/tour/es/placements';
 import {
   type CSSProperties,
   type MouseEventHandler,
@@ -14,10 +9,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import {
-  TaoPortalScope,
-  useTaoInternalConfig,
-} from '../../provider/tao-provider';
+import { createPortal } from 'react-dom';
+import { useTaoInternalConfig } from '../../provider/tao-context';
+import { TaoPortalScope } from '../../provider/tao-portal-scope';
 import {
   cx,
   type SemanticClassNames,
@@ -26,9 +20,6 @@ import {
 import { Button } from '../button/button';
 import { CloseIcon } from '../select/select-icons';
 import './tour.css';
-import { interopDefault } from '../../utils/interop-default';
-
-const RcTourComponent = /*#__PURE__*/ interopDefault(RcTour);
 
 export type TourSemanticPart =
   | 'root'
@@ -43,39 +34,109 @@ export type TourSemanticPart =
   | 'header'
   | 'title'
   | 'description';
+
 export type TourSemanticType = {
   classNames?: SemanticClassNames<TourSemanticPart>;
   styles?: SemanticStyles<TourSemanticPart>;
 };
+
 export interface TourLocale {
   Next: string;
   Previous: string;
   Finish: string;
 }
+
+export type TourPlacement =
+  | 'center'
+  | 'left'
+  | 'leftTop'
+  | 'leftBottom'
+  | 'right'
+  | 'rightTop'
+  | 'rightBottom'
+  | 'top'
+  | 'topLeft'
+  | 'topRight'
+  | 'bottom'
+  | 'bottomLeft'
+  | 'bottomRight';
+
 type TourButtonProps = {
   children?: ReactNode;
   onClick?: MouseEventHandler<HTMLButtonElement>;
   className?: string;
   style?: CSSProperties;
 };
-export interface TourStepProps
-  extends Omit<RcTourStepProps, 'styles' | 'classNames'> {
+
+type TourClosable =
+  | boolean
+  | ({
+      closeIcon?: ReactNode;
+      'aria-label'?: string;
+    } & Record<string, unknown>);
+
+type TourMask =
+  | boolean
+  | {
+      style?: CSSProperties;
+      color?: string;
+    };
+
+export interface TourStepProps {
+  target?: (() => HTMLElement | null) | HTMLElement | null;
+  title: ReactNode;
+  description?: ReactNode;
   cover?: ReactNode;
+  arrow?: boolean | { pointAtCenter?: boolean };
+  placement?: TourPlacement;
+  mask?: TourMask;
+  type?: 'default' | 'primary';
+  closable?: TourClosable;
+  closeIcon?: ReactNode;
   nextButtonProps?: TourButtonProps;
   prevButtonProps?: TourButtonProps;
-  type?: 'default' | 'primary';
+  scrollIntoViewOptions?: boolean | ScrollIntoViewOptions;
+  className?: string;
+  style?: CSSProperties;
   classNames?: TourSemanticType['classNames'];
   styles?: TourSemanticType['styles'];
+  onClose?: () => void;
+  onFinish?: () => void;
+  onNext?: () => void;
+  onPrev?: () => void;
+  total?: number;
 }
-export interface TourProps
-  extends Omit<RcTourProps, 'renderPanel' | 'steps' | 'classNames' | 'styles'> {
+
+export interface TourProps {
   steps?: TourStepProps[];
+  open?: boolean;
+  defaultOpen?: boolean;
+  current?: number;
+  defaultCurrent?: number;
+  onChange?: (current: number) => void;
+  onClose?: (current: number) => void;
+  onFinish?: () => void;
+  placement?: TourPlacement;
+  arrow?: boolean | { pointAtCenter?: boolean };
+  mask?: TourMask;
+  type?: 'default' | 'primary';
+  closable?: TourClosable;
+  closeIcon?: ReactNode;
+  disabledInteraction?: boolean;
+  keyboard?: boolean;
+  zIndex?: number;
+  gap?: { offset?: number | [number, number]; radius?: number };
+  scrollIntoViewOptions?: boolean | ScrollIntoViewOptions;
+  getPopupContainer?: () => HTMLElement;
+  prefixCls?: string;
+  rootClassName?: string;
+  className?: string;
+  style?: CSSProperties;
   indicatorsRender?: (current: number, total: number) => ReactNode;
   actionsRender?: (
     originNode: ReactNode,
     info: { current: number; total: number },
   ) => ReactNode;
-  type?: 'default' | 'primary';
   classNames?:
     | TourSemanticType['classNames']
     | ((info: { props: TourProps }) => TourSemanticType['classNames']);
@@ -84,68 +145,116 @@ export interface TourProps
     | ((info: { props: TourProps }) => TourSemanticType['styles']);
 }
 
+function resolveTarget(target: TourStepProps['target']): HTMLElement | null {
+  if (!target) return null;
+  return typeof target === 'function' ? target() : target;
+}
+
+function computePopupPosition(
+  rect: DOMRect | null,
+  placement: TourPlacement,
+): CSSProperties {
+  if (!rect || placement === 'center') {
+    return {
+      position: 'fixed',
+      top: '50%',
+      left: '50%',
+      transform: 'translate(-50%, -50%)',
+    };
+  }
+  const gap = 12;
+  if (placement.startsWith('top')) {
+    return {
+      position: 'fixed',
+      top: Math.max(12, rect.top - gap),
+      left: Math.max(12, rect.left + rect.width / 2),
+      transform: 'translate(-50%, -100%)',
+    };
+  }
+  if (placement.startsWith('left')) {
+    return {
+      position: 'fixed',
+      top: Math.max(12, rect.top + rect.height / 2),
+      left: Math.max(12, rect.left - gap),
+      transform: 'translate(-100%, -50%)',
+    };
+  }
+  if (placement.startsWith('right')) {
+    return {
+      position: 'fixed',
+      top: Math.max(12, rect.top + rect.height / 2),
+      left: rect.right + gap,
+      transform: 'translate(0, -50%)',
+    };
+  }
+  return {
+    position: 'fixed',
+    top: rect.bottom + gap,
+    left: Math.max(12, rect.left + rect.width / 2),
+    transform: 'translate(-50%, 0)',
+  };
+}
+
 function TourPanel({
   step,
   current,
+  total,
   type,
+  globalClosable,
+  globalCloseIcon,
   indicatorsRender,
   actionsRender,
   classes,
   styles,
   masked,
   disabledInteraction,
-  stepActions,
+  onPrev,
+  onNext,
+  onFinish,
+  onClose,
 }: {
   step: TourStepProps;
   current: number;
+  total: number;
   type: TourProps['type'];
+  globalClosable: TourClosable;
+  globalCloseIcon?: ReactNode;
   indicatorsRender: TourProps['indicatorsRender'];
   actionsRender: TourProps['actionsRender'];
   classes: TourSemanticType['classNames'];
   styles: TourSemanticType['styles'];
   masked: boolean;
   disabledInteraction?: boolean;
-  stepActions?: TourStepProps;
+  onPrev: () => void;
+  onNext: () => void;
+  onFinish: () => void;
+  onClose: () => void;
 }) {
-  const { locale, mode, compact, tokenStyle } = useTaoInternalConfig();
+  const { locale } = useTaoInternalConfig();
   const titleId = useId();
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const [hasTarget, setHasTarget] = useState(false);
+
   useLayoutEffect(() => {
-    if (!masked || disabledInteraction) return;
-    const target =
-      typeof step.target === 'function' ? step.target() : step.target;
-    const available = Boolean(target);
+    if (!masked || disabledInteraction) {
+      if (hasTarget) setHasTarget(false);
+      return;
+    }
+    const available = Boolean(resolveTarget(step.target));
     if (available !== hasTarget) setHasTarget(available);
   });
+
   const modal = masked && (disabledInteraction || !hasTarget);
-  const {
-    total = 1,
-    title,
-    description,
-    cover,
-    nextButtonProps,
-    prevButtonProps,
-    closable = true,
-  } = step;
+  const { title, description, cover, nextButtonProps, prevButtonProps } = step;
+  const closable = step.closable ?? globalClosable;
   const cn = { ...classes, ...step.classNames };
   const st = { ...styles, ...step.styles };
   const primary = (step.type ?? type) === 'primary';
-  const last = current === total - 1;
+  const last = current >= total - 1;
   const closeProps = closable && typeof closable === 'object' ? closable : {};
   const { closeIcon, ...closeAttrs } = closeProps;
-  useEffect(() => {
-    const popup = panelRef.current!.parentElement!;
-    popup.dataset.taoTourPopup = '';
-    popup.dataset.taoProvider = '';
-    if (mode === 'light') delete popup.dataset.taoTheme;
-    else popup.dataset.taoTheme = mode;
-    if (compact) popup.dataset.taoDensity = 'compact';
-    else delete popup.dataset.taoDensity;
-    for (const [name, value] of Object.entries(tokenStyle ?? {}))
-      popup.style.setProperty(name, String(value));
-  }, [mode, compact, tokenStyle]);
+
   const actions = (
     <>
       {current > 0 && (
@@ -156,8 +265,8 @@ function TourPanel({
           onClick={(event) => {
             prevButtonProps?.onClick?.(event);
             if (event.defaultPrevented) return;
-            stepActions?.onPrev?.();
             step.onPrev?.();
+            onPrev();
           }}
         >
           {prevButtonProps?.children ?? locale.previous}
@@ -171,11 +280,11 @@ function TourPanel({
           nextButtonProps?.onClick?.(event);
           if (event.defaultPrevented) return;
           if (last) {
-            stepActions?.onFinish?.();
             step.onFinish?.();
+            onFinish();
           } else {
-            stepActions?.onNext?.();
             step.onNext?.();
+            onNext();
           }
         }}
       >
@@ -183,6 +292,7 @@ function TourPanel({
       </Button>
     </>
   );
+
   return (
     <TaoPortalScope asChild>
       <FocusScope
@@ -215,16 +325,21 @@ function TourPanel({
               <button
                 type="button"
                 data-tao-tour-close=""
-                aria-label={locale.close}
+                aria-label={
+                  (closeAttrs['aria-label'] as string | undefined) ??
+                  locale.close
+                }
                 {...closeAttrs}
                 className={cn.close}
                 style={st.close}
                 onClick={() => {
-                  stepActions?.onClose?.();
                   step.onClose?.();
+                  onClose();
                 }}
               >
-                {closeIcon ?? step.closeIcon ?? <CloseIcon />}
+                {closeIcon ?? step.closeIcon ?? globalCloseIcon ?? (
+                  <CloseIcon />
+                )}
               </button>
             )}
             {cover != null && (
@@ -317,90 +432,197 @@ export function Tour(props: TourProps) {
     keyboard = true,
     zIndex,
     open,
-    defaultOpen,
+    defaultOpen = false,
+    current: controlledCurrent,
+    defaultCurrent = 0,
+    onChange,
     onClose,
-    ...rest
+    onFinish,
+    placement: globalPlacement = 'bottom',
+    mask: globalMask = true,
+    closable = true,
+    closeIcon,
+    disabledInteraction,
+    scrollIntoViewOptions = true,
+    getPopupContainer,
   } = props;
-  const [innerOpen, setInnerOpen] = useState(defaultOpen ?? true);
+
+  const [innerOpen, setInnerOpen] = useState(defaultOpen);
+  const isOpen = open !== undefined ? open : innerOpen;
+  const [innerCurrent, setInnerCurrent] = useState(defaultCurrent);
+  const current =
+    controlledCurrent !== undefined ? controlledCurrent : innerCurrent;
+  const safeCurrent = Math.min(
+    Math.max(0, current),
+    Math.max(0, steps.length - 1),
+  );
+  const step = steps[safeCurrent];
+
+  const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
+  const maskId = useId();
+
+  useLayoutEffect(() => {
+    if (!isOpen || !step) {
+      setTargetRect(null);
+      return;
+    }
+    const target = resolveTarget(step.target);
+    if (!target) {
+      setTargetRect(null);
+      return;
+    }
+    const rect = target.getBoundingClientRect();
+    const offscreen =
+      rect.bottom < 0 ||
+      rect.top > window.innerHeight ||
+      rect.right < 0 ||
+      rect.left > window.innerWidth;
+    const scrollOpt =
+      step.scrollIntoViewOptions !== undefined
+        ? step.scrollIntoViewOptions
+        : scrollIntoViewOptions;
+    if (
+      offscreen &&
+      scrollOpt !== false &&
+      typeof target.scrollIntoView === 'function'
+    ) {
+      if (typeof scrollOpt === 'object') target.scrollIntoView(scrollOpt);
+      else target.scrollIntoView({ block: 'center', inline: 'nearest' });
+    }
+    setTargetRect(target.getBoundingClientRect());
+  }, [isOpen, step, scrollIntoViewOptions]);
+
+  const dismiss = () => {
+    if (open === undefined) setInnerOpen(false);
+    onClose?.(safeCurrent);
+  };
+
+  const goTo = (next: number) => {
+    if (controlledCurrent === undefined) setInnerCurrent(next);
+    onChange?.(next);
+  };
+
+  useEffect(() => {
+    if (!isOpen || !keyboard) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' || event.keyCode === 27) {
+        dismiss();
+      } else if (
+        (event.key === 'ArrowRight' || event.keyCode === 39) &&
+        safeCurrent < steps.length - 1
+      ) {
+        goTo(safeCurrent + 1);
+      } else if (
+        (event.key === 'ArrowLeft' || event.keyCode === 37) &&
+        safeCurrent > 0
+      ) {
+        goTo(safeCurrent - 1);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  });
+
+  if (!isOpen || !step || typeof document === 'undefined') return null;
+
   const cn =
     typeof classNames === 'function' ? classNames({ props }) : classNames;
   const st = typeof styles === 'function' ? styles({ props }) : styles;
   const layer =
     zIndex ??
     'calc(var(--tao-z-index-base) + var(--tao-z-index-popup-base) + 170)';
-  // The engine spreads step props after its navigation callbacks.
-  const mergedSteps = steps.map(
-    ({
-      onClose: _close,
-      onFinish: _finish,
-      onNext: _next,
-      onPrev: _prev,
-      ...step
-    }) => ({
-      ...step,
-      scrollIntoViewOptions:
-        step.scrollIntoViewOptions ?? props.scrollIntoViewOptions,
-      style: {
-        ...tokenStyle,
-        position: 'absolute' as const,
-        zIndex: layer,
-        width: 360,
-        maxWidth: 'calc(100vw - 24px)',
-        ...style,
-        ...step.style,
-      },
-      className: cx(className, step.className),
-    }),
-  );
-  return (
-    <RcTourComponent
-      {...rest}
-      open={open ?? innerOpen}
-      onClose={(current) => {
-        if (open === undefined) setInnerOpen(false);
-        onClose?.(current);
-      }}
-      prefixCls={prefixCls}
-      steps={mergedSteps}
-      keyboard={keyboard}
-      zIndex={zIndex}
-      builtinPlacements={
-        props.builtinPlacements ??
-        ((config) =>
-          Object.fromEntries(
-            Object.entries(getPlacements(config?.arrowPointAtCenter)).map(
-              ([name, placement]) => [
-                name,
-                {
-                  ...placement,
-                  overflow: {
-                    adjustX: true,
-                    adjustY: true,
-                    shiftX: 12,
-                    shiftY: 12,
-                  },
-                },
-              ],
-            ),
-          ))
-      }
-      rootClassName={rootClassName}
-      classNames={{ mask: cx('tao-tour-mask-layer', cn?.mask) }}
-      styles={{ mask: { ...tokenStyle, zIndex: layer, ...st?.mask } }}
-      renderPanel={(step, current) => (
+  const stepMask = step.mask ?? globalMask;
+  const masked = stepMask !== false;
+  const maskObj = typeof stepMask === 'object' ? stepMask : undefined;
+  const placement = step.placement ?? globalPlacement;
+  const popupPos = computePopupPosition(targetRect, placement);
+  const host = getPopupContainer?.() ?? document.body;
+
+  return createPortal(
+    <>
+      {masked && (
+        <div
+          className={cx(`${prefixCls}-mask`, 'tao-tour-mask-layer', cn?.mask)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            pointerEvents: disabledInteraction || !targetRect ? 'auto' : 'none',
+            ...tokenStyle,
+            zIndex: layer,
+            ...maskObj?.style,
+            ...st?.mask,
+          }}
+        >
+          <svg
+            aria-hidden="true"
+            style={{ width: '100%', height: '100%', display: 'block' }}
+          >
+            <defs>
+              <mask id={maskId}>
+                <rect x="0" y="0" width="100%" height="100%" fill="white" />
+                {targetRect && (
+                  <rect
+                    x={Math.max(0, targetRect.left - 6)}
+                    y={Math.max(0, targetRect.top - 6)}
+                    width={targetRect.width + 12}
+                    height={targetRect.height + 12}
+                    rx={6}
+                    fill="black"
+                  />
+                )}
+              </mask>
+            </defs>
+            <rect
+              x="0"
+              y="0"
+              width="100%"
+              height="100%"
+              fill={maskObj?.color ?? 'rgba(0, 0, 0, 0.45)'}
+              mask={`url(#${maskId})`}
+            />
+          </svg>
+        </div>
+      )}
+      <div
+        data-tao-tour-popup=""
+        className={cx(prefixCls, rootClassName, className, step.className)}
+        style={{
+          ...tokenStyle,
+          ...popupPos,
+          zIndex: layer,
+          width: 360,
+          maxWidth: 'calc(100vw - 24px)',
+          ...style,
+          ...step.style,
+        }}
+      >
         <TourPanel
-          step={step as TourStepProps}
-          stepActions={steps[current]}
-          current={current}
+          step={step}
+          current={safeCurrent}
+          total={steps.length}
           type={type}
-          classes={cn}
-          styles={st}
+          globalClosable={closable}
+          globalCloseIcon={closeIcon}
           indicatorsRender={indicatorsRender}
           actionsRender={actionsRender}
-          masked={(step.mask ?? props.mask) !== false}
-          disabledInteraction={props.disabledInteraction}
+          classes={cn}
+          styles={st}
+          masked={masked}
+          disabledInteraction={disabledInteraction}
+          onPrev={() => {
+            if (safeCurrent > 0) goTo(safeCurrent - 1);
+          }}
+          onNext={() => {
+            if (safeCurrent < steps.length - 1) goTo(safeCurrent + 1);
+          }}
+          onFinish={() => {
+            onFinish?.();
+            dismiss();
+          }}
+          onClose={dismiss}
         />
-      )}
-    />
+      </div>
+    </>,
+    host,
   );
 }

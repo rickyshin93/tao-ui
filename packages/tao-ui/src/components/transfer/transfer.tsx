@@ -7,9 +7,10 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useTaoConfig, useTaoDirection } from '../../provider/tao-provider';
-import { cx } from '../../utils/semantic';
+import { useTaoDirection } from '../../provider/tao-context';
+import { useTaoConfig } from '../../provider/tao-provider';
 import { mergeRefs } from '../../utils/refs';
+import { cx } from '../../utils/semantic';
 import { TransferList } from './transfer-list';
 import { TransferOperation, TransferSearch } from './transfer-parts';
 import type {
@@ -147,7 +148,8 @@ function TransferRoot<T extends TransferItem>(
         ? [...moveKeys, ...targetKeys]
         : targetKeys.filter((key) => !moveSet.has(key));
     const clearSide = side === 'right' ? 'left' : 'right';
-    const previousSelection = side === 'right' ? sourceSelected : targetSelected;
+    const previousSelection =
+      side === 'right' ? sourceSelected : targetSelected;
     updateSelection(
       clearSide,
       previousSelection.filter((key) => !moveSet.has(key)),

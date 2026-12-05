@@ -1,4 +1,4 @@
-@layer tao {
+@layer components {
   [data-tao-carousel] {
     position: relative;
     min-width: 0;

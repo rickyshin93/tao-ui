@@ -18,7 +18,7 @@ export const stackDoc = {
     bestPractices: [
       'Prefer Stack over one-off margin rules for repeated spacing.',
       'Use semantic containers when the layout has richer meaning.',
-      'Pass breakpoint maps (e.g. direction={{ xs: \'vertical\', md: \'horizontal\' }}) for responsive layouts.',
+      "Pass breakpoint maps (e.g. direction={{ xs: 'vertical', md: 'horizontal' }}) for responsive layouts.",
     ],
   },
   props: [

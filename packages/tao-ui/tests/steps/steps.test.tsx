@@ -471,9 +471,7 @@ test('iconRender exposes the semantic icon component', () => {
 });
 
 test('zero is rendered as a supplied step icon', () => {
-  const { container } = render(
-    <Steps items={[{ title: 'First', icon: 0 }]} />,
-  );
+  const { container } = render(<Steps items={[{ title: 'First', icon: 0 }]} />);
   expect(container.querySelector('[data-tao-step-icon]')).toHaveTextContent(
     '0',
   );

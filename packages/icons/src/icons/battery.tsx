@@ -11,7 +11,7 @@ export const BatteryIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconProps>(
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <rect x="2.8" y="6.5" width="16.7" height="11" rx="1.8"/><path d="M22 10v4"/>
+        <rect x="3.1" y="7.05" width="15.7" height="9.9" rx="1.8"/><path d="M21.1 10.35v3.3"/>
         {children}
       </svg>
     );

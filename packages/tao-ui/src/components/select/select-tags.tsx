@@ -6,12 +6,12 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useTaoConfig } from '../../provider/tao-provider';
 import {
   cx,
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
-import { useTaoConfig } from '../../provider/tao-provider';
 import { CloseIcon } from './select-icons';
 import type {
   SelectOption,

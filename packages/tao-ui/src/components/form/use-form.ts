@@ -3,10 +3,9 @@ import {
   type FormInstance as RcFormInstance,
   useForm as useRcForm,
 } from '@rc-component/form';
-import { isEqual } from '@rc-component/util';
-import { getDOM } from '@rc-component/util/es/Dom/findDOMNode';
 import { useMemo } from 'react';
 import scrollIntoView, { type Options } from 'scroll-into-view-if-needed';
+import { getDOM, isEqual } from '../../utils/rc-compat';
 
 // The upstream overloads split native and callback behavior; our public API accepts both.
 const scroll = scrollIntoView as (target: Element, options: Options) => unknown;
@@ -69,7 +68,11 @@ export function useForm<Values = any>(
         rcForm.setFields(
           stale.length
             ? [
-                ...stale.map((field) => ({ name: field.name, errors: [] })),
+                ...stale.map((field) => ({
+                  name: field.name,
+                  errors: [],
+                  warnings: [],
+                })),
                 ...nextFields,
               ]
             : nextFields,

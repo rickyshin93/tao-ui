@@ -69,6 +69,26 @@ test('title names, caller-owned title IDs, external ARIA labels and explicit ove
   assert.doesNotMatch(repeated, /\sid=/);
 });
 
+test('blank SVG title and ARIA strings leave an icon decorative', () => {
+  const element = svg(renderToStaticMarkup(React.createElement(icons.SearchIcon, {
+    title: ' \t ', 'aria-label': ' ', 'aria-labelledby': '\t',
+  })));
+  assert.equal(element.getAttribute('aria-hidden'), 'true');
+  assert.equal(element.hasAttribute('role'), false);
+  assert.equal(element.hasAttribute('aria-label'), false);
+  assert.equal(element.hasAttribute('aria-labelledby'), false);
+});
+
+test('a blank SVG title ID and ARIA values fall back to a meaningful title', () => {
+  const element = svg(renderToStaticMarkup(React.createElement(icons.SearchIcon, {
+    title: 'Find records', titleId: ' ', 'aria-label': ' ', 'aria-labelledby': ' ',
+  })));
+  assert.equal(element.getAttribute('aria-label'), 'Find records');
+  assert.equal(element.hasAttribute('aria-labelledby'), false);
+  assert.equal(element.querySelector('title').id, '');
+  assert.equal(element.getAttribute('role'), 'img');
+});
+
 test('forwarded SVG ref, native handlers and children work in a mounted client', async () => {
   const container = document.createElement('div');
   const root = createRoot(container);

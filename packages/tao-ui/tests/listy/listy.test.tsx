@@ -57,7 +57,9 @@ test('a positive horizontal scroll offset works in nonvirtual RTL lists', () => 
       itemRender={(item) => item.name}
     />,
   );
-  const holder = container.querySelector<HTMLElement>('[data-tao-listy] > div')!;
+  const holder = container.querySelector<HTMLElement>(
+    '[data-tao-listy] > div',
+  )!;
   ref.current?.scrollTo({ left: 35, top: 20 });
   expect(holder.scrollLeft).toBe(-35);
   expect(holder.scrollTop).toBe(20);

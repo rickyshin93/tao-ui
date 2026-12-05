@@ -1,6 +1,5 @@
 export {
   Sonner,
-  toast,
   type SonnerAction,
   type SonnerPosition,
   type SonnerPromiseMessages,
@@ -9,4 +8,5 @@ export {
   type SonnerToastItem,
   type SonnerToastOptions,
   type SonnerType,
+  toast,
 } from './sonner';

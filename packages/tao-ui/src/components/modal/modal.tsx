@@ -25,11 +25,8 @@ import {
   useState,
 } from 'react';
 import { RemoveScroll } from 'react-remove-scroll';
-import {
-  TaoPortalScope,
-  TaoProvider,
-  useTaoConfig,
-} from '../../provider/tao-provider';
+import { useTaoConfig } from '../../provider/tao-context';
+import { TaoPortalScope, TaoProvider } from '../../provider/tao-provider';
 import {
   resolveResponsiveValue,
   type TaoBreakpointMap,

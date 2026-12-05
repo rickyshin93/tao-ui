@@ -11,7 +11,7 @@ export const CircleEllipsisIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, Icon
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <circle cx="12" cy="12" r="8.5"/><circle cx="8" cy="12" r="0.85" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="0.85" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="0.85" fill="currentColor" stroke="none"/>
+        <circle cx="12" cy="12" r="8.5"/><circle cx="8" cy="12" r="1.25" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.25" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="1.25" fill="currentColor" stroke="none"/>
         {children}
       </svg>
     );

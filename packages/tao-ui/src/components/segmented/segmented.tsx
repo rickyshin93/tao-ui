@@ -11,14 +11,15 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useTaoConfig, useTaoDirection } from '../../provider/tao-provider';
+import { useTaoDirection } from '../../provider/tao-context';
+import { useTaoConfig } from '../../provider/tao-provider';
+import { mergeRefs } from '../../utils/refs';
 import {
   cx,
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
 import { Tooltip, type TooltipProps } from '../tooltip/tooltip';
-import { mergeRefs } from '../../utils/refs';
 import './segmented.css';
 export type SegmentedValue = string | number;
 export type SegmentedSemanticPart = 'root' | 'item' | 'label' | 'icon';
@@ -114,7 +115,11 @@ function SegmentedInner<ValueType>(
   );
   if (!controlled && !internalAvailable && internal !== initialValue)
     setInternal(initialValue);
-  const selected = controlled ? value : internalAvailable ? internal : initialValue;
+  const selected = controlled
+    ? value
+    : internalAvailable
+      ? internal
+      : initialValue;
   const axis = orientation ?? (vertical ? 'vertical' : 'horizontal');
   const merged = {
     ...props,

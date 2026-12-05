@@ -1,4 +1,4 @@
-@layer tao {
+@layer components {
   [data-tao-image] {
     position: relative;
     display: inline-block;

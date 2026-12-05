@@ -6,7 +6,8 @@ import type {
   TdHTMLAttributes,
   ThHTMLAttributes,
 } from 'react';
-import type { TaoSize, TaoVariant } from '../../provider/tao-provider';
+import type { TaoVariant } from '../../provider/tao-context';
+import type { TaoSize } from '../../provider/tao-provider';
 import type { TaoBreakpoint } from '../../utils/breakpoint';
 import type { SemanticClassNames, SemanticStyles } from '../../utils/semantic';
 

@@ -1,8 +1,24 @@
 'use client';
 
-import '../theme/theme.css';
-import '../theme/control.css';
-
+export {
+  arEG,
+  type BuiltinTaoLocale,
+  deDE,
+  esES,
+  frFR,
+  hiIN,
+  idID,
+  itIT,
+  jaJP,
+  koKR,
+  ptBR,
+  ruRU,
+  type TaoMessages,
+  thTH,
+  trTR,
+  viVN,
+  zhTW,
+} from '../locales';
 export {
   type ButtonComponentToken,
   enUS,
@@ -24,22 +40,3 @@ export {
   useTaoToken,
   zhCN,
 } from '../provider/tao-provider';
-export {
-  arEG,
-  deDE,
-  esES,
-  frFR,
-  hiIN,
-  idID,
-  itIT,
-  jaJP,
-  koKR,
-  ptBR,
-  ruRU,
-  thTH,
-  trTR,
-  viVN,
-  zhTW,
-  type BuiltinTaoLocale,
-  type TaoMessages,
-} from '../locales';

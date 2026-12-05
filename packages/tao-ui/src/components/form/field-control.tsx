@@ -1,6 +1,9 @@
-import { getNodeRef, supportNodeRef } from '@rc-component/util/es/ref';
-import useLayoutEffect from '@rc-component/util/es/hooks/useLayoutEffect';
 import { cloneElement, type ReactElement, useId, useMemo } from 'react';
+import {
+  getNodeRef,
+  supportNodeRef,
+  useIsomorphicLayoutEffect as useLayoutEffect,
+} from '../../utils/rc-compat';
 import { mergeRefs } from '../../utils/refs';
 import {
   type FormFieldChange,

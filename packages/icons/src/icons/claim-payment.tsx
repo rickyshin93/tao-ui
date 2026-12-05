@@ -11,7 +11,7 @@ export const ClaimPaymentIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconPr
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M12 2v6m-3-3 3 3 3-3"/><path d="M3 15h3l3-3h5q2 0 2 3h-5M3 15v6h11l7-6"/>
+        <path d="M3.5 7V5.5q0-1.5 1.5-1.5h4l2.5 3H19q1.5 0 1.5 1.5v10q0 1.5-1.5 1.5H5q-1.5 0-1.5-1.5V7Z"/><path d="M15.5 10.5h-4.25a1.75 1.75 0 0 0 0 3.5h1.5a1.75 1.75 0 0 1 0 3.5H8.5M12 9v10"/>
         {children}
       </svg>
     );

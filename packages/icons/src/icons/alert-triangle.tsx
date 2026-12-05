@@ -11,7 +11,7 @@ export const AlertTriangleIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconP
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M10.8 4.35q1.2-2.05 2.4 0l7.6 13.15q1.2 2.1-1.2 2.1H4.4q-2.4 0-1.2-2.1Z"/><path d="M12 8.65v4.35"/><circle cx="12" cy="16.55" r=".85" fill="currentColor" stroke="none"/>
+        <path d="M10.8 4.35q1.2-2.05 2.4 0l7.6 13.15q1.2 2.1-1.2 2.1H4.4q-2.4 0-1.2-2.1Z"/><path d="M12 8.65v4.35"/><circle cx="12" cy="16.55" r="1.15" fill="currentColor" stroke="none"/>
         {children}
       </svg>
     );

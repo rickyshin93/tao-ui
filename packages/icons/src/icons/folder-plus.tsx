@@ -11,7 +11,7 @@ export const FolderPlusIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconProp
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M3.2 6.1q0-1.8 1.8-1.8h3.6q.7 0 1.2.55l1.35 1.5q.45.5 1.15.5H19q1.8 0 1.8 1.8V18q0 1.8-1.8 1.8H5q-1.8 0-1.8-1.8Z"/><path d="M3.4 10h17.2"/><path d="M12 12.7v4.6M9.7 15h4.6"/>
+        <path d="M3.1 6.1q0-1.9 1.9-1.9h3.9q.7 0 1.15.5l1.3 1.5q.45.5 1.15.5H19q1.9 0 1.9 1.9v9.3q0 1.9-1.9 1.9H5q-1.9 0-1.9-1.9Z"/><path d="M9.4 14.15h5.2M12 11.55v5.2"/>
         {children}
       </svg>
     );

@@ -11,10 +11,9 @@ import { TaoProvider } from '../../src/provider/tao-provider';
 
 const checkboxStyle = document.createElement('style');
 beforeAll(() => {
-  checkboxStyle.textContent = readFileSync(
-    'src/components/checkbox/checkbox.css',
-    'utf8',
-  );
+  const css = readFileSync('src/components/checkbox/checkbox.css', 'utf8');
+  const match = css.match(/@layer\s+[^{]+\{([\s\S]*)\}\s*$/);
+  checkboxStyle.textContent = match ? match[1] : css;
   document.head.appendChild(checkboxStyle);
 });
 afterAll(() => checkboxStyle.remove());

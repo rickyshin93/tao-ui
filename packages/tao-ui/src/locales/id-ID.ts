@@ -1,16 +1,31 @@
-import pickerLocale from '@rc-component/picker/locale/id_ID';
 import 'dayjs/locale/id';
+import pickerLocale from '@rc-component/picker/locale/id_ID';
 import {
   createFormMessages,
   createItemCount,
   createLocale,
 } from './create-locale';
 
-export const idID = createLocale({
+export const idID = /*#__PURE__*/ createLocale({
   locale: 'id_ID',
   numberLocale: 'id-ID',
   dayjsLocale: 'id',
   weekStartsOn: 1,
+  weekdays: ['Sn', 'Sl', 'Rb', 'Km', 'Jm', 'Sb', 'Mg'],
+  months: [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agt',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ],
   pickerLocale,
   select: 'Pilih',
   searchPlaceholder: 'Cari…',

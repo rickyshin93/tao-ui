@@ -11,7 +11,7 @@ export const PanelBottomCloseIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, Ic
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <rect x="3.2" y="3.5" width="17.6" height="17" rx="1.6"/><path d="M3.4 16h17.2"/><path d="m9 9 3 3 3-3"/>
+        <rect x="3.6" y="3.6" width="16.8" height="16.8" rx="1.8"/><path d="M3.8 15.3h16.4"/><path d="m8.8 7.5 3.2 3.2 3.2-3.2"/>
         {children}
       </svg>
     );

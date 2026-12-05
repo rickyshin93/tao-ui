@@ -21,16 +21,33 @@ import {
 } from '@rockshin/tao-ui';
 import { type CSSProperties, useId, useState } from 'react';
 
-import {
-  type Copy,
-  type IconType,
-  people,
-  series,
-  today,
-  useL,
-} from './shared';
+import { type Copy, people, series, today, useL } from './shared';
 
 type Lang = 'zh' | 'en';
+
+export const announcements = [
+  {
+    icon: RocketIcon,
+    zh: ['新版商品编辑器上线', '支持分步填写、定时上架和团队 @ 通知。'],
+    en: [
+      'New product editor is live',
+      'Step-by-step forms, scheduled publishing and @mentions.',
+    ],
+  },
+  {
+    icon: GiftIcon,
+    zh: ['双十二活动报名开启', '11 月 20 日前提交报名可获得首页推荐位。'],
+    en: [
+      'Holiday campaign sign-ups open',
+      'Sign up before Nov 20 for a homepage slot.',
+    ],
+  },
+  {
+    icon: MegaphoneIcon,
+    zh: ['结算周期调整', '自 12 月起改为每周结算一次。'],
+    en: ['Payout schedule update', 'Payouts move to weekly from December.'],
+  },
+] as const;
 
 export function OverviewPage({ t, lang }: { t: Copy; lang: Lang }) {
   const L = useL();
@@ -41,6 +58,19 @@ export function OverviewPage({ t, lang }: { t: Copy; lang: Lang }) {
     maximumFractionDigits: 0,
   });
   const cur = lang === 'zh' ? '¥' : '$';
+  const slides = announcements.map(({ icon: Icon, [lang]: [title, body] }) => (
+    <div key={title}>
+      <div className="tao-console-slide">
+        <Icon size={22} />
+        <strong>{title}</strong>
+        <p>{body}</p>
+        <Button variant="secondary" size="small">
+          {L('了解更多', 'Learn more')}
+          <ArrowUpRightIcon size={14} />
+        </Button>
+      </div>
+    </div>
+  ));
 
   return (
     <div className="tao-console-overview">
@@ -74,46 +104,7 @@ export function OverviewPage({ t, lang }: { t: Copy; lang: Lang }) {
         <Card className="tao-console-news">
           <p className="tao-console-eyebrow">{L('公告', 'Announcements')}</p>
           <Carousel autoplay={{ dotDuration: true }} dotPlacement="bottom">
-            {(
-              [
-                [
-                  RocketIcon,
-                  L('新版商品编辑器上线', 'New product editor is live'),
-                  L(
-                    '支持分步填写、定时上架和团队 @ 通知。',
-                    'Step-by-step forms, scheduled publishing and @mentions.',
-                  ),
-                ],
-                [
-                  GiftIcon,
-                  L('双十二活动报名开启', 'Holiday campaign sign-ups open'),
-                  L(
-                    '11 月 20 日前提交报名可获得首页推荐位。',
-                    'Sign up before Nov 20 for a homepage slot.',
-                  ),
-                ],
-                [
-                  MegaphoneIcon,
-                  L('结算周期调整', 'Payout schedule update'),
-                  L(
-                    '自 12 月起改为每周结算一次。',
-                    'Payouts move to weekly from December.',
-                  ),
-                ],
-              ] as [IconType, string, string][]
-            ).map(([Icon, title, body]) => (
-              <div key={title}>
-                <div className="tao-console-slide">
-                  <Icon size={22} />
-                  <strong>{title}</strong>
-                  <p>{body}</p>
-                  <Button variant="secondary" size="small">
-                    {L('了解更多', 'Learn more')}
-                    <ArrowUpRightIcon size={14} />
-                  </Button>
-                </div>
-              </div>
-            ))}
+            {slides}
           </Carousel>
         </Card>
         <Card title={L('日程', 'Schedule')} className="tao-console-calendar">

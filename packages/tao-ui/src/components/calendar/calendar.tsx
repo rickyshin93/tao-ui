@@ -12,15 +12,16 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useTaoConfig, useTaoDirection } from '../../provider/tao-provider';
-import { Segmented } from '../segmented/segmented';
-import { Select } from '../select/select';
+import { useTaoDirection } from '../../provider/tao-context';
+import { useTaoConfig } from '../../provider/tao-provider';
+import { mergeRefs } from '../../utils/refs';
 import {
   cx,
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
-import { mergeRefs } from '../../utils/refs';
+import { Segmented } from '../segmented/segmented';
+import { Select } from '../select/select';
 import './calendar.css';
 
 export type CalendarMode = 'year' | 'month';
@@ -143,7 +144,8 @@ export const Calendar = forwardRef<CalendarRef, CalendarProps>((props, ref) => {
       validRange &&
       (date.isBefore(validRange[0], 'day') ||
         date.isAfter(validRange[1], 'day'))
-    ) || !!props.disabledDate?.(date);
+    ) ||
+    !!props.disabledDate?.(date);
   // The engine only probes a month's first and last days; check every day.
   const monthDisabled = (date: Dayjs) => {
     for (

@@ -11,7 +11,7 @@ export const PolicyCancelIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconPr
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <rect x="4" y="3" width="16" height="18" rx="1.8"/><path d="M3 21 21 3"/>
+        <rect x="4" y="3" width="16" height="18" rx="1.8"/><path d="m9 9 6 6m0-6-6 6"/>
         {children}
       </svg>
     );

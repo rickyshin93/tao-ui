@@ -11,7 +11,7 @@ export const FileTypeCornerIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, Icon
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M13 21H6q-1.8 0-1.8-1.8V5q0-1.8 1.8-1.8h7.4l6.4 6.3v3M13.4 3.2V8q0 1.5 1.5 1.5h4.9"/><path d="M 15.5,15.875 L 21.5,15.875 M 18.5,15.875 L 18.5,21.5 M 17,21.5 L 20,21.5"/>
+        <path d="M12.7 20.7H6q-1.8 0-1.8-1.8V5.1q0-1.8 1.8-1.8h7.1l6.7 6.7v2.1"/><path d="M13.1 3.5v5.2q0 1.3 1.3 1.3h5.2"/><path d="M 15.5,15.875 L 21.5,15.875 M 18.5,15.875 L 18.5,21.5 M 17,21.5 L 20,21.5"/>
         {children}
       </svg>
     );

@@ -11,7 +11,7 @@ export const CalendarPlusIcon = /* @__PURE__ */ forwardRef<SVGSVGElement, IconPr
     return (
       <svg {...svgProps} ref={ref}>
         {title ? <title id={titleId}>{title}</title> : null}
-        <path d="M12.5 21H5q-1.7 0-1.7-1.7V6.7Q3.3 5 5 5h14q1.7 0 1.7 1.7v5.8M8 3v4M16 3v4M3.5 10h17"/><path d="M15.45 18.2h5.5M18.2 15.45v5.5"/>
+        <path d="M12 21H5.3q-1.8 0-1.8-1.8V6.8Q3.5 5 5.3 5h13.4q1.8 0 1.8 1.8v4.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="M15 18.1h6M18 15.1v6"/>
         {children}
       </svg>
     );

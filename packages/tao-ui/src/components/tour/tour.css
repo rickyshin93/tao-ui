@@ -1,4 +1,4 @@
-@layer tao {
+@layer components {
   .tao-tour-mask-layer:empty {
     /* The engine keeps an empty layer with inline pointer-events for mask={false}. */
     pointer-events: none !important;

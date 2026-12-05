@@ -1,16 +1,31 @@
-import pickerLocale from '@rc-component/picker/locale/tr_TR';
 import 'dayjs/locale/tr';
+import pickerLocale from '@rc-component/picker/locale/tr_TR';
 import {
   createFormMessages,
   createItemCount,
   createLocale,
 } from './create-locale';
 
-export const trTR = createLocale({
+export const trTR = /*#__PURE__*/ createLocale({
   locale: 'tr_TR',
   numberLocale: 'tr-TR',
   dayjsLocale: 'tr',
   weekStartsOn: 1,
+  weekdays: ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'],
+  months: [
+    'Oca',
+    'Şub',
+    'Mar',
+    'Nis',
+    'May',
+    'Haz',
+    'Tem',
+    'Ağu',
+    'Eyl',
+    'Eki',
+    'Kas',
+    'Ara',
+  ],
   pickerLocale,
   select: 'Seç',
   searchPlaceholder: 'Ara…',
