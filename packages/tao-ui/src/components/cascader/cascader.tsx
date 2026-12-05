@@ -1,14 +1,3 @@
-import RcCascader, {
-  type DefaultOptionType,
-  type FieldNames,
-  type CascaderProps as RcCascaderProps,
-  type CascaderRef as RcCascaderRef,
-  Panel as RcPanel,
-  type SearchConfig,
-} from '@rc-component/cascader';
-import type { SingleValueType } from '@rc-component/cascader/es/Cascader';
-import { fillFieldNames } from '@rc-component/cascader/es/utils/commonUtil';
-import { toPathOptions } from '@rc-component/cascader/es/utils/treeUtil';
 import {
   type CSSProperties,
   forwardRef,
@@ -17,11 +6,11 @@ import {
   type ReactNode,
   type Ref,
   type RefAttributes,
+  useId,
   useMemo,
   useRef,
   useState,
 } from 'react';
-import { createPortal } from 'react-dom';
 import {
   type TaoStatus,
   useTaoDirection,
@@ -33,35 +22,107 @@ import { mergeRefs } from '../../utils/refs';
 import { cx } from '../../utils/semantic';
 import { ChevronDownIcon, CloseIcon } from '../select/select-icons';
 import { Spinner } from '../spinner/spinner';
-import type {
-  SelectEnginePart,
-  SelectEngineSemantic,
-  SelectEngineVariant,
-} from '../tree-select/select-engine';
 import {
-  legacySelectAllowClear,
-  SelectEnginePopup,
-} from '../tree-select/select-engine-legacy';
+  renderEngineNode,
+  resolveSemantic,
+  SelectEngine,
+  type SelectEngineBaseProps,
+  type SelectEngineDisplayValue,
+  type SelectEnginePart,
+  type SelectEngineRef,
+  type SelectEngineSemantic,
+  type SelectEngineVariant,
+  selectAllowClear,
+} from '../tree-select/select-engine';
+import { useCascaderMenus } from './cascader-menus';
+import {
+  buildPathEntities,
+  defaultDisplayRender,
+  fillCascaderFieldNames,
+  getCascaderValueState,
+  getDisplayPaths,
+  SHOW_CHILD,
+  SHOW_PARENT,
+  type ShowCheckedStrategy,
+  type SingleValueType,
+  searchCascaderOptions,
+  selectCascaderPath,
+  toPathKey,
+  toPathOptions,
+  toRawPaths,
+} from './cascader-model';
 import '../../theme/control.css';
 import '../tree-select/select-engine.css';
 import './cascader.css';
 import { useBreakpoint } from '../../utils/breakpoint';
 import { useMobileTitle } from '../../utils/field-label';
-import { interopDefault } from '../../utils/interop-default';
 import { Button } from '../button/button';
 import { Drawer } from '../drawer/drawer';
 
-const RcCascaderComponent = /*#__PURE__*/ interopDefault(RcCascader);
-const NAVIGATION_KEYS: Record<string, number> = {
-  ArrowLeft: 37,
-  ArrowUp: 38,
-  ArrowRight: 39,
-  ArrowDown: 40,
-  Enter: 13,
-};
+export interface BaseOptionType {
+  disabled?: boolean;
+  disableCheckbox?: boolean;
+  label?: ReactNode;
+  value?: string | number | null;
+  children?: DefaultOptionType[];
+}
+// biome-ignore lint/suspicious/noExplicitAny: options carry arbitrary user fields.
+export type DefaultOptionType = BaseOptionType & Record<string, any>;
+export interface FieldNames<
+  OptionType extends DefaultOptionType = DefaultOptionType,
+  ValueField extends keyof OptionType = keyof OptionType,
+> {
+  label?: keyof OptionType;
+  value?: keyof OptionType | ValueField;
+  children?: keyof OptionType;
+}
+export interface SearchConfig<
+  OptionType extends DefaultOptionType = DefaultOptionType,
+  ValueField extends keyof OptionType = keyof OptionType,
+> {
+  filter?: (
+    inputValue: string,
+    options: OptionType[],
+    fieldNames: FieldNames<OptionType, ValueField>,
+  ) => boolean;
+  render?: (
+    inputValue: string,
+    path: OptionType[],
+    prefixCls: string,
+    fieldNames: FieldNames<OptionType, ValueField>,
+  ) => ReactNode;
+  sort?: (
+    a: OptionType[],
+    b: OptionType[],
+    inputValue: string,
+    fieldNames: FieldNames<OptionType, ValueField>,
+  ) => number;
+  matchInputWidth?: boolean;
+  limit?: number | false;
+  searchValue?: string;
+  onSearch?: (value: string) => void;
+  autoClearSearchValue?: boolean;
+}
+type ValueType<
+  OptionType extends DefaultOptionType,
+  ValueField extends keyof OptionType,
+> = keyof OptionType extends ValueField
+  ? unknown extends OptionType['value']
+    ? OptionType[ValueField]
+    : OptionType['value']
+  : OptionType[ValueField];
+type GetValueType<
+  OptionType extends DefaultOptionType,
+  ValueField extends keyof OptionType,
+  Multiple,
+> = false extends Multiple
+  ? ValueType<Required<OptionType>, ValueField>[]
+  : ValueType<Required<OptionType>, ValueField>[][];
+type GetOptionType<OptionType, Multiple> = false extends Multiple
+  ? OptionType[]
+  : OptionType[][];
 
-export type { BaseOptionType, DefaultOptionType } from '@rc-component/cascader';
-export type CascaderRef = RcCascaderRef;
+export type CascaderRef = Omit<SelectEngineRef, 'scrollTo'>;
 export type FieldNamesType = FieldNames;
 export type FilledFieldNamesType = Required<FieldNamesType>;
 export type CascaderSemanticPart =
@@ -73,15 +134,63 @@ export type CascaderSemanticType = {
   classNames?: SelectEngineSemantic<string, 'list' | 'listItem'>;
   styles?: SelectEngineSemantic<CSSProperties, 'list' | 'listItem'>;
 };
+
+interface CascaderValueProps<
+  OptionType extends DefaultOptionType,
+  ValueField extends keyof OptionType,
+  Multiple extends boolean,
+> {
+  /** @deprecated The native cascader has no prefix class. */
+  prefixCls?: string;
+  options?: OptionType[];
+  fieldNames?: FieldNames<OptionType, ValueField>;
+  value?: GetValueType<OptionType, ValueField, Multiple>;
+  defaultValue?: GetValueType<OptionType, ValueField, Multiple>;
+  onChange?: (
+    value: GetValueType<OptionType, ValueField, Multiple>,
+    selectOptions: GetOptionType<OptionType, Multiple>,
+  ) => void;
+  multiple?: Multiple;
+  changeOnSelect?: boolean;
+  showCheckedStrategy?: ShowCheckedStrategy;
+  /** Check parents and children independently in multiple mode. */
+  checkStrictly?: boolean;
+  loadData?: (selectOptions: OptionType[]) => void;
+  expandTrigger?: 'hover' | 'click';
+  expandIcon?: ReactNode;
+  loadingIcon?: ReactNode;
+  optionRender?: (option: OptionType) => ReactNode;
+  notFoundContent?: ReactNode;
+  disabled?: boolean;
+  direction?: 'ltr' | 'rtl';
+}
+
 export interface CascaderProps<
   OptionType extends DefaultOptionType = DefaultOptionType,
   ValueField extends keyof OptionType = keyof OptionType,
   Multiple extends boolean = boolean,
-> extends Omit<
-    RcCascaderProps<OptionType, ValueField, Multiple>,
-    'checkable' | 'classNames' | 'styles' | 'popupRender'
-  > {
-  multiple?: Multiple;
+> extends Omit<SelectEngineBaseProps, 'direction' | 'disabled'>,
+    CascaderValueProps<OptionType, ValueField, Multiple> {
+  /** Custom trigger element that replaces the selector. */
+  children?: ReactElement;
+  displayRender?: (
+    label: string[],
+    selectedOptions?: OptionType[],
+  ) => ReactNode;
+  /** Custom checkbox content in multiple mode. */
+  checkable?: ReactNode;
+  /** @deprecated Use showSearch.autoClearSearchValue. */
+  autoClearSearchValue?: boolean;
+  showSearch?:
+    | boolean
+    | (SearchConfig<OptionType> & { searchIcon?: ReactNode });
+  /** @deprecated Use showSearch.searchValue. */
+  searchValue?: string;
+  /** @deprecated Use showSearch.onSearch. */
+  onSearch?: (value: string) => void;
+  /** @deprecated Internal rc option; ignored. */
+  popupPrefixCls?: string;
+  popupMenuColumnStyle?: CSSProperties;
   /** Use a bottom drawer. Automatically enabled below 576px. */
   mobile?: boolean;
   /** Drawer title; defaults to the field label, then localized selection text. */
@@ -102,9 +211,6 @@ export interface CascaderProps<
     | ((info: {
         props: CascaderProps<OptionType, ValueField, Multiple>;
       }) => CascaderSemanticType['styles']);
-  showSearch?:
-    | boolean
-    | (SearchConfig<OptionType> & { searchIcon?: ReactNode });
   dropdownClassName?: string;
   dropdownStyle?: CSSProperties;
   dropdownRender?: (menu: ReactElement) => ReactNode;
@@ -120,12 +226,94 @@ export type CascaderAutoProps<
   | (CascaderProps<OptionType, ValueField, false> & { multiple?: false })
   | (CascaderProps<OptionType, ValueField, true> & { multiple: true });
 
+type Option = Record<string, unknown>;
+
 function ExpandIcon() {
   return (
     <span data-tao-cascader-expand="">
       <ChevronDownIcon />
     </span>
   );
+}
+
+function copyPaths(paths: SingleValueType[]) {
+  return paths.map((path) => [...path]);
+}
+
+/** Value, conduction and change payloads shared by Cascader and Panel. */
+function useCascaderValue(
+  props: CascaderValueProps<DefaultOptionType, string, boolean>,
+) {
+  const multiple = !!props.multiple;
+  const checkStrictly = !!props.checkStrictly;
+  const strategy = props.showCheckedStrategy ?? SHOW_PARENT;
+  const fieldsKey = JSON.stringify(props.fieldNames ?? {});
+  // biome-ignore lint/correctness/useExhaustiveDependencies: field names are compared by value.
+  const fields = useMemo(
+    () => fillCascaderFieldNames(props.fieldNames),
+    [fieldsKey],
+  );
+  const options = (props.options ?? []) as Option[];
+  const entities = useMemo(
+    () => buildPathEntities(options, fields),
+    [options, fields],
+  );
+  const controlled = 'value' in props;
+  const [innerPaths, setInnerPaths] = useState(() =>
+    toRawPaths(props.defaultValue),
+  );
+  const rawPaths = controlled ? toRawPaths(props.value) : innerPaths;
+  const stateOf = (paths: SingleValueType[]) =>
+    getCascaderValueState(
+      paths,
+      options,
+      fields,
+      entities,
+      multiple,
+      checkStrictly,
+    );
+  const nextPaths = (path: SingleValueType, paths: SingleValueType[]) =>
+    selectCascaderPath(
+      path,
+      stateOf(paths),
+      entities,
+      fields,
+      multiple,
+      checkStrictly,
+      strategy,
+    );
+  const optionsOf = (path: SingleValueType) =>
+    toPathOptions(path, options, fields).map((item) => item.option);
+  const commit = (paths: SingleValueType[]) => {
+    if (!controlled) setInnerPaths(copyPaths(paths));
+    if (!props.onChange) return;
+    const values = copyPaths(paths);
+    const selected = paths.map(optionsOf);
+    (props.onChange as (value: unknown, selected: unknown) => void)(
+      multiple ? values : values[0],
+      multiple ? selected : selected[0],
+    );
+  };
+  return {
+    multiple,
+    checkStrictly,
+    strategy,
+    fields,
+    options,
+    entities,
+    rawPaths,
+    stateOf,
+    nextPaths,
+    optionsOf,
+    commit,
+  };
+}
+
+function keySets(state: ReturnType<typeof getCascaderValueState>) {
+  return {
+    checkedKeys: new Set(state.checked.map(toPathKey)),
+    halfKeys: new Set(state.half.map(toPathKey)),
+  };
 }
 
 function InternalCascader<
@@ -142,23 +330,16 @@ function InternalCascader<
     disabled = config.disabled,
     variant = props.bordered === false ? 'borderless' : config.variant,
     status,
-    prefixCls = 'tao-select-engine',
     className,
     rootClassName,
     style,
     classNames,
     styles,
-    multiple,
     mobile,
     mobileTitle,
     open: openProp,
     defaultOpen = false,
-    value: valueProp,
-    defaultValue,
-    onChange,
     showSearch,
-    searchValue: searchValueProp,
-    onSearch,
     suffix,
     suffixIcon,
     showArrow = true,
@@ -179,17 +360,14 @@ function InternalCascader<
     onOpenChange,
     onDropdownVisibleChange,
     onPopupVisibleChange,
-    bordered: _bordered,
-    ...rest
+    displayRender,
+    children,
+    loading,
   } = props;
   const size = sizeProp === 'middle' ? 'medium' : sizeProp;
   const resolvedProps = { ...props, size, disabled, variant };
-  const classes =
-    typeof classNames === 'function'
-      ? classNames({ props: resolvedProps })
-      : classNames;
-  const semanticStyles =
-    typeof styles === 'function' ? styles({ props: resolvedProps }) : styles;
+  const classes = resolveSemantic(classNames, resolvedProps);
+  const semanticStyles = resolveSemantic(styles, resolvedProps);
   const renderPopup = popupRender ?? dropdownRender;
   const screens = useBreakpoint();
   const requestedMobile = mobile ?? screens.xs;
@@ -215,31 +393,52 @@ function InternalCascader<
       ),
     [ref, directionRef],
   );
-  type ChangeArgs = Parameters<NonNullable<typeof onChange>>;
-  const [internalValue, setInternalValue] = useState(defaultValue);
-  const value = 'value' in props ? valueProp : internalValue;
-  const [draft, setDraft] = useState<ChangeArgs[0]>();
-  const draftSource = mobileOpen && multiple ? (value ?? null) : undefined;
+  const popupId = `${useId()}-cascader`;
+  const model = useCascaderValue(
+    props as CascaderValueProps<DefaultOptionType, string, boolean>,
+  );
+  const { multiple, fields, options, entities } = model;
+
+  // ---- mobile multiple draft ----
+  const value = model.rawPaths;
+  const [draft, setDraft] = useState<SingleValueType[]>();
+  const draftSource = mobileOpen && multiple ? value : undefined;
   const [previousDraftSource, setPreviousDraftSource] = useState(draftSource);
   if (!isEqual(previousDraftSource, draftSource)) {
     setPreviousDraftSource(draftSource);
     setDraft(undefined);
   }
-  const [mobileContainer, setMobileContainer] =
-    useState<HTMLFieldSetElement | null>(null);
-  const [internalSearch, setInternalSearch] = useState('');
-  const [previousMobileOpen, setPreviousMobileOpen] = useState(mobileOpen);
-  if (previousMobileOpen !== mobileOpen) {
-    setPreviousMobileOpen(mobileOpen);
-    if (!mobileOpen) setInternalSearch('');
-  }
+  const menuPaths = mobileOpen && multiple ? (draft ?? value) : value;
+  const state = model.stateOf(menuPaths);
+
+  // ---- search ----
   const searchConfig = typeof showSearch === 'object' ? showSearch : {};
-  const searchValue =
-    searchConfig.searchValue ?? searchValueProp ?? internalSearch;
-  const changeSearch = (next: string) => {
+  const autoClearSearchValue =
+    searchConfig.autoClearSearchValue ?? props.autoClearSearchValue ?? true;
+  const [internalSearch, setInternalSearch] = useState('');
+  const searchProp = searchConfig.searchValue ?? props.searchValue;
+  const searchValue = showSearch ? (searchProp ?? internalSearch) : '';
+  const changeSearch = (next: string, notify = true) => {
     setInternalSearch(next);
-    (searchConfig.onSearch ?? onSearch)?.(next);
+    if (notify) (searchConfig.onSearch ?? props.onSearch)?.(next);
   };
+  // Closing discards the query, like a native select.
+  const shown = !!open && !disabled;
+  const [previousShown, setPreviousShown] = useState(shown);
+  if (previousShown !== shown) {
+    setPreviousShown(shown);
+    if (!shown) setInternalSearch('');
+  }
+  const searchOptions = searchCascaderOptions(
+    searchValue,
+    options,
+    fields,
+    searchConfig as never,
+    'tao-cascader',
+    !!props.changeOnSelect || multiple,
+  );
+
+  // ---- open ----
   const changeOpen = (next: boolean) => {
     if (openProp === undefined) {
       setInternalOpen(next);
@@ -250,161 +449,171 @@ function InternalCascader<
     }
     (onOpenChange ?? onPopupVisibleChange ?? onDropdownVisibleChange)?.(next);
   };
-  const commit = (...args: ChangeArgs) => {
-    const [next, selected] = args;
-    setInternalValue(next);
-    onChange?.(
-      (next == null
-        ? next
-        : next.map((value) =>
-            Array.isArray(value) ? [...value] : value,
-          )) as ChangeArgs[0],
-      selected,
+  const setOpen = (next: boolean) => {
+    if (disabled || next === !!open) return;
+    changeOpen(next);
+  };
+
+  // ---- selection ----
+  const select = (path: SingleValueType) => {
+    if (!multiple || autoClearSearchValue) setInternalSearch('');
+    const next = model.nextPaths(path, menuPaths);
+    if (mobileOpen && multiple) setDraft(next);
+    else model.commit(next);
+  };
+
+  const { checkedKeys, halfKeys } = keySets(state);
+  const menus = useCascaderMenus({
+    options,
+    searchOptions,
+    searchValue,
+    fields,
+    checkedKeys,
+    halfKeys,
+    firstValue: state.checked[0],
+    multiple,
+    checkable: props.checkable,
+    changeOnSelect: props.changeOnSelect,
+    expandTrigger: isMobile ? 'click' : props.expandTrigger,
+    expandIcon,
+    loadingIcon,
+    loadData: props.loadData as never,
+    open: !!open,
+    disabled,
+    notFoundContent,
+    optionRender: props.optionRender as never,
+    listClassName: classes?.popup?.list,
+    listStyle: semanticStyles?.popup?.list,
+    itemClassName: classes?.popup?.listItem,
+    itemStyle: semanticStyles?.popup?.listItem,
+    columnStyle: popupMenuColumnStyle ?? dropdownMenuColumnStyle,
+    idPrefix: popupId,
+    direction,
+    onSelect: select,
+    toggleOpen: setOpen,
+  });
+
+  // ---- display ----
+  const displayPaths = getDisplayPaths(
+    model.stateOf(value),
+    entities,
+    fields,
+    model.checkStrictly,
+    model.strategy,
+  );
+  const pathByKey = new Map(
+    displayPaths.map((path) => [toPathKey(path), path]),
+  );
+  const displayValues: SelectEngineDisplayValue[] = displayPaths.map((path) => {
+    const pathOptions = toPathOptions(path, options, fields);
+    const labels = pathOptions.map(
+      ({ option, value: cell }) =>
+        (option?.[fields.label] as ReactNode) ?? cell,
     );
-  };
-  const changeValue = (...args: ChangeArgs) => {
-    if (mobileOpen && multiple) {
-      setDraft(args[0]);
-      if (
-        searchConfig.autoClearSearchValue ??
-        props.autoClearSearchValue ??
-        true
-      )
-        setInternalSearch('');
-      return;
-    }
-    const last = mobileOpen
-      ? (args[1] as OptionType[] | undefined)?.at(-1)
-      : undefined;
-    const children = last?.[props.fieldNames?.children ?? 'children'];
-    const selectionFinished =
-      mobileOpen && (!last || (last.isLeaf ?? !children?.length));
-    commit(...args);
-    if (selectionFinished) changeOpen(false);
-  };
+    const key = toPathKey(path);
+    return {
+      key,
+      value: key,
+      label: displayRender
+        ? displayRender(
+            labels as string[],
+            pathOptions.map(({ option }) => option) as OptionType[],
+          )
+        : defaultDisplayRender(labels, multiple),
+      disabled: !!pathOptions.at(-1)?.option?.disabled,
+    };
+  });
+
   const navigateMobile = (event: ReactKeyboardEvent<HTMLElement>) => {
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-    if (
-      searchValue &&
-      (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
-    )
-      return;
-    const keyCode = NAVIGATION_KEYS[event.key];
-    if (!keyCode) return;
-    if (event.type === 'keydown') event.preventDefault();
-    // Keep the engine's path navigation and disabled-option handling while
-    // keyboard focus stays inside the drawer.
-    const trigger = triggerRef.current?.nativeElement;
-    const target = props.children ? trigger : trigger?.querySelector('input');
-    target?.dispatchEvent(
-      new KeyboardEvent(event.type, {
-        key: event.key,
-        keyCode,
-        which: keyCode,
-        bubbles: true,
-      }),
-    );
+    if (event.key === 'Escape' || event.key === 'Backspace') return;
+    menus.onKeyDown(event);
   };
+
+  const confirmDraft = () => {
+    if (draft) {
+      const available = draft.flatMap((path) => {
+        const selected = model.optionsOf(path);
+        const selectable =
+          selected.every(Boolean) && !selected.at(-1)?.disabled;
+        return selectable || value.some((committed) => isEqual(committed, path))
+          ? [path]
+          : [];
+      });
+      if (!isEqual(available, value)) model.commit(available);
+    }
+    changeOpen(false);
+  };
+
+  const matchInputWidth =
+    !!searchValue && searchConfig.matchInputWidth !== false;
+  const popup = (
+    <div data-tao-cascader-popup="">
+      {renderPopup ? renderPopup(menus.menus) : menus.menus}
+    </div>
+  );
 
   return (
     <>
-      <RcCascaderComponent<OptionType, ValueField, Multiple>
-        {...rest}
-        ref={mergedRef}
-        direction={direction}
-        {...{ dir: direction }}
-        open={open}
-        value={(mobileOpen && multiple ? (draft ?? value) : value) ?? []}
-        onChange={changeValue}
-        showSearch={
-          isMobile && showSearch
-            ? { ...searchConfig, searchValue, onSearch: changeSearch }
-            : showSearch
-        }
-        searchValue={isMobile ? searchValue : searchValueProp}
-        onSearch={isMobile ? changeSearch : onSearch}
-        expandTrigger={isMobile ? 'click' : props.expandTrigger}
-        prefixCls={prefixCls}
-        popupPrefixCls="tao-cascader"
-        data-tao-cascader=""
-        data-tao-select-engine=""
-        data-tao-control=""
-        data-tao-size={size}
-        data-tao-variant={variant}
-        data-disabled={disabled || undefined}
-        data-tao-error={status === 'error' || undefined}
-        data-tao-warning={status === 'warning' || undefined}
+      <SelectEngine
+        ref={mergedRef as Ref<SelectEngineRef>}
+        base={{
+          ...props,
+          className: cx(className, rootClassName),
+          style,
+          popupClassName: cx(
+            popupClassName ?? dropdownClassName,
+            rootClassName,
+          ),
+          popupStyle: { ...dropdownStyle, ...popupStyle },
+          popupMatchSelectWidth: props.popupMatchSelectWidth ?? matchInputWidth,
+          removeIcon,
+        }}
+        rootAttributes={{ 'data-tao-cascader': '' }}
+        size={size}
+        variant={variant}
+        status={status}
         disabled={disabled}
-        aria-invalid={status === 'error' ? true : props['aria-invalid']}
-        className={cx(className, rootClassName, classes?.root)}
-        style={{ ...semanticStyles?.root, ...style }}
+        direction={direction}
         classNames={classes}
         styles={semanticStyles}
-        checkable={multiple}
-        expandIcon={expandIcon}
-        loadingIcon={loadingIcon}
+        mode={multiple ? 'multiple' : 'single'}
+        values={displayValues}
+        showSearch={!!showSearch && !isMobile}
+        searchValue={isMobile ? '' : searchValue}
+        onSearchChange={(next, composing) => {
+          setInternalSearch(next);
+          if (!composing) (searchConfig.onSearch ?? props.onSearch)?.(next);
+        }}
+        open={!!open && !isMobile}
+        onOpenChange={setOpen}
+        onNavigate={menus.onKeyDown}
+        activeDescendantId={menus.activeId}
+        popupId={popupId}
+        popupRole="listbox"
+        onRemove={(item) => {
+          const path = pathByKey.get(String(item.value));
+          if (path) select(path);
+        }}
+        clear={selectAllowClear(allowClear, clearIcon)}
+        onClear={() => {
+          props.onClear?.();
+          model.commit([]);
+          if (searchValue) changeSearch('', false);
+        }}
         suffix={
-          suffix !== undefined ? (
-            suffix
+          loading ? (
+            <Spinner size="small" />
+          ) : suffix !== undefined ? (
+            renderEngineNode(suffix)
           ) : suffixIcon !== undefined ? (
-            suffixIcon
+            renderEngineNode(suffixIcon)
           ) : showArrow ? (
             <ChevronDownIcon />
           ) : null
         }
-        allowClear={legacySelectAllowClear(
-          allowClear,
-          clearIcon,
-          config.locale.clear,
-        )}
-        removeIcon={removeIcon}
-        notFoundContent={notFoundContent}
-        popupAlign={{
-          overflow: { adjustX: true, adjustY: true, shiftX: 8 },
-          ...props.popupAlign,
-        }}
-        popupClassName={cx(
-          popupClassName ?? dropdownClassName,
-          rootClassName,
-          classes?.popup?.root,
-        )}
-        popupStyle={{
-          ...config.tokenStyle,
-          position: 'absolute',
-          maxWidth: 'calc(100vw - 16px)',
-          zIndex: 'var(--tao-z-index-popup)' as CSSProperties['zIndex'],
-          ...dropdownStyle,
-          ...popupStyle,
-          ...semanticStyles?.popup?.root,
-          ...(isMobile ? { display: 'contents' } : {}),
-        }}
-        popupRender={(menu) => {
-          if (isMobile) {
-            return mobileContainer ? (
-              createPortal(
-                <div data-tao-cascader-popup="" data-tao-cascader-mobile="">
-                  {renderPopup ? renderPopup(menu) : menu}
-                </div>,
-                mobileContainer,
-              )
-            ) : (
-              <></>
-            );
-          }
-          return (
-            <SelectEnginePopup direction={direction} size={size}>
-              <div data-tao-cascader-popup="">
-                {renderPopup ? renderPopup(menu) : menu}
-              </div>
-            </SelectEnginePopup>
-          );
-        }}
-        popupMenuColumnStyle={popupMenuColumnStyle ?? dropdownMenuColumnStyle}
-        onPopupVisibleChange={(next) => {
-          // The portaled Drawer owns mobile dismissal; rc's outside-click handler
-          // cannot distinguish its content from elements outside the anchored popup.
-          if (!isMobile || next) changeOpen(next);
-        }}
+        popup={popup}
+        trigger={children}
       />
       {isMobile && (
         <Drawer
@@ -421,39 +630,7 @@ function InternalCascader<
                 size="large"
                 style={{ width: '100%' }}
                 disabled={disabled}
-                onClick={() => {
-                  if (draft) {
-                    const fields = fillFieldNames(
-                      props.fieldNames as FieldNames,
-                    );
-                    const original = (value ?? []) as SingleValueType[];
-                    const available = (draft as SingleValueType[]).flatMap(
-                      (path) => {
-                        const selected = toPathOptions(
-                          path,
-                          props.options ?? [],
-                          fields,
-                        ).map(({ option }) => option);
-                        const selectable =
-                          selected.every(Boolean) && !selected.at(-1)?.disabled;
-                        return selectable ||
-                          original.some((committed) => isEqual(committed, path))
-                          ? [{ path, selected }]
-                          : [];
-                      },
-                    );
-                    const paths = available.map(({ path }) => path);
-                    if (!isEqual(paths, original)) {
-                      commit(
-                        paths as ChangeArgs[0],
-                        available.map(
-                          ({ selected }) => selected,
-                        ) as ChangeArgs[1],
-                      );
-                    }
-                  }
-                  changeOpen(false);
-                }}
+                onClick={confirmDraft}
               >
                 {config.locale.done}
               </Button>
@@ -470,18 +647,19 @@ function InternalCascader<
               disabled={disabled}
               onChange={(event) => changeSearch(event.target.value)}
               onKeyDown={navigateMobile}
-              onKeyUp={navigateMobile}
             />
           )}
           <fieldset
             data-tao-cascader-mobile-container=""
             dir={direction}
-            ref={setMobileContainer}
             aria-label={config.locale.select}
             tabIndex={showSearch ? -1 : 0}
             onKeyDown={navigateMobile}
-            onKeyUp={navigateMobile}
-          />
+          >
+            <div data-tao-cascader-popup="" data-tao-cascader-mobile="">
+              {renderPopup ? renderPopup(menus.menus) : menus.menus}
+            </div>
+          </fieldset>
         </Drawer>
       )}
     </>
@@ -529,54 +707,55 @@ export function CascaderPanel<
 >(props: CascaderPanelProps<OptionType, ValueField, Multiple>) {
   const config = useTaoInternalConfig();
   const {
-    multiple,
     className,
     rootClassName,
     style,
-    prefixCls = 'tao-cascader',
     disabled = config.disabled,
     notFoundContent = config.locale.noResults,
     expandIcon = <ExpandIcon />,
     loadingIcon = <Spinner size="small" />,
-    value,
-    onChange,
-    ...rest
   } = props;
   const [direction, directionRef] = useTaoDirection(props.direction);
-  type ChangeArgs = Parameters<NonNullable<typeof onChange>>;
+  const idPrefix = `${useId()}-cascader`;
+  const model = useCascaderValue(
+    props as CascaderValueProps<DefaultOptionType, string, boolean>,
+  );
+  const state = model.stateOf(model.rawPaths);
+  const { checkedKeys, halfKeys } = keySets(state);
+  const menus = useCascaderMenus({
+    options: model.options,
+    searchOptions: [],
+    searchValue: '',
+    fields: model.fields,
+    checkedKeys,
+    halfKeys,
+    firstValue: state.checked[0],
+    multiple: model.multiple,
+    changeOnSelect: props.changeOnSelect,
+    expandTrigger: props.expandTrigger,
+    expandIcon,
+    loadingIcon,
+    loadData: props.loadData as never,
+    open: true,
+    disabled,
+    notFoundContent,
+    optionRender: props.optionRender as never,
+    idPrefix,
+    direction,
+    onSelect: (path) => model.commit(model.nextPaths(path, model.rawPaths)),
+    toggleOpen: () => {},
+  });
   return (
     <div
       ref={directionRef}
       data-tao-cascader-panel=""
       data-tao-cascader-popup=""
+      data-tao-empty={!model.options.length || undefined}
       className={cx(className, rootClassName)}
       style={style}
       dir={direction}
     >
-      <RcPanel<OptionType, ValueField, Multiple>
-        {...rest}
-        direction={direction}
-        value={'value' in props ? (value ?? []) : undefined}
-        onChange={
-          onChange &&
-          ((next, selected) =>
-            // The engine keeps the emitted paths as its uncontrolled state.
-            onChange(
-              (next == null
-                ? next
-                : next.map((path) =>
-                    Array.isArray(path) ? [...path] : path,
-                  )) as ChangeArgs[0],
-              selected,
-            ))
-        }
-        prefixCls={prefixCls}
-        checkable={multiple}
-        disabled={disabled}
-        notFoundContent={notFoundContent}
-        expandIcon={expandIcon}
-        loadingIcon={loadingIcon}
-      />
+      {model.options.length ? menus.menus : notFoundContent}
     </div>
   );
 }
@@ -588,7 +767,7 @@ const CascaderComponent = forwardRef(InternalCascader) as <
   props: CascaderAutoProps<OptionType, ValueField> & RefAttributes<CascaderRef>,
 ) => ReactElement;
 export const Cascader = Object.assign(CascaderComponent, {
-  SHOW_PARENT: RcCascaderComponent.SHOW_PARENT,
-  SHOW_CHILD: RcCascaderComponent.SHOW_CHILD,
+  SHOW_PARENT,
+  SHOW_CHILD,
   Panel: CascaderPanel,
-});
+} as const);

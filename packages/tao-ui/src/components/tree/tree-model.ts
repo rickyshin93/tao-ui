@@ -70,7 +70,7 @@ export function getNodeTitle(node: unknown, fieldNames: FilledFieldNames) {
 export function buildEntities<T>(
   treeData: readonly T[] | undefined,
   fieldNames: FilledFieldNames,
-  getKey?: (node: T, pos: string) => Key,
+  getKey?: (node: T, pos: string, parent?: TreeEntity<T>) => Key,
 ): TreeEntities<T> {
   const map = new Map<string, TreeEntity<T>>();
   const list: TreeEntity<T>[] = [];
@@ -81,7 +81,7 @@ export function buildEntities<T>(
     nodes.map((node, index) => {
       const pos = parent ? `${parent.pos}-${index}` : `0-${index}`;
       const raw = (node as Record_)[fieldNames.key] as Key | undefined;
-      const key = getKey ? getKey(node, pos) : (raw ?? pos);
+      const key = getKey ? getKey(node, pos, parent) : (raw ?? pos);
       const entity: TreeEntity<T> = {
         key,
         node,

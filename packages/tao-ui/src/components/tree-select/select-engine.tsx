@@ -228,11 +228,14 @@ export interface SelectEngineProps {
   popupAttributes?: DataAttributes;
   /** AutoComplete's custom input element. */
   customInput?: ReactElement;
+  /** Cascader's custom trigger; replaces the whole selector. */
+  trigger?: ReactElement;
   /** Exposes popup scrolling to the component's ref. */
   scrollTo?: SelectEngineRef['scrollTo'];
 }
 
 type InputProps = Record<string, unknown> & {
+  onClick?: (event: never) => void;
   onChange?: (event: ChangeEvent<HTMLInputElement>) => void;
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
   onCompositionStart?: (event: SyntheticEvent) => void;
@@ -273,6 +276,7 @@ export const SelectEngine = forwardRef(function SelectEngine(
     popup,
     popupAttributes,
     customInput,
+    trigger,
     scrollTo,
   } = props;
   const { locale } = useTaoConfig();
@@ -564,102 +568,134 @@ export const SelectEngine = forwardRef(function SelectEngine(
     if (document.activeElement !== inputRef.current) inputRef.current?.focus();
   };
 
+  const closeOnBlur = (event: FocusEvent) => {
+    const next = event.relatedTarget as Node | null;
+    if (
+      open &&
+      !rootRef.current?.contains(next) &&
+      !popupRef.current?.contains(next)
+    )
+      onOpenChange(false);
+  };
+
+  const anchor = trigger
+    ? cloneElement(
+        trigger as ReactElement<InputProps>,
+        {
+          ...rootAttributes,
+          ref: mergeRefs(getNodeRef(trigger) ?? undefined, rootRef, inputRef),
+          'aria-haspopup': popupRole,
+          'aria-expanded': open,
+          'aria-controls': open ? popupId : undefined,
+          'aria-activedescendant': open ? activeDescendantId : undefined,
+          onClick: (event: never) => {
+            (trigger.props as InputProps).onClick?.(event);
+            if (!disabled) onOpenChange(!open);
+          },
+          onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
+            (trigger.props as InputProps).onKeyDown?.(event);
+            handleKeyDown(event);
+          },
+          onBlur: (event: FocusEvent) => {
+            (trigger.props as InputProps).onBlur?.(event);
+            closeOnBlur(event);
+          },
+        } as InputProps,
+      )
+    : null;
+
   return (
     <Popover.Root open={open} onOpenChange={onOpenChange}>
       <Popover.Anchor asChild>
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: the trigger forwards pointer input to its combobox input. */}
-        <div
-          ref={rootRef}
-          dir={direction}
-          {...rootAttributes}
-          data-tao-select-engine={custom ? undefined : ''}
-          data-tao-control={custom ? undefined : ''}
-          data-tao-multiple={multiple || undefined}
-          data-tao-open={open || undefined}
-          data-tao-size={size}
-          data-tao-variant={variant}
-          data-disabled={disabled || undefined}
-          data-tao-error={status === 'error' || undefined}
-          data-tao-warning={status === 'warning' || undefined}
-          title={base.title}
-          className={cx(base.className, classNames?.root)}
-          style={{ ...styles?.root, ...base.style }}
-          onKeyDown={base.onKeyDown}
-          onKeyUp={base.onKeyUp}
-          onMouseEnter={base.onMouseEnter}
-          onMouseLeave={base.onMouseLeave}
-          onFocus={base.onFocus}
-          onBlur={(event) => {
-            base.onBlur?.(event);
-            const next = event.relatedTarget as Node | null;
-            if (
-              open &&
-              !rootRef.current?.contains(next) &&
-              !popupRef.current?.contains(next)
-            )
-              onOpenChange(false);
-          }}
-          onMouseDown={(event) => {
-            base.onMouseDown?.(event);
-            if (disabled) return;
-            // Keep focus on the input when pressing other trigger parts.
-            if (event.target !== inputRef.current) {
-              event.preventDefault();
-              focusInput();
-            }
-          }}
-          onClick={(event) => {
-            base.onClick?.(event);
-            if (disabled) return;
-            const keepOpen =
-              open &&
-              event.target === inputRef.current &&
-              (showSearch || mode === 'combobox');
-            if (!keepOpen) onOpenChange(!open);
-          }}
-        >
-          {base.prefix != null && (
-            <span
-              data-tao-select-engine-prefix=""
-              className={cx(classNames?.prefix)}
-              style={styles?.prefix}
-            >
-              {base.prefix}
-            </span>
-          )}
-          {content}
-          {showClear && (
-            <button
-              type="button"
-              tabIndex={-1}
-              aria-label={locale.clear}
-              data-tao-select-engine-clear=""
-              className={cx(classNames?.clear)}
-              style={styles?.clear}
-              onMouseDown={(event) => {
+        {anchor ?? (
+          // biome-ignore lint/a11y/noStaticElementInteractions: the trigger forwards pointer input to its combobox input.
+          <div
+            ref={rootRef}
+            dir={direction}
+            {...rootAttributes}
+            data-tao-select-engine={custom ? undefined : ''}
+            data-tao-control={custom ? undefined : ''}
+            data-tao-multiple={multiple || undefined}
+            data-tao-open={open || undefined}
+            data-tao-size={size}
+            data-tao-variant={variant}
+            data-disabled={disabled || undefined}
+            data-tao-error={status === 'error' || undefined}
+            data-tao-warning={status === 'warning' || undefined}
+            title={base.title}
+            className={cx(base.className, classNames?.root)}
+            style={{ ...styles?.root, ...base.style }}
+            onKeyDown={base.onKeyDown}
+            onKeyUp={base.onKeyUp}
+            onMouseEnter={base.onMouseEnter}
+            onMouseLeave={base.onMouseLeave}
+            onFocus={base.onFocus}
+            onBlur={(event) => {
+              base.onBlur?.(event);
+              closeOnBlur(event);
+            }}
+            onMouseDown={(event) => {
+              base.onMouseDown?.(event);
+              if (disabled) return;
+              // Keep focus on the input when pressing other trigger parts.
+              if (event.target !== inputRef.current) {
                 event.preventDefault();
-                event.stopPropagation();
-              }}
-              onClick={(event) => {
-                event.stopPropagation();
-                onClear();
                 focusInput();
-              }}
-            >
-              {clear.clearIcon}
-            </button>
-          )}
-          {suffix != null && suffix !== false && (
-            <span
-              data-tao-select-engine-suffix=""
-              aria-hidden="true"
-              className={cx(classNames?.suffix)}
-              style={styles?.suffix}
-            >
-              {suffix}
-            </span>
-          )}
-        </div>
+              }
+            }}
+            onClick={(event) => {
+              base.onClick?.(event);
+              if (disabled) return;
+              const keepOpen =
+                open &&
+                event.target === inputRef.current &&
+                (showSearch || mode === 'combobox');
+              if (!keepOpen) onOpenChange(!open);
+            }}
+          >
+            {base.prefix != null && (
+              <span
+                data-tao-select-engine-prefix=""
+                className={cx(classNames?.prefix)}
+                style={styles?.prefix}
+              >
+                {base.prefix}
+              </span>
+            )}
+            {content}
+            {showClear && (
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-label={locale.clear}
+                data-tao-select-engine-clear=""
+                className={cx(classNames?.clear)}
+                style={styles?.clear}
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                }}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onClear();
+                  focusInput();
+                }}
+              >
+                {clear.clearIcon}
+              </button>
+            )}
+            {suffix != null && suffix !== false && (
+              <span
+                data-tao-select-engine-suffix=""
+                aria-hidden="true"
+                className={cx(classNames?.suffix)}
+                style={styles?.suffix}
+              >
+                {suffix}
+              </span>
+            )}
+          </div>
+        )}
       </Popover.Anchor>
       <Popover.Portal container={container}>
         <TaoPortalScope asChild direction={direction}>
