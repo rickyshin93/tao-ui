@@ -230,8 +230,8 @@ export interface TreeViewInternals {
   itemIdPrefix?: string;
   renderSwitcher?: (props: TreeNodeProps) => ReactNode;
   rootAttributes?: Record<`data-${string}`, string | boolean | undefined>;
-  /** Treat clicks on unselectable checkable rows like TreeSelect. */
-  onRowsChange?: (rows: FlatTreeNode<AnyNode>[]) => void;
+  /** Extra disabled state, e.g. TreeSelect's maxCount. */
+  isNodeDisabled?: (node: AnyNode) => boolean;
 }
 
 export interface TreeInternalRef extends TreeRef {
@@ -493,10 +493,6 @@ export const TreeView = forwardRef(function TreeView(
     () => flattenTree(entities, expandedKeys),
     [entities, expandedKeys],
   );
-  const onRowsChange = internals?.onRowsChange;
-  useLayoutEffect(() => {
-    onRowsChange?.(flattenNodes);
-  }, [flattenNodes, onRowsChange]);
 
   // ---- node state ----
   const nodeProps = (entity: TreeEntity<AnyNode>): TreeNodeProps => {
@@ -524,7 +520,8 @@ export const TreeView = forwardRef(function TreeView(
       pos: entity.pos,
       active: activeKey !== null && String(activeKey) === String(key),
       isLeaf: isLeafNode(node.isLeaf, loadData, hasChildren, loaded),
-      disabled: disabled || !!node.disabled,
+      disabled:
+        disabled || !!node.disabled || !!internals?.isNodeDisabled?.(node),
       checkable: checkable && node.checkable !== false,
       selectable: node.selectable ?? selectable,
     };
