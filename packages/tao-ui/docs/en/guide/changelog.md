@@ -1,11 +1,21 @@
 ---
 title: Changelog
-description: Version history for @rockshin/tao-ui, including fixes for uploads, selection, forms and overlays.
+description: Version history for @rockshin/tao-ui, including CSS imports, browser support, and component fixes.
 ---
 
 # Changelog
 
 User-facing changes for `@rockshin/tao-ui`, listed by release. Dates use UTC+8.
+
+## 0.1.0
+
+2026-12-05
+
+- Component imports include their own styles and shared theme tokens. Shared control styles load with form controls. Rspack and Webpack can also remove unused component styles from root imports. The package exports `@rockshin/tao-ui/theme.css` and `@rockshin/tao-ui/control.css` for explicit imports.
+- Tao UI styles use CSS cascade layers. If your application defines its own layers for component overrides, order them after Tao UI's `components` layer. The build targets Chrome and Edge 111+, Safari 16.2+, and Firefox 113+.
+- Carousel, Card tabs, List pagination, Listy, Mentions, notifications, Rate, Slider, and Tour now use internal implementations. This reduces the runtime dependencies and the JavaScript consumers bundle for these components.
+
+[Compare changes](https://github.com/rickyshin93/tao-ui/compare/v0.0.60...v0.1.0)
 
 ## 0.0.60
 

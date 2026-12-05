@@ -1,11 +1,21 @@
 ---
 title: 更新日志
-description: 查看 @rockshin/tao-ui 各版本的更新，包括上传、选择、表单和弹层修复。
+description: 查看 @rockshin/tao-ui 各版本的更新，包括样式导入、浏览器支持和组件修复。
 ---
 
 # 更新日志
 
 按版本记录 `@rockshin/tao-ui` 的用户可见变更。日期使用 UTC+8。
+
+## 0.1.0
+
+2026-12-05
+
+- 按组件导入会加载该组件的样式和共享主题变量，表单控件同时加载共享控件样式。Rspack 和 Webpack 也能从包根入口移除未使用的组件样式。需要显式导入时，可使用 `@rockshin/tao-ui/theme.css` 和 `@rockshin/tao-ui/control.css`。
+- 组件库样式采用 CSS 级联层。如果应用把组件覆盖样式写在自定义层里，请将该层排在组件库的 `components` 层之后。构建目标为 Chrome 和 Edge 111+、Safari 16.2+、Firefox 113+。
+- Carousel、Card 页签、List 分页、Listy、Mentions、通知、Rate、Slider 和 Tour 改用组件库内部实现，减少运行时依赖和这些组件打进应用的 JavaScript。
+
+[查看版本差异](https://github.com/rickyshin93/tao-ui/compare/v0.0.60...v0.1.0)
 
 ## 0.0.60
 

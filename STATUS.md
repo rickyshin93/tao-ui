@@ -1,6 +1,7 @@
 # STATUS
 
 ## Doing
+- Release tao-ui 0.1.0 and tao-icons 0.1.5. Verify local gates, release workflows, and installable npm tarballs.
 - Commerce bilingual switch and responsive fixes implemented; desktop/mobile browser checks and required gates passed. Fixed customer action icon color and checked light/dark themes. Real-device and complete interaction acceptance remain open.
 
 ## Next
