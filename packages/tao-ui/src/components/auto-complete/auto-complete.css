@@ -2,7 +2,7 @@
   [data-tao-auto-complete] {
     cursor: text;
   }
-  [data-tao-auto-complete] > [class*="-content"] {
+  [data-tao-auto-complete] > [data-tao-select-engine-content] {
     min-height: calc(
       var(--tao-engine-font-size, var(--tao-font-size-base)) *
       var(--tao-line-height)
@@ -18,16 +18,21 @@
     border: 0;
     box-shadow: none;
   }
-  [data-tao-auto-complete][data-tao-custom-input] [class$="-input"] {
+  [data-tao-auto-complete][data-tao-custom-input]
+    [data-tao-select-engine-search] {
     position: relative;
+    flex: 1;
+    min-width: 0;
   }
-  [data-tao-auto-complete][data-tao-custom-input] > [class*="-content"] {
+  [data-tao-auto-complete][data-tao-custom-input]
+    > [data-tao-select-engine-content] {
     overflow: visible;
     flex: 1;
     min-width: 0;
   }
   [data-tao-auto-complete][data-tao-custom-input] textarea {
     display: block;
+    width: 100%;
     resize: vertical;
   }
 }
