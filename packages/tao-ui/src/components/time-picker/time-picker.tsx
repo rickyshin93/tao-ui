@@ -59,9 +59,10 @@ export interface TimePickerLocaleConfig {
 /** Exposes the popup state so dialogs can leave Escape to an open picker. */
 function usePopupState(
   open: boolean | undefined,
+  defaultOpen: boolean | undefined,
   onOpenChange: ((open: boolean) => void) | undefined,
 ) {
-  const [innerOpen, setInnerOpen] = useState(false);
+  const [innerOpen, setInnerOpen] = useState(defaultOpen ?? false);
   return {
     'aria-haspopup': 'dialog' as const,
     'aria-expanded': open ?? innerOpen,
@@ -288,7 +289,6 @@ const SingleTimePicker = forwardRef<TimePickerRef, TimePickerProps>(
         ? props.styles({ props })
         : props.styles;
     const appearance = useAppearance(props, names, semanticStyles);
-    const popupState = usePopupState(props.open, props.onOpenChange);
     const {
       locale,
       size,
@@ -320,6 +320,11 @@ const SingleTimePicker = forwardRef<TimePickerRef, TimePickerProps>(
       style,
       ...rest
     } = props;
+    const popupState = usePopupState(
+      disabled ? false : props.open,
+      props.defaultOpen,
+      props.onOpenChange,
+    );
     void [
       size,
       variant,
@@ -349,6 +354,7 @@ const SingleTimePicker = forwardRef<TimePickerRef, TimePickerProps>(
         data-tao-error={status === 'error' || undefined}
         data-tao-warning={status === 'warning' || undefined}
         data-disabled={disabled || undefined}
+        data-state={popupState['aria-expanded'] ? 'open' : 'closed'}
         className={cx(names?.root, className, props.rootClassName)}
         style={{ ...semanticStyles?.root, ...style }}
       >
@@ -432,7 +438,6 @@ export const TimeRangePicker = forwardRef<
   const semanticStyles =
     typeof props.styles === 'function' ? props.styles({ props }) : props.styles;
   const appearance = useAppearance(props, names, semanticStyles);
-  const popupState = usePopupState(props.open, props.onOpenChange);
   const {
     locale,
     size,
@@ -457,6 +462,14 @@ export const TimeRangePicker = forwardRef<
     style,
     ...rest
   } = props;
+  const allDisabled =
+    disabled === true ||
+    (Array.isArray(disabled) && disabled[0] && disabled[1]);
+  const popupState = usePopupState(
+    allDisabled ? false : props.open,
+    props.defaultOpen,
+    props.onOpenChange,
+  );
   void [
     size,
     variant,
@@ -485,11 +498,8 @@ export const TimeRangePicker = forwardRef<
       data-tao-variant={appearance.variant}
       data-tao-error={status === 'error' || undefined}
       data-tao-warning={status === 'warning' || undefined}
-      data-disabled={
-        disabled === true ||
-        (Array.isArray(disabled) && disabled[0] && disabled[1]) ||
-        undefined
-      }
+      data-disabled={allDisabled || undefined}
+      data-state={popupState['aria-expanded'] ? 'open' : 'closed'}
       className={cx(names?.root, className, props.rootClassName)}
       style={{ ...semanticStyles?.root, ...style }}
     >

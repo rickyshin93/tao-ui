@@ -73,10 +73,32 @@
     outline: var(--tao-ring-width) solid var(--tao-control-outline);
     border-radius: var(--tao-radius-sm);
   }
+  [data-tao-time-picker][data-state="closed"] span[class*="-suffix"] {
+    visibility: hidden;
+  }
+  [data-tao-time-picker] span[class*="-suffix"]:has(+ button[class*="-clear"]) {
+    display: none;
+  }
+  [data-tao-time-picker][data-state="closed"]
+    button[class*="-clear"]:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
   @media (hover: hover) and (pointer: fine) {
     [data-tao-time-picker]:not(:hover) [class*="-clear"]:not(:focus-visible) {
       opacity: 0;
       pointer-events: none;
+    }
+    [data-tao-time-picker]:not(:hover)
+      span[class*="-suffix"]:has(
+        + button[class*="-clear"]:not(:focus-visible)
+      ) {
+      display: inline-flex;
+    }
+    [data-tao-time-picker]:not(:hover)
+      span[class*="-suffix"]
+      + button[class*="-clear"]:not(:focus-visible) {
+      position: absolute;
     }
   }
   [data-tao-time-picker] [class*="-range-separator"] {

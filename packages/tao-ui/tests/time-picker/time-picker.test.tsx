@@ -140,6 +140,7 @@ test('semantic callbacks and custom panels retain provider theme and locale', as
   expect(container.querySelector('[data-tao-time-picker]')).toHaveClass(
     'size-small',
   );
+  expect(screen.getByRole('textbox')).toHaveAttribute('aria-expanded', 'true');
   expect(screen.getByRole('textbox')).toHaveStyle({ color: 'red' });
   const panel = await screen.findByText('Extra controls');
   expect(panel.closest('[data-tao-time-popup]')).toHaveAttribute(

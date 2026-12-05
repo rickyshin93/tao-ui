@@ -7,6 +7,14 @@ description: 查看 @rockshin/tao-ui 各版本的更新，包括样式导入、�
 
 按版本记录 `@rockshin/tao-ui` 的用户可见变更。日期使用 UTC+8。
 
+## 0.1.2
+
+2026-12-06
+
+- [TimePicker 和 TimePicker.RangePicker](/zh/components/time-picker) 在面板收起时隐藏右侧图标。时钟和清除按钮共用一个位置，键盘聚焦清除按钮时仍可显示并操作。
+
+[查看版本差异](https://github.com/rickyshin93/tao-ui/compare/v0.1.1...v0.1.2)
+
 ## 0.1.1
 
 2026-12-05

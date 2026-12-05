@@ -7,6 +7,14 @@ description: Version history for @rockshin/tao-ui, including CSS imports, browse
 
 User-facing changes for `@rockshin/tao-ui`, listed by release. Dates use UTC+8.
 
+## 0.1.2
+
+2026-12-06
+
+- [TimePicker and TimePicker.RangePicker](/components/time-picker) hide trailing icons when the panel closes. The clock and clear button share one spot, and keyboard focus still reveals the clear button.
+
+[Compare changes](https://github.com/rickyshin93/tao-ui/compare/v0.1.1...v0.1.2)
+
 ## 0.1.1
 
 2026-12-05
