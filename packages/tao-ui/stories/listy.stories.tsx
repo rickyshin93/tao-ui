@@ -7,7 +7,7 @@ const meta = {
   tags: ['autodocs'],
 } satisfies Meta<typeof Listy>;
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<typeof Listy>;
 const items = Array.from({ length: 500 }, (_, i) => ({
   id: i,
   title: `Record ${i + 1}`,

@@ -19,7 +19,7 @@ const meta = {
     treeData,
     placeholder: 'Choose a team',
     style: { width: 320 },
-    treeDefaultExpandAll,
+    treeDefaultExpandAll: true,
   },
 } satisfies Meta<typeof TreeSelect>;
 export default meta;

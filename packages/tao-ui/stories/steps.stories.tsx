@@ -105,7 +105,7 @@ export const IconRender: StoryObj = {
 export const TitlePlacement: StoryObj = {
   name: 'Title placement',
   render: () => (
-    <Stack gap="xl">
+    <Stack gap="lg">
       <Steps items={basicItems} current={1} titlePlacement="horizontal" />
       <Steps items={basicItems} current={1} titlePlacement="vertical" />
     </Stack>
@@ -185,7 +185,7 @@ export const Panel: StoryObj = {
     function Demo() {
       const [current, setCurrent] = useState(1);
       return (
-        <Stack gap="xl">
+        <Stack gap="lg">
           <Steps
             type="panel"
             current={current}
@@ -221,7 +221,7 @@ export const Inline: StoryObj = {
     function Demo() {
       const [current, setCurrent] = useState(1);
       return (
-        <Stack gap="xl">
+        <Stack gap="lg">
           <Steps
             type="inline"
             current={current}
@@ -265,7 +265,7 @@ export const MaxCount: StoryObj = {
 
 export const Variants: StoryObj = {
   render: () => (
-    <Stack gap="xl">
+    <Stack gap="lg">
       <Steps items={basicItems} current={1} variant="filled" />
       <Steps items={basicItems} current={1} variant="outlined" />
     </Stack>
@@ -274,7 +274,7 @@ export const Variants: StoryObj = {
 
 export const Sizes: StoryObj = {
   render: () => (
-    <Stack gap="xl">
+    <Stack gap="lg">
       <div>
         <p style={{ fontSize: 13, color: '#888', marginBottom: 8 }}>small</p>
         <Steps items={basicItems} current={1} size="small" />
@@ -306,7 +306,7 @@ export const DisabledStep: StoryObj = {
 
 export const Ellipsis: StoryObj = {
   render: () => (
-    <Stack gap="xl">
+    <Stack gap="lg">
       <div style={{ maxWidth: 520 }}>
         <Steps items={basicItems} current={1} ellipsis />
       </div>

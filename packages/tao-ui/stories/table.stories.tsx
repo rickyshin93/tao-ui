@@ -52,7 +52,7 @@ export const Bordered: StoryObj = {
 export const Variants: StoryObj = {
   name: 'Variants (filled / outlined / borderless / modern)',
   render: () => (
-    <Stack gap="xl">
+    <Stack gap="lg">
       <div>
         <p style={{ fontSize: 13, color: '#888', marginBottom: 8 }}>
           filled（默认 / 灰底表头）
@@ -219,7 +219,7 @@ export const Minimal: StoryObj = {
 
 export const Sizes: StoryObj = {
   render: () => (
-    <Stack gap="xl">
+    <Stack gap="lg">
       <div>
         <p style={{ fontSize: 13, color: '#888', marginBottom: 8 }}>small</p>
         <Table

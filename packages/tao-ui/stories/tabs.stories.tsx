@@ -63,7 +63,7 @@ export const DisabledTab: StoryObj = {
 
 export const Sizes: StoryObj = {
   render: () => (
-    <Stack gap="xl">
+    <Stack gap="lg">
       <div>
         <p style={{ fontSize: 13, color: '#888', marginBottom: 8 }}>small</p>
         <Tabs items={basicItems} size="small" />
@@ -85,7 +85,7 @@ export const Sizes: StoryObj = {
 export const CardSizes: StoryObj = {
   name: 'Card Variant Sizes',
   render: () => (
-    <Stack gap="xl">
+    <Stack gap="lg">
       <div>
         <p style={{ fontSize: 13, color: '#888', marginBottom: 8 }}>small</p>
         <Tabs items={basicItems} variant="card" size="small" />
