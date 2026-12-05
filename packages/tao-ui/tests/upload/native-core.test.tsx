@@ -1,0 +1,441 @@
+import { afterEach, beforeEach, expect, rstest, test } from '@rstest/core';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { createRef } from 'react';
+import {
+  Upload,
+  type UploadFile,
+  type UploadProps,
+  type UploadRef,
+} from '../../src/components/upload/upload';
+
+type Request = Parameters<NonNullable<UploadProps['customRequest']>>[0];
+
+class FakeXhr {
+  static instances: FakeXhr[] = [];
+  upload: { onprogress?: (event: Record<string, number>) => void } = {};
+  headers: Record<string, string> = {};
+  withCredentials = false;
+  status = 0;
+  responseText = '';
+  response = '';
+  method = '';
+  url = '';
+  async?: boolean;
+  body?: FormData;
+  aborted = false;
+  onload?: () => void;
+  onerror?: (event: unknown) => void;
+  constructor() {
+    FakeXhr.instances.push(this);
+  }
+  open(method: string, url: string, async: boolean) {
+    Object.assign(this, { method, url, async });
+  }
+  setRequestHeader(name: string, value: string) {
+    this.headers[name] = value;
+  }
+  send(body: FormData) {
+    this.body = body;
+  }
+  abort() {
+    this.aborted = true;
+  }
+}
+
+const originalXhr = globalThis.XMLHttpRequest;
+beforeEach(() => {
+  FakeXhr.instances = [];
+  globalThis.XMLHttpRequest = FakeXhr as unknown as typeof XMLHttpRequest;
+});
+afterEach(() => {
+  globalThis.XMLHttpRequest = originalXhr;
+});
+
+const input = (container: HTMLElement) =>
+  container.querySelector<HTMLInputElement>('input[type=file]')!;
+const choose = (container: HTMLElement, files: File[]) =>
+  fireEvent.change(input(container), { target: { files } });
+const zone = (container: HTMLElement) =>
+  container.querySelector('[data-tao-upload-trigger] > span')!;
+const statusOf = (name: string) =>
+  screen.getByText(name).closest('[data-tao-upload-item]');
+
+test('default request posts multipart data with headers, credentials and progress', async () => {
+  const changes: UploadFile[] = [];
+  const { container } = render(
+    <Upload
+      action="/api/files"
+      method="put"
+      name="document"
+      headers={{ Authorization: 'Bearer token' }}
+      data={{ folder: 'docs', tags: ['a', 'b'] }}
+      withCredentials
+      onChange={({ file }) => changes.push(file)}
+    />,
+  );
+  const file = new File(['body'], 'guide.txt', { type: 'text/plain' });
+  choose(container, [file]);
+  await waitFor(() => expect(FakeXhr.instances).toHaveLength(1));
+  const [xhr] = FakeXhr.instances;
+  expect([xhr.method, xhr.url, xhr.async]).toEqual(['put', '/api/files', true]);
+  expect(xhr.withCredentials).toBe(true);
+  expect(xhr.headers).toEqual({
+    'X-Requested-With': 'XMLHttpRequest',
+    Authorization: 'Bearer token',
+  });
+  expect(xhr.body!.get('folder')).toBe('docs');
+  expect(xhr.body!.getAll('tags[]')).toEqual(['a', 'b']);
+  const sent = xhr.body!.get('document') as File;
+  expect(sent.name).toBe('guide.txt');
+  expect(await sent.text()).toBe('body');
+
+  act(() => xhr.upload.onprogress?.({ loaded: 25, total: 100 }));
+  expect(changes.at(-1)).toMatchObject({ status: 'uploading', percent: 25 });
+  xhr.status = 201;
+  xhr.responseText = '{"id":"saved"}';
+  act(() => xhr.onload?.());
+  expect(changes.at(-1)).toMatchObject({
+    status: 'done',
+    percent: 100,
+    response: { id: 'saved' },
+  });
+  expect(changes.at(-1)!.xhr).toBe(xhr);
+});
+
+test('default request omits null headers and reports HTTP and network failures', async () => {
+  const changes: UploadFile[] = [];
+  const { container } = render(
+    <Upload
+      multiple
+      action="/api"
+      headers={{ 'X-Requested-With': null as unknown as string }}
+      onChange={({ file }) => changes.push(file)}
+    />,
+  );
+  choose(container, [new File(['a'], 'http.txt'), new File(['b'], 'net.txt')]);
+  await waitFor(() => expect(FakeXhr.instances).toHaveLength(2));
+  const [http, network] = FakeXhr.instances;
+  expect(http.headers).toEqual({});
+  expect(http.method).toBe('post');
+  http.status = 500;
+  http.responseText = 'Server broke';
+  act(() => http.onload?.());
+  const failed = changes.find(
+    (file) => file.name === 'http.txt' && file.status === 'error',
+  )!;
+  expect(failed.response).toBe('Server broke');
+  expect(failed.error?.message).toMatch(/^cannot post \/api 500/);
+  expect((failed.error as Error & { status?: number }).status).toBe(500);
+  act(() => network.onerror?.(new Event('error')));
+  expect(statusOf('net.txt')).toHaveAttribute('data-status', 'error');
+});
+
+test('action functions resolve per file and removal aborts the default request', async () => {
+  const { container, unmount } = render(
+    <Upload multiple action={async (file) => `/upload/${file.name}`} />,
+  );
+  choose(container, [new File(['a'], 'one.txt'), new File(['b'], 'two.txt')]);
+  await waitFor(() => expect(FakeXhr.instances).toHaveLength(2));
+  expect(FakeXhr.instances.map((xhr) => xhr.url)).toEqual([
+    '/upload/one.txt',
+    '/upload/two.txt',
+  ]);
+  fireEvent.click(screen.getByRole('button', { name: 'Remove file one.txt' }));
+  await waitFor(() => expect(FakeXhr.instances[0].aborted).toBe(true));
+  expect(FakeXhr.instances[1].aborted).toBe(false);
+  unmount();
+  expect(FakeXhr.instances[1].aborted).toBe(true);
+});
+
+test('beforeUpload can resolve true, transform into a Blob, or reject', async () => {
+  const requests: Request[] = [];
+  const changes: UploadFile[] = [];
+  const beforeUpload = rstest.fn<NonNullable<UploadProps['beforeUpload']>>(
+    async (file, list) => {
+      expect(list.map((item) => item.name)).toEqual([
+        'keep.txt',
+        'blob.txt',
+        'reject.txt',
+      ]);
+      if (file.name === 'blob.txt')
+        return new Blob(['converted'], { type: 'text/csv' });
+      if (file.name === 'reject.txt') throw new Error('nope');
+      return true;
+    },
+  );
+  const { container } = render(
+    <Upload
+      multiple
+      beforeUpload={beforeUpload}
+      customRequest={(options) => {
+        requests.push(options);
+      }}
+      onChange={({ file }) => changes.push(file)}
+    />,
+  );
+  const keep = new File(['keep'], 'keep.txt', { type: 'text/plain' });
+  choose(container, [
+    keep,
+    new File(['blob'], 'blob.txt', { type: 'text/plain' }),
+    new File(['reject'], 'reject.txt'),
+  ]);
+  await waitFor(() => expect(requests).toHaveLength(2));
+  expect(requests[0].file).toBe(keep);
+  expect(requests[0].filename).toBe('file');
+  expect(requests[0].method).toBe('post');
+  const transformed = requests[1].file as File & { uid: string };
+  expect(transformed).toBeInstanceOf(File);
+  expect(transformed.name).toBe('blob.txt');
+  expect(transformed.type).toBe('text/plain');
+  expect(await transformed.text()).toBe('converted');
+  const uids = changes.map((file) => file.uid);
+  expect(new Set(uids).size).toBe(3);
+  expect(transformed.uid).toBe(
+    changes.find((file) => file.name === 'blob.txt')!.uid,
+  );
+  expect(statusOf('reject.txt')).not.toHaveAttribute('data-status');
+});
+
+test('drop filters by accept, keeps one file unless multiple, and reports onDrop', async () => {
+  const changes: string[] = [];
+  const props = {
+    accept: '.png,image/jpeg,.JPG',
+    beforeUpload: () => false as const,
+    onChange: ({ file }: { file: UploadFile }) => changes.push(file.name),
+  };
+  const files = [
+    new File(['a'], 'a.png', { type: 'image/png' }),
+    new File(['b'], 'b.txt', { type: 'text/plain' }),
+    new File(['c'], 'c.jpeg', { type: 'image/jpeg' }),
+    new File(['d'], 'd.jpg'),
+  ];
+  const { container, rerender } = render(<Upload.Dragger {...props} />);
+  fireEvent.drop(zone(container), { dataTransfer: { files, items: [] } });
+  await waitFor(() => expect(changes).toEqual(['a.png']));
+  rerender(<Upload.Dragger {...props} multiple />);
+  changes.length = 0;
+  fireEvent.drop(zone(container), { dataTransfer: { files, items: [] } });
+  await waitFor(() => expect(changes).toEqual(['a.png', 'c.jpeg', 'd.jpg']));
+});
+
+test('accept config filters selected files and native mode accepts everything', async () => {
+  const changes: string[] = [];
+  const filter = (file: File) => file.name.startsWith('ok');
+  const onChange = ({ file }: { file: UploadFile }) => changes.push(file.name);
+  const files = [new File(['a'], 'ok.bin'), new File(['b'], 'no.bin')];
+  const { container, rerender } = render(
+    <Upload
+      multiple
+      accept={{ format: '.bin', filter }}
+      beforeUpload={() => false}
+      onChange={onChange}
+    />,
+  );
+  expect(input(container)).toHaveAttribute('accept', '.bin');
+  choose(container, files);
+  await waitFor(() => expect(changes).toEqual(['ok.bin']));
+  changes.length = 0;
+  rerender(
+    <Upload
+      multiple
+      accept={{ format: '.png', filter: 'native' }}
+      beforeUpload={() => false}
+      onChange={onChange}
+    />,
+  );
+  fireEvent.drop(zone(container), {
+    dataTransfer: { files, items: [] },
+  });
+  await waitFor(() => expect(changes).toEqual(['ok.bin', 'no.bin']));
+  changes.length = 0;
+  rerender(
+    <Upload
+      multiple
+      accept=".png"
+      beforeUpload={() => false}
+      onChange={onChange}
+    />,
+  );
+  // The native picker already applies `accept`; selected files are not re-filtered.
+  choose(container, files);
+  await waitFor(() => expect(changes).toEqual(['ok.bin', 'no.bin']));
+});
+
+test('directory drops traverse nested entries and keep relative paths', async () => {
+  const requests: Request[] = [];
+  const fileEntry = (path: string, type = '') => ({
+    isFile: true,
+    isDirectory: false,
+    fullPath: path,
+    file: (done: (file: File) => void) =>
+      done(new File([path], path.split('/').pop()!, { type })),
+  });
+  const directory = (entries: unknown[]) => ({
+    isFile: false,
+    isDirectory: true,
+    createReader: () => {
+      let read = false;
+      return {
+        readEntries: (done: (items: unknown[]) => void) => {
+          done(read ? [] : entries);
+          read = true;
+        },
+      };
+    },
+  });
+  const tree = directory([
+    fileEntry('/assets/logo.png', 'image/png'),
+    fileEntry('/assets/notes.txt', 'text/plain'),
+    directory([fileEntry('/assets/icons/star.png', 'image/png')]),
+  ]);
+  const { container } = render(
+    <Upload
+      directory
+      accept=".png"
+      customRequest={(options) => {
+        requests.push(options);
+      }}
+    />,
+  );
+  expect(input(container)).toHaveAttribute('webkitdirectory');
+  fireEvent.drop(zone(container), {
+    dataTransfer: {
+      files: [],
+      items: [{ kind: 'file', webkitGetAsEntry: () => tree }],
+    },
+  });
+  await waitFor(() => expect(requests).toHaveLength(2));
+  expect(
+    requests.map((request) => (request.file as File).webkitRelativePath),
+  ).toEqual(['assets/logo.png', 'assets/icons/star.png']);
+});
+
+test('the trigger opens the picker by click and Enter unless disabled or opted out', () => {
+  const click = rstest
+    .spyOn(HTMLInputElement.prototype, 'click')
+    .mockImplementation(() => {});
+  try {
+    const { container, rerender } = render(
+      <Upload hasControlInside={false}>Pick</Upload>,
+    );
+    const trigger = zone(container);
+    expect(trigger).toHaveAttribute('role', 'button');
+    expect(trigger).toHaveAttribute('tabindex', '0');
+    fireEvent.click(trigger);
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+    fireEvent.keyDown(trigger, { key: 'a' });
+    expect(click).toHaveBeenCalledTimes(2);
+    rerender(
+      <Upload hasControlInside={false} openFileDialogOnClick={false}>
+        Pick
+      </Upload>,
+    );
+    fireEvent.click(zone(container));
+    rerender(
+      <Upload hasControlInside={false} disabled>
+        Pick
+      </Upload>,
+    );
+    expect(zone(container)).not.toHaveAttribute('tabindex');
+    fireEvent.click(zone(container));
+    expect(click).toHaveBeenCalledTimes(2);
+    rerender(<Upload>Pick</Upload>);
+    expect(zone(container)).not.toHaveAttribute('role');
+    expect(zone(container)).not.toHaveAttribute('tabindex');
+  } finally {
+    click.mockRestore();
+  }
+});
+
+test('the file input reflects selection attributes', () => {
+  const { container } = render(
+    <Upload
+      id="resume"
+      name="resume"
+      multiple
+      accept="application/pdf"
+      capture="environment"
+    />,
+  );
+  const field = input(container);
+  expect(field).toHaveAttribute('id', 'resume');
+  expect(field).toHaveAttribute('name', 'resume');
+  expect(field).toHaveAttribute('accept', 'application/pdf');
+  expect(field).toHaveAttribute('capture', 'environment');
+  expect(field.multiple).toBe(true);
+  expect(field).not.toHaveAttribute('webkitdirectory');
+});
+
+test('reselecting the same file triggers another upload', async () => {
+  const onChange = rstest.fn();
+  const { container } = render(
+    <Upload beforeUpload={() => false} onChange={onChange} />,
+  );
+  const file = new File(['a'], 'same.txt');
+  choose(container, [file]);
+  await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+  expect(input(container).value).toBe('');
+  choose(container, [file]);
+  await waitFor(() => expect(onChange).toHaveBeenCalledTimes(2));
+});
+
+test('pasting files into a pastable Upload prevents the default paste', async () => {
+  const onChange = rstest.fn();
+  render(<Upload pastable beforeUpload={() => false} onChange={onChange} />);
+  const event = new Event('paste', { bubbles: true, cancelable: true });
+  Object.assign(event, {
+    clipboardData: { files: [new File(['x'], 'clip.png')], items: [] },
+  });
+  await act(async () => {
+    document.dispatchEvent(event);
+  });
+  expect(event.defaultPrevented).toBe(true);
+  expect(await screen.findByText('clip.png')).toBeVisible();
+});
+
+test('an async customRequest without abort can be removed and unmounted', async () => {
+  const customRequest = (async () => {}) as unknown as NonNullable<
+    UploadProps['customRequest']
+  >;
+  const { container, unmount } = render(
+    <Upload multiple customRequest={customRequest} />,
+  );
+  choose(container, [new File(['a'], 'a.txt'), new File(['b'], 'b.txt')]);
+  await screen.findByText('b.txt');
+  fireEvent.click(screen.getByRole('button', { name: 'Remove file a.txt' }));
+  await waitFor(() => expect(screen.queryByText('a.txt')).toBeNull());
+  expect(() => unmount()).not.toThrow();
+});
+
+test('onFocus receives focus from the trigger control', () => {
+  const onFocus = rstest.fn();
+  render(<Upload onFocus={onFocus} />);
+  fireEvent.focus(screen.getByRole('button', { name: /Upload/ }));
+  expect(onFocus).toHaveBeenCalledTimes(1);
+});
+
+test('ref.upload aborts a single request by uid or every active request', async () => {
+  const ref = createRef<UploadRef>();
+  const aborts: string[] = [];
+  const { container } = render(
+    <Upload
+      ref={ref}
+      multiple
+      customRequest={(options) => ({
+        abort: () => aborts.push((options.file as File).name),
+      })}
+    />,
+  );
+  choose(container, [new File(['a'], 'a.txt'), new File(['b'], 'b.txt')]);
+  await waitFor(() => expect(ref.current?.fileList).toHaveLength(2));
+  ref.current!.upload!.abort(ref.current!.fileList[0].uid);
+  expect(aborts).toEqual(['a.txt']);
+  ref.current!.upload!.abort();
+  expect(aborts).toEqual(['a.txt', 'b.txt']);
+});
