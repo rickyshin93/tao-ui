@@ -7,12 +7,14 @@
 
 - decide whether tao-ui components adopt `@rockshin/tao-icons` for app-level glyphs
 - refine animation/stacking behavior if more feedback patterns are added
+- decide whether to replace `@rc-component/form` (last rc dependency) with a native store + validator
 
 ## Backlog
 - none
 
 ## Done
 - 2026-12-06 Published `@rockshin/tao-ui@0.1.2` with corrected trailing icons for TimePicker and its RangePicker. Browser checks, release CI, npm archive integrity, and the live bilingual changelogs and demo styles passed.
+- 2026-12-05 Replaced 9 more `@rc-component/*` packages (`picker`, `qrcode`, `upload`, `image`, `color-picker`, `select`, `tree`, `tree-select`, `cascader`; plus transitive `fast-color`/`trigger`/`motion`/`virtual-list`/`overflow`) with native Calendar/TimePicker, QRCode, Upload, Image, ColorPicker, AutoComplete, Tree, TreeSelect and Cascader; only `@rc-component/form` remains. Consumer bundle (all exports, minified) 1,057 → 831 KB, Tree 92 → 33 KB, Cascader 222 → 136 KB. All gates passed with 4,846 tests; rc-only passthrough props are dropped (see branch commits). Also fixed the broken TreeSelect story (verified in Chromium) and brought `stories/` under `typecheck`.
 - 2026-12-05 Published `@rockshin/tao-ui@0.1.1` with native vertical alignment for single-line Input and password masks. React 18/19 tests, Chromium rendering, release CI, npm archive integrity, and live bilingual changelogs passed.
 - 2026-12-05 Published `@rockshin/tao-ui@0.1.0` with layered CSS, explicit stylesheet exports, and fewer runtime dependencies. React 18/19 tests, release CI, live bilingual changelogs, and npm archive integrity passed.
 - 2026-12-05 Published `@rockshin/tao-icons@0.1.5` with updates to 132 glyphs and whitespace-only accessible names. React 18/19 and Next.js consumer checks, release CI, and npm archive integrity passed. See Known issues for separate root imports in Next.js.

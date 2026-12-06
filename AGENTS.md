@@ -29,6 +29,6 @@ Bun workspaces monorepo. Two publishable packages, each with its own build, docs
 
 ## Verification before landing changes
 
-- tao-ui: `bun run lint`, `bun run typecheck`, `bun run test`, `bun run test:types`, `bun run test:package`, `bun run build`, `bun run docs:check`, `bun run check:components`.
+- tao-ui: `bun run lint`, `bun run typecheck`, `bun run test`, `bun run test:types`, `bun run build`, `bun run test:package`, `bun run docs:check`, `bun run check:components`.
 - icons: `bun run icons:check` (add `icons:verify` for API/build-config/packaging changes).
 - Report real command output; do not weaken checks, budgets or assertions to get green.

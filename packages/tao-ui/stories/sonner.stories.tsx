@@ -342,7 +342,7 @@ export const UploadComplete: StoryObj<typeof Sonner> = {
 export const Positions: StoryObj<typeof Sonner> = {
   render: () => (
     <>
-      <Stack direction="horizontal" gap="sm" wrap>
+      <Stack direction="horizontal" gap="sm" style={{ flexWrap: 'wrap' }}>
         <Button
           onClick={() =>
             toast({

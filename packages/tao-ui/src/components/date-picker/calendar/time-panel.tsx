@@ -114,7 +114,8 @@ interface TimeColumnProps {
   scrollKey?: number;
 }
 
-function centerSelected(list: HTMLDivElement, behavior: ScrollBehavior) {
+/** Centers the `[data-tao-selected]` item of a scrollable list. */
+export function centerSelected(list: HTMLElement, behavior: ScrollBehavior) {
   const selected = list.querySelector<HTMLElement>('[data-tao-selected]');
   if (!selected) return;
   list.scrollTo({

@@ -4,6 +4,7 @@ import dayjs from 'dayjs';
 import {
   type CSSProperties,
   type KeyboardEvent,
+  type ReactNode,
   useEffect,
   useRef,
   useState,
@@ -32,6 +33,17 @@ interface CalendarGridProps {
   style?: CSSProperties;
   cellClassName?: string;
   cellStyle?: CSSProperties;
+  /** Monday-first weekday labels; defaults to the provider locale. */
+  weekdays?: readonly string[];
+  /** First weekday (Sunday = 0); defaults to the provider locale. */
+  weekStartsOn?: number;
+  /** Adds a leading week-number column rendered from each row's first day. */
+  weekColumn?: { label: ReactNode; render: (firstDay: Dayjs) => ReactNode };
+  /**
+   * Replaces the day number. Custom cells drop the picker cell styling hook
+   * (`data-tao-calendar-cell-button`) so the host styles them.
+   */
+  renderCell?: (date: Dayjs) => ReactNode;
 }
 
 export function CalendarGrid({
@@ -51,13 +63,18 @@ export function CalendarGrid({
   style,
   cellClassName,
   cellStyle,
+  weekdays: weekdayLabels,
+  weekStartsOn: weekStartsOnProp,
+  weekColumn,
+  renderCell,
 }: CalendarGridProps) {
   const { locale } = useTaoConfig();
-  const weekStartsOn = locale.weekStartsOn ?? 1;
+  const weekStartsOn = weekStartsOnProp ?? locale.weekStartsOn ?? 1;
   const weekdayOffset = (weekStartsOn + 6) % 7;
+  const mondayFirst = weekdayLabels ?? locale.weekdays;
   const weekdays = [
-    ...locale.weekdays.slice(weekdayOffset),
-    ...locale.weekdays.slice(0, weekdayOffset),
+    ...mondayFirst.slice(weekdayOffset),
+    ...mondayFirst.slice(0, weekdayOffset),
   ];
   const weeks = getCalendarWeeks(viewDate, weekStartsOn);
   const today = dayjs();
@@ -201,6 +218,7 @@ export function CalendarGrid({
     >
       <thead>
         <tr>
+          {weekColumn && <th data-tao-calendar-week="">{weekColumn.label}</th>}
           {weekdays.map((d) => (
             <th key={d} data-tao-calendar-weekday="">
               {d}
@@ -211,6 +229,9 @@ export function CalendarGrid({
       <tbody>
         {weeks.map((week) => (
           <tr key={week[0]?.format('YYYY-MM-DD')}>
+            {weekColumn && (
+              <td data-tao-calendar-week="">{weekColumn.render(week[0])}</td>
+            )}
             {week.map((date) => {
               const isOtherMonth = date.month() !== currentMonth;
               const disabled = isDisabled(date);
@@ -248,7 +269,8 @@ export function CalendarGrid({
                     type="button"
                     className={cellClassName}
                     style={cellStyle}
-                    data-tao-calendar-cell-button=""
+                    data-tao-calendar-cell-button={renderCell ? undefined : ''}
+                    data-tao-calendar-custom-cell={renderCell ? '' : undefined}
                     data-tao-calendar-date={date.format('YYYY-MM-DD')}
                     data-tao-selected={isSelected || undefined}
                     data-tao-today={isToday || undefined}
@@ -274,7 +296,11 @@ export function CalendarGrid({
                     aria-label={date.format('YYYY-MM-DD')}
                     aria-current={isToday ? 'date' : undefined}
                   >
-                    <span data-tao-calendar-cell-inner="">{date.date()}</span>
+                    {renderCell ? (
+                      renderCell(date)
+                    ) : (
+                      <span data-tao-calendar-cell-inner="">{date.date()}</span>
+                    )}
                   </button>
                 </td>
               );

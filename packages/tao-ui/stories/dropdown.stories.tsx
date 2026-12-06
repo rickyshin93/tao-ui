@@ -91,7 +91,6 @@ export const Submenu: StoryObj = {
             children: [
               { key: 'mail', label: 'Email' },
               { key: 'message', label: 'Message' },
-              { type: 'divider' } as MenuItem,
               {
                 key: 'more',
                 label: 'More',

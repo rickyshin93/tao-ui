@@ -1,22 +1,60 @@
-import type RcUpload from '@rc-component/upload';
-import type {
-  AcceptConfig,
-  RcFile as BaseRcFile,
-  UploadProps as RcUploadProps,
-  UploadRequestOption,
-} from '@rc-component/upload';
 import type {
   CSSProperties,
   DragEvent,
   FocusEventHandler,
+  InputHTMLAttributes,
   ReactElement,
   ReactNode,
 } from 'react';
 import type { SemanticClassNames, SemanticStyles } from '../../utils/semantic';
 import type { ProgressProps } from '../progress/progress';
 
-export interface RcFile extends BaseRcFile {
+/** A selected file tagged with its upload uid, before list normalization. */
+export interface UploadRawFile extends File {
+  uid: string;
+}
+export interface RcFile extends UploadRawFile {
   readonly lastModifiedDate: Date;
+}
+export interface AcceptConfig {
+  format: string;
+  filter?: 'native' | ((file: UploadRawFile) => boolean);
+}
+type BeforeUploadFileType = File | Blob | boolean | string;
+type UploadRequestMethod = 'POST' | 'PUT' | 'PATCH' | 'post' | 'put' | 'patch';
+export interface UploadProgressEvent extends Partial<ProgressEvent> {
+  percent?: number;
+}
+export interface UploadRequestError extends Error {
+  status?: number;
+  method?: UploadRequestMethod;
+  url?: string;
+}
+type UploadRequestFile =
+  | Exclude<BeforeUploadFileType, File | boolean>
+  | UploadRawFile;
+export interface UploadRequestOption<T = unknown> {
+  onProgress?: (event: UploadProgressEvent, file?: UploadRequestFile) => void;
+  onError?: (event: UploadRequestError | ProgressEvent, body?: T) => void;
+  onSuccess?: (body: T, fileOrXhr?: UploadRequestFile | XMLHttpRequest) => void;
+  data?: Record<string, unknown>;
+  filename?: string;
+  file: UploadRequestFile;
+  withCredentials?: boolean;
+  action: string;
+  headers?: Record<string, string>;
+  method: UploadRequestMethod;
+}
+export type UploadBatchStart = (
+  fileList: {
+    file: UploadRawFile;
+    parsedFile: Exclude<BeforeUploadFileType, boolean>;
+  }[],
+) => void;
+/** Request controller exposed as `UploadRef.upload`. */
+export interface UploadHandle {
+  /** Abort one file's request (by file or uid), or every active request. */
+  abort: (file?: UploadRawFile | string) => void;
 }
 export type UploadFileStatus = 'error' | 'done' | 'uploading' | 'removed';
 export interface UploadFile<T = unknown> {
@@ -80,10 +118,8 @@ export type ItemRender<T = unknown> = (
   actions: { download: () => void; preview: () => void; remove: () => void },
 ) => ReactNode;
 export type UploadRequestResult = { abort: () => void };
-type RequestReturn = ReturnType<NonNullable<RcUploadProps['customRequest']>>;
-type BeforeUploadReturn = Awaited<
-  ReturnType<NonNullable<RcUploadProps['beforeUpload']>>
->;
+type RequestReturn = ReturnType<() => void> | UploadRequestResult;
+type BeforeUploadReturn = BeforeUploadFileType | ReturnType<() => void>;
 type RemoveReturn = ReturnType<() => void> | boolean;
 export type UploadCustomRequest<T = unknown, R = RequestReturn> = (
   options: UploadRequestOption<T>,
@@ -92,8 +128,12 @@ export type UploadCustomRequest<T = unknown, R = RequestReturn> = (
   },
 ) => R;
 type SemanticValue<Value, Props> = Value | ((info: { props: Props }) => Value);
-export interface UploadProps<T = unknown>
-  extends Pick<RcUploadProps, 'capture' | 'hasControlInside' | 'pastable'> {
+export interface UploadProps<T = unknown> {
+  capture?: InputHTMLAttributes<HTMLInputElement>['capture'];
+  /** Whether children already contain an interactive control; otherwise the trigger acts as a button. */
+  hasControlInside?: boolean;
+  /** Accept files pasted anywhere in the document. */
+  pastable?: boolean;
   type?: UploadType;
   name?: string;
   defaultFileList?: UploadFile<T>[];
@@ -149,11 +189,11 @@ export interface DraggerProps<T = unknown> extends UploadProps<T> {
   height?: number;
 }
 export interface UploadRef<T = unknown> {
-  onBatchStart: RcUploadProps['onBatchStart'];
+  onBatchStart: UploadBatchStart | undefined;
   onSuccess: (response: T, file: RcFile, xhr?: XMLHttpRequest) => void;
   onProgress: (event: { percent: number }, file: RcFile) => void;
   onError: (error: Error, response: T, file: RcFile) => void;
   fileList: UploadFile<T>[];
-  upload: RcUpload | null;
+  upload: UploadHandle | null;
   nativeElement: HTMLSpanElement | null;
 }

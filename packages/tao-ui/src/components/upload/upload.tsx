@@ -1,7 +1,3 @@
-import RcUploader, {
-  type RcFile as BaseRcFile,
-  type UploadProps as RcUploadProps,
-} from '@rc-component/upload';
 import {
   type CSSProperties,
   forwardRef,
@@ -20,33 +16,68 @@ import { Button } from '../button/button';
 import { Modal } from '../modal/modal';
 import { Progress } from '../progress/progress';
 import { Spinner } from '../spinner/spinner';
+import { defaultRequest, getUid } from './upload-core';
+import { UploadTrigger } from './upload-trigger';
 import type {
   DraggerProps,
   RcFile,
   ShowUploadListInterface,
   UploadFile,
+  UploadHandle,
   UploadProps,
+  UploadRawFile,
   UploadRef,
+  UploadRequestOption,
+  UploadRequestResult,
 } from './upload-types';
 import './upload.css';
-import { interopDefault } from '../../utils/interop-default';
-
-const RcUploaderComponent = /*#__PURE__*/ interopDefault(RcUploader);
 
 export type * from './upload-types';
 
 const LIST_IGNORE = '__TAO_UPLOAD_LIST_IGNORE__';
-type UploadPreparation = {
+/** A selected file after `beforeUpload`, `action` and `data` have resolved. */
+type Prepared = {
+  file: UploadRawFile;
+  /** The file to send; `null` keeps the file in the list without uploading. */
+  parsedFile: UploadRawFile | null;
   action?: string;
   data?: Record<string, unknown>;
   error?: Error;
+  ignored?: boolean;
 };
 
 function asError(reason: unknown) {
   return reason instanceof Error ? reason : new Error(String(reason));
 }
 
-function toFile(file: BaseRcFile): UploadFile {
+function abortRequests(
+  requests: Map<string, UploadRequestResult>,
+  uid?: string,
+) {
+  for (const [key, request] of requests) {
+    if (uid !== undefined && key !== uid) continue;
+    requests.delete(key);
+    // Untyped callers may return e.g. a Promise from an async customRequest.
+    request.abort?.();
+  }
+}
+
+/** A Blob/string returned by `beforeUpload` replaces the payload, keeping name and type. */
+function toParsedFile(result: unknown, file: UploadRawFile): UploadRawFile {
+  const payload =
+    (typeof result === 'object' || typeof result === 'string') && result
+      ? (result as Blob | string)
+      : file;
+  const parsed = (
+    payload instanceof File
+      ? payload
+      : new File([payload], file.name, { type: file.type })
+  ) as UploadRawFile;
+  parsed.uid = file.uid;
+  return parsed;
+}
+
+function toFile(file: UploadRawFile): UploadFile {
   return {
     uid: file.uid,
     name: file.name,
@@ -184,12 +215,25 @@ const UploadRoot = forwardRef<UploadRef, UploadProps>((props, ref) => {
   const files = 'fileList' in props ? (props.fileList ?? []) : localFiles;
   const filesRef = useCommittedRef(files);
   const propsRef = useCommittedRef(props);
-  const root = useRef<HTMLSpanElement>(null),
-    uploader = useRef<RcUploader>(null);
-  const ignored = useRef(new Set<string>());
-  const normalizedBatches = useRef(new WeakSet<BaseRcFile[]>());
-  const preparations = useRef(new WeakMap<object, UploadPreparation>());
-  const requestOrigins = useRef(new WeakMap<object, BaseRcFile>());
+  const root = useRef<HTMLSpanElement>(null);
+  const mounted = useRef(false);
+  const requests = useRef(new Map<string, UploadRequestResult>());
+  const handle = useRef<UploadHandle>({
+    abort: (file) =>
+      abortRequests(
+        requests.current,
+        typeof file === 'string' ? file : file?.uid,
+      ),
+  });
+  useEffect(() => {
+    mounted.current = true;
+    const active = requests.current;
+    return () => {
+      mounted.current = false;
+      abortRequests(active);
+    };
+  }, []);
+  const requestOrigins = useRef(new WeakMap<object, UploadRawFile>());
   const settledRequests = useRef(new WeakSet<object>());
   const pendingRemovals = useRef(new Map<string, UploadFile>());
   const [dragging, setDragging] = useState(false),
@@ -252,7 +296,7 @@ const UploadRoot = forwardRef<UploadRef, UploadProps>((props, ref) => {
     });
   };
   const update = (
-    file: BaseRcFile,
+    file: UploadRawFile,
     patch: Partial<UploadFile>,
     event?: { percent: number },
   ) => {
@@ -275,65 +319,117 @@ const UploadRoot = forwardRef<UploadRef, UploadProps>((props, ref) => {
   };
   const onSuccess = (
     response: unknown,
-    file: BaseRcFile,
+    file: UploadRawFile,
     xhr?: XMLHttpRequest,
   ) => update(file, { status: 'done', percent: 100, response, xhr });
-  const onProgress = (event: { percent: number }, file: BaseRcFile) =>
+  const onProgress = (event: { percent: number }, file: UploadRawFile) =>
     update(file, { status: 'uploading', percent: event.percent }, event);
-  const onError = (error: Error, response: unknown, file: BaseRcFile) =>
+  const onError = (error: Error, response: unknown, file: UploadRawFile) =>
     update(file, { status: 'error', error, response });
-  const customRequest = props.customRequest as RcUploadProps['customRequest'];
-  const request: RcUploadProps['customRequest'] = customRequest
-    ? (options, info) => {
-        let finished = false;
-        try {
-          const handle = customRequest(
-            {
-              ...options,
-              onSuccess: (...args) => {
-                finished = true;
-                options.onSuccess?.(...args);
-              },
-              onError: (...args) => {
-                finished = true;
-                options.onError?.(...args);
-              },
-            },
-            info,
-          );
-          // rc-upload registers the returned handle after the request returns.
-          return finished ? undefined : handle;
-        } catch (reason) {
-          if (finished) throw reason;
-          options.onError?.(asError(reason));
-        }
-      }
-    : undefined;
-  const onBatchStart: NonNullable<RcUploadProps['onBatchStart']> = (batch) => {
-    const allowed = batch.filter(
-      ({ file }) => !ignored.current.delete(file.uid),
-    );
-    for (const { file, parsedFile } of allowed) {
+  const onBatchStart = (
+    batch: { file: UploadRawFile; parsedFile: unknown; error?: Error }[],
+  ) => {
+    for (const { file, parsedFile } of batch) {
       if (parsedFile && typeof parsedFile === 'object') {
         requestOrigins.current.set(parsedFile, file);
         settledRequests.current.delete(parsedFile);
       }
     }
     let next = [...current()];
-    const additions = allowed.map(({ file, parsedFile }) => {
-      const error = preparations.current.get(file)?.error;
-      return {
-        ...toFile(file),
-        ...(error
-          ? { status: 'error' as const, error }
-          : parsedFile
-            ? { status: 'uploading' as const }
-            : {}),
-      };
-    });
+    const additions = batch.map(({ file, parsedFile, error }) => ({
+      ...toFile(file),
+      ...(error
+        ? { status: 'error' as const, error }
+        : parsedFile
+          ? { status: 'uploading' as const }
+          : {}),
+    }));
     for (const item of additions)
       next = [...next.filter((old) => old.uid !== item.uid), item];
     for (const item of additions) emit(item, next);
+  };
+  const prepare = async (
+    file: UploadRawFile,
+    list: UploadRawFile[],
+  ): Promise<Prepared> => {
+    const skipped = { file, parsedFile: null };
+    let result: unknown;
+    try {
+      result = await propsRef.current.beforeUpload?.(
+        file as RcFile,
+        list as RcFile[],
+      );
+    } catch {
+      return skipped; // a rejected beforeUpload behaves like `false`
+    }
+    if (result === LIST_IGNORE) return { ...skipped, ignored: true };
+    if (result === false) return skipped;
+    const { action, data } = propsRef.current;
+    try {
+      return {
+        file,
+        parsedFile: toParsedFile(result, file),
+        action:
+          typeof action === 'function' ? await action(file as RcFile) : action,
+        data: typeof data === 'function' ? await data(toFile(file)) : data,
+      };
+    } catch (reason) {
+      return { ...skipped, error: asError(reason) };
+    }
+  };
+  const post = (
+    { file, action, data }: Prepared,
+    parsedFile: UploadRawFile,
+  ) => {
+    if (!mounted.current) return;
+    const { customRequest, name, headers, withCredentials, method } =
+      propsRef.current;
+    let settled = false;
+    const option: UploadRequestOption = {
+      action: action ?? '',
+      filename: name ?? 'file',
+      data: data ?? {},
+      file: parsedFile,
+      headers: headers ?? {},
+      withCredentials: withCredentials ?? false,
+      method: method ?? 'post',
+      onProgress: (event) =>
+        onProgress({ percent: event.percent ?? 0 }, parsedFile),
+      onSuccess: (body, xhr) => {
+        settled = true;
+        requests.current.delete(file.uid);
+        onSuccess(body, parsedFile, xhr as XMLHttpRequest | undefined);
+      },
+      onError: (error, body) => {
+        settled = true;
+        requests.current.delete(file.uid);
+        onError(error as Error, body, parsedFile);
+      },
+    };
+    try {
+      const request = customRequest
+        ? customRequest(option, { defaultRequest })
+        : defaultRequest(option);
+      // A request that already settled synchronously has nothing to abort.
+      if (request && !settled) requests.current.set(file.uid, request);
+    } catch (reason) {
+      if (settled) throw reason;
+      option.onError?.(asError(reason));
+    }
+  };
+  const uploadFiles = (selected: File[]) => {
+    if (!selected.length) return;
+    const list = selected as UploadRawFile[];
+    for (const file of list) {
+      file.uid = getUid();
+      if (!('lastModifiedDate' in file))
+        Object.assign(file, { lastModifiedDate: new Date(file.lastModified) });
+    }
+    void Promise.all(list.map((file) => prepare(file, list))).then((batch) => {
+      const kept = batch.filter((item) => !item.ignored);
+      onBatchStart(kept);
+      for (const item of kept) if (item.parsedFile) post(item, item.parsedFile);
+    });
   };
   useImperativeHandle(ref, () => ({
     onBatchStart,
@@ -341,7 +437,7 @@ const UploadRoot = forwardRef<UploadRef, UploadProps>((props, ref) => {
     onProgress,
     onError,
     fileList: files,
-    upload: uploader.current,
+    upload: handle.current,
     nativeElement: root.current,
   }));
   const remove = async (file: UploadFile) => {
@@ -358,7 +454,7 @@ const UploadRoot = forwardRef<UploadRef, UploadProps>((props, ref) => {
       const items = current();
       const latest = items.find((item) => item.uid === file.uid);
       if (!latest || !isCurrent(latest)) return;
-      uploader.current?.abort(file as RcFile);
+      abortRequests(requests.current, file.uid);
       emit(
         { ...latest, status: 'removed' },
         items.filter((item) => item.uid !== file.uid),
@@ -411,79 +507,23 @@ const UploadRoot = forwardRef<UploadRef, UploadProps>((props, ref) => {
             }
       }
     >
-      <RcUploaderComponent
-        onFocus={props.onFocus}
-        ref={uploader}
+      <UploadTrigger
         prefixCls={props.prefixCls ?? 'tao-upload-input'}
-        component="span"
-        action={(file) =>
-          preparations.current.get(file as BaseRcFile)?.action ?? ''
-        }
+        id={props.id}
         name={props.name}
-        method={props.method}
-        headers={props.headers}
-        data={(file) =>
-          preparations.current.get(file as BaseRcFile)?.data ?? {}
-        }
-        customRequest={request}
-        withCredentials={props.withCredentials}
         disabled={disabled}
         multiple={props.multiple}
         accept={props.accept}
         directory={props.directory}
         capture={props.capture}
         pastable={props.pastable && !disabled}
-        id={props.id}
         openFileDialogOnClick={props.openFileDialogOnClick}
         hasControlInside={
           props.hasControlInside ??
           (!!props.children || (!isCard && type !== 'drag'))
         }
-        beforeUpload={async (file, list) => {
-          if (!normalizedBatches.current.has(list)) {
-            for (const item of list) {
-              if (!('lastModifiedDate' in item)) {
-                Object.assign(item, {
-                  lastModifiedDate: new Date(item.lastModified),
-                });
-              }
-            }
-            normalizedBatches.current.add(list);
-          }
-          preparations.current.delete(file);
-          const result = await props.beforeUpload?.(
-            file as RcFile,
-            list as RcFile[],
-          );
-          if (result === LIST_IGNORE) {
-            ignored.current.add(file.uid);
-            return false;
-          }
-          if (result === false) return false;
-          const { action, data } = propsRef.current;
-          try {
-            preparations.current.set(file, {
-              action:
-                typeof action === 'function'
-                  ? await action(file as RcFile)
-                  : action,
-              data:
-                typeof data === 'function' ? await data(toFile(file)) : data,
-            });
-          } catch (reason) {
-            preparations.current.set(file, {
-              error: asError(reason),
-            });
-            return false;
-          }
-          return result;
-        }}
-        onBatchStart={onBatchStart}
-        onProgress={(event, file) =>
-          onProgress({ percent: event.percent ?? 0 }, file)
-        }
-        onSuccess={onSuccess}
-        onError={onError}
+        onFocus={props.onFocus}
+        onFiles={uploadFiles}
       >
         {props.children === undefined ? (
           type === 'drag' ? (
@@ -507,7 +547,7 @@ const UploadRoot = forwardRef<UploadRef, UploadProps>((props, ref) => {
         ) : (
           props.children
         )}
-      </RcUploaderComponent>
+      </UploadTrigger>
     </span>
   );
   return (

@@ -1,5 +1,4 @@
 import 'dayjs/locale/ar';
-import pickerLocale from '@rc-component/picker/locale/ar_EG';
 import {
   createFormMessages,
   createItemCount,
@@ -26,7 +25,10 @@ export const arEG = /*#__PURE__*/ createLocale({
     'نوفمبر',
     'ديسمبر',
   ],
-  pickerLocale,
+  pickerLocale: {
+    locale: 'ar_EG',
+    week: 'الأسبوع',
+  },
   select: 'اختيار',
   searchPlaceholder: 'بحث…',
   search: 'بحث',

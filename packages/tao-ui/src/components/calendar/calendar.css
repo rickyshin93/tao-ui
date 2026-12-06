@@ -19,25 +19,52 @@
     outline: 2px solid var(--tao-color-primary);
     outline-offset: 2px;
   }
-  [data-tao-calendar] table {
+  /* Grids are shared with DatePicker; the scope outranks its picker rules. */
+  [data-tao-calendar] [data-tao-calendar-grid] {
     width: 100%;
     table-layout: fixed;
     border-collapse: collapse;
   }
   [data-tao-calendar] th {
+    height: auto;
     padding: var(--tao-padding-xs);
     color: var(--tao-color-text-secondary);
+    font-size: inherit;
     font-weight: 500;
     text-align: end;
   }
   [data-tao-calendar] td {
     padding: 3px;
-    color: var(--tao-color-text-disabled);
     vertical-align: top;
+  }
+  [data-tao-calendar] td[data-tao-calendar-week] {
+    padding: var(--tao-padding-xs);
+    color: var(--tao-color-text-secondary);
+    text-align: end;
+  }
+  [data-tao-calendar] [data-tao-month-grid] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    padding: 0;
+  }
+  [data-tao-calendar-custom-cell] {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    padding: 3px;
+    border: 0;
+    color: var(--tao-color-text);
+    background: transparent;
+    font: inherit;
+    text-align: start;
     cursor: pointer;
   }
-  [data-tao-calendar] td[class*="-cell-in-view"] {
-    color: var(--tao-color-text);
+  [data-tao-calendar] [data-tao-calendar-grid] [data-tao-calendar-custom-cell] {
+    padding: 0;
+  }
+  [data-tao-calendar-custom-cell][data-tao-other-month] {
+    color: var(--tao-color-text-disabled);
   }
   [data-tao-calendar-item] {
     min-width: 0;
@@ -54,19 +81,21 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  [data-tao-calendar]
-    td:not([class*="-cell-disabled"]):hover
+  [data-tao-calendar] [data-tao-calendar-custom-cell]:focus-visible {
+    outline-offset: -2px;
+  }
+  [data-tao-calendar-custom-cell]:not(:disabled):hover
     [data-tao-calendar-item] {
     background: var(--tao-color-bg-text-hover);
   }
-  [data-tao-calendar] td[class*="-cell-selected"] [data-tao-calendar-item] {
+  [data-tao-calendar-custom-cell][data-tao-selected] [data-tao-calendar-item] {
     background: var(--tao-primary-bg);
     color: var(--tao-color-primary);
   }
   [data-tao-calendar-item][data-today] {
     border-top-color: var(--tao-color-primary);
   }
-  [data-tao-calendar] td[class*="-cell-disabled"] {
+  [data-tao-calendar-custom-cell]:disabled {
     color: var(--tao-color-text-disabled);
     cursor: not-allowed;
     background: var(--tao-color-fill-tertiary);

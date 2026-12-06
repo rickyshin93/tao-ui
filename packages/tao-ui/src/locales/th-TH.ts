@@ -1,5 +1,4 @@
 import 'dayjs/locale/th';
-import pickerLocale from '@rc-component/picker/locale/th_TH';
 import {
   createFormMessages,
   createItemCount,
@@ -26,7 +25,10 @@ export const thTH = /*#__PURE__*/ createLocale({
     'พ.ย.',
     'ธ.ค.',
   ],
-  pickerLocale,
+  pickerLocale: {
+    locale: 'th_TH',
+    week: 'สัปดาห์',
+  },
   select: 'เลือก',
   searchPlaceholder: 'ค้นหา…',
   search: 'ค้นหา',

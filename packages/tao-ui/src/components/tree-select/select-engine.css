@@ -41,18 +41,44 @@
     background: var(--tao-color-bg-container-disabled);
     cursor: not-allowed;
   }
-  [data-tao-select-engine] [class*="-content"] {
-    min-width: 0;
-  }
-  [data-tao-select-engine] > [class*="-content"] {
+  [data-tao-select-engine-content] {
     flex: 1;
     position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    /* The single-mode input and placeholder are absolute; keep one line. */
+    min-height: calc(1em * var(--tao-line-height));
     overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
   }
-  [data-tao-select-engine] [class$="-input"] {
+  [data-tao-select-engine-value] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+  }
+  [data-tao-select-engine-search] {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+  [data-tao-select-engine][data-tao-multiple] [data-tao-select-engine-search] {
+    position: relative;
+    inset: auto;
+    display: inline-grid;
+    flex: 1;
+    min-width: 4px;
+  }
+  [data-tao-select-engine-mirror] {
+    grid-area: 1 / 1;
+    visibility: hidden;
+    white-space: pre;
+  }
+  [data-tao-select-engine-input] {
     box-sizing: border-box;
+    grid-area: 1 / 1;
     min-width: 4px;
     width: 100%;
     padding: 0;
@@ -65,108 +91,108 @@
     line-height: inherit;
     border-radius: 0;
     box-shadow: none;
-  }
-  [data-tao-select-engine][class*="-single"] [class$="-input"] {
-    position: absolute;
-    inset: 0;
-  }
-  [data-tao-select-engine][class*="-single"]
-    [class*="-content-has-search-value"] {
-    color: transparent;
-  }
-  [data-tao-select-engine][class*="-single"]
-    [class*="-content-has-search-value"]
-    [class$="-input"] {
-    color: var(--tao-color-text);
-  }
-  [data-tao-select-engine] [class$="-input"][readonly] {
     cursor: inherit;
   }
-  [data-tao-select-engine] [class$="-placeholder"] {
+  [data-tao-select-engine-input]:not([readonly]) {
+    cursor: text;
+  }
+  [data-tao-select-engine-input]:disabled {
+    cursor: not-allowed;
+  }
+  [data-tao-select-engine-placeholder] {
+    position: absolute;
+    inset-inline: 0;
+    overflow: hidden;
     color: var(--tao-color-text-placeholder);
+    text-overflow: ellipsis;
     pointer-events: none;
   }
-  [data-tao-select-engine] [class$="-prefix"],
-  [data-tao-select-engine] > [class*="-suffix"],
-  [data-tao-select-engine] [class$="-clear"] {
+  [data-tao-select-engine-prefix],
+  [data-tao-select-engine-suffix],
+  [data-tao-select-engine-clear] {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex: none;
   }
-  [data-tao-select-engine] > [class*="-suffix"] {
+  [data-tao-select-engine-suffix] {
     color: var(--tao-color-text-tertiary);
   }
-  [data-tao-select-engine] > [class*="-suffix"] > svg {
+  [data-tao-select-engine-suffix] > svg {
     pointer-events: none;
   }
-  [data-tao-select-engine] [class$="-clear"] {
+  [data-tao-select-engine-clear] {
     background: var(--tao-color-bg-container);
     border: 0;
     padding: 0;
     color: var(--tao-color-text-tertiary);
     cursor: pointer;
   }
-  [data-tao-select-engine] [class$="-clear"]:hover {
+  [data-tao-select-engine-clear]:hover {
     color: var(--tao-color-text);
   }
   @media (hover: hover) and (pointer: fine) {
-    [data-tao-select-engine]:not(:hover) [class$="-clear"]:not(:focus-visible) {
+    [data-tao-select-engine]:not(:hover)
+      [data-tao-select-engine-clear]:not(:focus-visible) {
       opacity: 0;
       pointer-events: none;
     }
   }
-  [data-tao-select-engine] [class$="-clear"]:focus-visible {
+  [data-tao-select-engine-clear]:focus-visible {
     outline: 2px solid var(--tao-primary);
     outline-offset: 2px;
   }
-  [data-tao-select-engine][class*="-multiple"] [class*="-content-item"] {
+  [data-tao-select-engine][data-tao-multiple] [data-tao-select-engine-content] {
+    flex-wrap: wrap;
+    gap: 3px;
+    overflow: visible;
+  }
+  [data-tao-select-engine-measure] {
     display: inline-flex;
-    align-items: center;
     min-width: 0;
     max-width: 100%;
   }
-  [data-tao-select-engine][class*="-multiple"] > [class*="-content"] {
+  [data-tao-select-engine-tags] {
+    display: flex;
+    flex: 0 1 auto;
     gap: 3px;
+    min-width: 0;
+    overflow: hidden;
   }
-  [data-tao-select-engine][class*="-multiple"] [class$="-content-item-suffix"] {
-    flex: 1;
-    min-width: 4px;
+  [data-tao-select-engine-tags] > [data-tao-overflow] {
+    position: absolute;
+    visibility: hidden;
+    pointer-events: none;
   }
-  [data-tao-select-engine] [class$="-selection-item"] {
+  [data-tao-select-engine-item] {
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    min-width: 0;
     max-width: 100%;
     padding-inline: 6px;
     border-radius: var(--tao-radius-sm);
     background: var(--tao-color-fill-secondary);
     line-height: 22px;
   }
-  [data-tao-select-engine] [class$="-selection-item-content"] {
+  [data-tao-select-engine-item-content] {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  [data-tao-select-engine] [class$="-selection-item-remove"] {
+  [data-tao-select-engine-item-remove] {
     display: inline-flex;
     align-items: center;
     color: var(--tao-color-text-tertiary);
     cursor: pointer;
   }
-  [data-tao-select-engine][class*="-multiple"] > [class*="-content"] {
-    display: flex;
-    flex-wrap: wrap;
-    overflow: visible;
-  }
-  [data-tao-select-engine][class*="-multiple"] [class$="-placeholder"] {
-    position: absolute;
-    inset-inline-start: 0;
+  [data-tao-select-engine-item-remove]:hover {
+    color: var(--tao-color-text);
   }
   [data-tao-select-engine-popup] {
-    --rc-virtual-list-scrollbar-bg: var(--tao-color-fill-secondary);
     box-sizing: border-box;
-    padding: 4px;
+    z-index: var(--tao-z-index-popup);
     max-width: calc(100vw - 16px);
+    padding: 4px;
     border: var(--tao-line-width) solid var(--tao-color-border-secondary);
     border-radius: var(--tao-radius);
     background: var(--tao-color-bg-elevated);
@@ -178,29 +204,42 @@
   [data-tao-select-engine-popup][data-tao-size="large"] {
     font-size: var(--tao-font-size-lg);
   }
-  [data-tao-select-engine-popup] [aria-disabled][class*="-item-option"] {
+  [data-tao-select-engine-list] {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  [data-tao-select-engine-option] {
     padding: 4px 8px;
     border-radius: var(--tao-radius-sm);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     cursor: pointer;
   }
-  [data-tao-select-engine-popup] [class*="-item-option-active"] {
+  [data-tao-select-engine-option][data-tao-grouped] {
+    padding-inline-start: 20px;
+  }
+  [data-tao-select-engine-option][data-highlighted] {
     background: var(--tao-control-item-bg-hover);
   }
-  [data-tao-select-engine-popup] [class*="-item-option-selected"] {
+  [data-tao-select-engine-option][data-tao-selected] {
     background: var(--tao-control-item-bg-active);
     color: var(--tao-primary);
   }
-  [data-tao-select-engine-popup] [class*="-item-option-disabled"] {
+  [data-tao-select-engine-option][data-disabled] {
     color: var(--tao-color-text-disabled);
+    background: transparent;
     cursor: not-allowed;
   }
-  [data-tao-select-engine-popup] [class$="-item-group"] {
+  [data-tao-select-engine-group] {
     padding: 4px 8px;
     color: var(--tao-color-text-secondary);
     font-size: var(--tao-font-size-sm);
   }
-  [class*="tao-select-engine-dropdown-hidden"] {
-    display: none;
+  [data-tao-select-engine-empty] {
+    padding: var(--tao-padding-sm);
+    color: var(--tao-color-text-secondary);
+    text-align: center;
   }
   @media (prefers-reduced-motion: reduce) {
     [data-tao-select-engine] {

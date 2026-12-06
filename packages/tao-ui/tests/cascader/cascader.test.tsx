@@ -72,7 +72,7 @@ test('mobile multiple selection commits on Done and discards a cancelled draft',
   fireEvent.click(
     within(dialog)
       .getByText('China')
-      .parentElement!.querySelector('[class*="-checkbox"]')!,
+      .parentElement!.querySelector('[data-tao-cascader-checkbox]')!,
   );
   expect(onChange).not.toHaveBeenCalled();
   fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
@@ -80,17 +80,19 @@ test('mobile multiple selection commits on Done and discards a cancelled draft',
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
   );
   expect(screen.queryByTitle('China')).not.toBeInTheDocument();
-  fireEvent.mouseDown(document.querySelector('[data-tao-cascader]')!);
+  fireEvent.click(document.querySelector('[data-tao-cascader]')!);
   dialog = await screen.findByRole('dialog');
   expect(
     within(dialog)
       .getByText('China')
-      .parentElement!.querySelector('[class*="-checkbox-checked"]'),
+      .parentElement!.querySelector(
+        '[data-tao-cascader-checkbox][data-tao-checked]',
+      ),
   ).toBeNull();
   fireEvent.click(
     within(dialog)
       .getByText('China')
-      .parentElement!.querySelector('[class*="-checkbox"]')!,
+      .parentElement!.querySelector('[data-tao-cascader-checkbox]')!,
   );
   fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
   expect(onChange).toHaveBeenCalledTimes(1);
@@ -132,7 +134,9 @@ test('mobile multiple selection clears uncontrolled search after a pick', async 
   const input = within(dialog).getByRole('searchbox');
   fireEvent.change(input, { target: { value: 'Shanghai' } });
   const result = await within(dialog).findByText('China / Shanghai');
-  fireEvent.click(result.parentElement!.querySelector('[class*="-checkbox"]')!);
+  fireEvent.click(
+    result.parentElement!.querySelector('[data-tao-cascader-checkbox]')!,
+  );
   expect(input).toHaveValue('');
   expect(within(dialog).getByText('China')).toBeVisible();
 });
@@ -154,7 +158,7 @@ test('mobile Done publishes current selected option objects after an async updat
   fireEvent.click(
     within(dialog)
       .getByText('Alpha')
-      .parentElement!.querySelector('[class*="-checkbox"]')!,
+      .parentElement!.querySelector('[data-tao-cascader-checkbox]')!,
   );
   view.rerender(picker('Updated Alpha'));
   expect(within(dialog).getByText('Updated Alpha')).toBeVisible();
@@ -181,7 +185,7 @@ test('mobile Done does not publish a draft option that became disabled', async (
   fireEvent.click(
     within(dialog)
       .getByText('Alpha')
-      .parentElement!.querySelector('[class*="-checkbox"]')!,
+      .parentElement!.querySelector('[data-tao-cascader-checkbox]')!,
   );
   view.rerender(picker(true));
   fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
@@ -199,7 +203,7 @@ test('mobile Done does not publish a draft option removed while the drawer is op
   fireEvent.click(
     within(dialog)
       .getByText('China')
-      .parentElement!.querySelector('[class*="-checkbox"]')!,
+      .parentElement!.querySelector('[data-tao-cascader-checkbox]')!,
   );
   view.rerender(picker([]));
   fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
@@ -251,14 +255,18 @@ test('disabling an open mobile Cascader discards its pending selection', async (
   fireEvent.click(
     within(dialog)
       .getByText('China')
-      .parentElement!.querySelector('[class*="-checkbox"]')!,
+      .parentElement!.querySelector('[data-tao-cascader-checkbox]')!,
   );
-  expect(dialog.querySelector('[class*="-checkbox-checked"]')).not.toBeNull();
+  expect(
+    dialog.querySelector('[data-tao-cascader-checkbox][data-tao-checked]'),
+  ).not.toBeNull();
   view.rerender(picker(true));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   view.rerender(picker(false));
   const reopened = await screen.findByRole('dialog');
-  expect(reopened.querySelector('[class*="-checkbox-checked"]')).toBeNull();
+  expect(
+    reopened.querySelector('[data-tao-cascader-checkbox][data-tao-checked]'),
+  ).toBeNull();
   expect(onChange).not.toHaveBeenCalled();
 });
 
@@ -270,7 +278,7 @@ test('external mobile close discards the draft before a controlled reopening', a
   fireEvent.click(
     within(dialog)
       .getByText('China')
-      .parentElement!.querySelector('[class*="-checkbox"]')!,
+      .parentElement!.querySelector('[data-tao-cascader-checkbox]')!,
   );
   rerender(<Cascader {...props} open={false} />);
   await waitFor(() =>
@@ -278,7 +286,9 @@ test('external mobile close discards the draft before a controlled reopening', a
   );
   rerender(<Cascader {...props} open />);
   const reopened = await screen.findByRole('dialog');
-  expect(reopened.querySelector('[class*="-checkbox-checked"]')).toBeNull();
+  expect(
+    reopened.querySelector('[data-tao-cascader-checkbox][data-tao-checked]'),
+  ).toBeNull();
   expect(onChange).not.toHaveBeenCalled();
 });
 
@@ -299,13 +309,17 @@ test('an ignored mobile Cascader close preserves the pending edits', async () =>
   fireEvent.change(search, { target: { value: 'Shanghai' } });
   const match = await within(dialog).findByText('China / Shanghai');
   fireEvent.click(match);
-  expect(dialog.querySelector('[class*="-checkbox-checked"]')).not.toBeNull();
+  expect(
+    dialog.querySelector('[data-tao-cascader-checkbox][data-tao-checked]'),
+  ).not.toBeNull();
 
   fireEvent.keyDown(dialog, { key: 'Escape' });
 
   expect(onOpenChange).toHaveBeenCalledWith(false);
   expect(search).toHaveValue('Shanghai');
-  expect(dialog.querySelector('[class*="-checkbox-checked"]')).not.toBeNull();
+  expect(
+    dialog.querySelector('[data-tao-cascader-checkbox][data-tao-checked]'),
+  ).not.toBeNull();
 });
 
 test('mobile title inherits the field label and custom option fields retain selection', async () => {
@@ -489,7 +503,7 @@ test('Cascader keeps nested multiple paths when its change callback edits one', 
   for (const text of ['Alpha', 'Beta']) {
     const label = await screen.findByText(text);
     fireEvent.click(
-      label.parentElement!.querySelector('[class*="-checkbox"]')!,
+      label.parentElement!.querySelector('[data-tao-cascader-checkbox]')!,
     );
   }
   expect(payloads).toEqual([[['a']], [['a'], ['b']]]);
@@ -525,7 +539,7 @@ test('multiple selection follows SHOW_CHILD and keeps dropdown open', async () =
   );
   fireEvent.click(
     (await screen.findByText('China')).parentElement!.querySelector(
-      '[class*="-checkbox"]',
+      '[data-tao-cascader-checkbox]',
     )!,
   );
   expect(onChange.mock.calls[0][0]).toEqual([
@@ -644,7 +658,7 @@ test('Panel supports multiple values and provider disabled state', () => {
   fireEvent.click(
     screen
       .getByText('China')
-      .parentElement!.querySelector('[class*="-checkbox"]')!,
+      .parentElement!.querySelector('[data-tao-cascader-checkbox]')!,
   );
   expect(onChange.mock.calls[0][0]).toEqual([['cn']]);
   rerender(
@@ -655,7 +669,7 @@ test('Panel supports multiple values and provider disabled state', () => {
   fireEvent.click(
     screen
       .getByText('China')
-      .parentElement!.querySelector('[class*="-checkbox"]')!,
+      .parentElement!.querySelector('[data-tao-cascader-checkbox]')!,
   );
   expect(onChange).toHaveBeenCalledOnce();
 });
@@ -672,16 +686,20 @@ test('Panel treats explicit undefined as an empty controlled selection', () => {
     />,
   );
   expect(
-    view.container.querySelector('[class*="-checkbox-checked"]'),
+    view.container.querySelector(
+      '[data-tao-cascader-checkbox][data-tao-checked]',
+    ),
   ).toBeNull();
   fireEvent.click(
     screen
       .getByText('China')
-      .parentElement!.querySelector('[class*="-checkbox"]')!,
+      .parentElement!.querySelector('[data-tao-cascader-checkbox]')!,
   );
   expect(onChange.mock.calls[0][0]).toEqual([['cn']]);
   expect(
-    view.container.querySelector('[class*="-checkbox-checked"]'),
+    view.container.querySelector(
+      '[data-tao-cascader-checkbox][data-tao-checked]',
+    ),
   ).toBeNull();
 });
 
@@ -750,7 +768,9 @@ test('Cascader Done cannot restore a selection that the parent replaced while op
   const view = render(<Cascader {...props} value={[['a']]} />);
   const dialog = await screen.findByRole('dialog');
   const beta = within(dialog).getByText('Beta');
-  fireEvent.click(beta.parentElement!.querySelector('[class*="-checkbox"]')!);
+  fireEvent.click(
+    beta.parentElement!.querySelector('[data-tao-cascader-checkbox]')!,
+  );
   view.rerender(<Cascader {...props} value={[['c']]} />);
   fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
   expect(changed).not.toHaveBeenCalled();
@@ -774,10 +794,12 @@ test('Panel keeps uncontrolled multiple paths when its change callback edits the
     fireEvent.click(
       screen
         .getByText(text)
-        .parentElement!.querySelector('[class*="-checkbox"]')!,
+        .parentElement!.querySelector('[data-tao-cascader-checkbox]')!,
     );
   expect(
-    view.container.querySelectorAll('[class*="-checkbox-checked"]'),
+    view.container.querySelectorAll(
+      '[data-tao-cascader-checkbox][data-tao-checked]',
+    ),
   ).toHaveLength(2);
 });
 

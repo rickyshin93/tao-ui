@@ -1,5 +1,4 @@
 import 'dayjs/locale/zh-cn';
-import pickerLocale from '@rc-component/picker/locale/zh_CN';
 import {
   createFormMessages,
   createItemCount,
@@ -26,7 +25,16 @@ export const zhCN = /*#__PURE__*/ createLocale({
     '11月',
     '12月',
   ],
-  pickerLocale,
+  pickerLocale: {
+    locale: 'zh_CN',
+    week: '周',
+    yearFormat: 'YYYY年',
+    hourSelect: '选择时',
+    minuteSelect: '选择分',
+    secondSelect: '选择秒',
+    millisecondSelect: '选择毫秒',
+    meridiemSelect: '选择上午/下午',
+  },
   select: '选择',
   searchPlaceholder: '搜索…',
   search: '搜索',

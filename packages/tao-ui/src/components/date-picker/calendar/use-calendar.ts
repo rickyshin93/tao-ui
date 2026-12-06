@@ -20,7 +20,7 @@ export function getCalendarWeeks(viewDate: Dayjs, weekStartsOn = 1): Dayjs[][] {
  */
 export function getMonths(year: number): Dayjs[] {
   return Array.from({ length: 12 }, (_, i) =>
-    dayjs().year(year).month(i).startOf('month'),
+    dayjs().year(year).startOf('year').month(i),
   );
 }
 

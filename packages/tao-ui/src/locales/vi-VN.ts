@@ -1,5 +1,4 @@
 import 'dayjs/locale/vi';
-import pickerLocale from '@rc-component/picker/locale/vi_VN';
 import {
   createFormMessages,
   createItemCount,
@@ -26,7 +25,10 @@ export const viVN = /*#__PURE__*/ createLocale({
     'Th11',
     'Th12',
   ],
-  pickerLocale,
+  pickerLocale: {
+    locale: 'vi_VN',
+    week: 'Tuần',
+  },
   select: 'Chọn',
   searchPlaceholder: 'Tìm kiếm…',
   search: 'Tìm kiếm',

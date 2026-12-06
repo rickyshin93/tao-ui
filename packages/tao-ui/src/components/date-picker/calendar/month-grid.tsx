@@ -1,5 +1,5 @@
 import type { Dayjs } from 'dayjs';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useTaoConfig } from '../../../provider/tao-provider';
 import { getMonths } from './use-calendar';
 
@@ -17,6 +17,10 @@ interface MonthGridProps {
   style?: CSSProperties;
   cellClassName?: string;
   cellStyle?: CSSProperties;
+  /** Month labels; defaults to the provider locale. */
+  monthLabels?: readonly string[];
+  /** Replaces the month label and drops the picker month-cell styling hook. */
+  renderCell?: (date: Dayjs) => ReactNode;
 }
 
 export function MonthGrid({
@@ -33,6 +37,8 @@ export function MonthGrid({
   style,
   cellClassName,
   cellStyle,
+  monthLabels,
+  renderCell,
 }: MonthGridProps) {
   const { locale } = useTaoConfig();
   const months = getMonths(viewDate.year());
@@ -60,7 +66,8 @@ export function MonthGrid({
           <button
             key={m.format('YYYY-MM')}
             type="button"
-            data-tao-month-cell=""
+            data-tao-month-cell={renderCell ? undefined : ''}
+            data-tao-calendar-custom-cell={renderCell ? '' : undefined}
             data-tao-calendar-date={m.format('YYYY-MM')}
             className={cellClassName}
             style={cellStyle}
@@ -73,7 +80,7 @@ export function MonthGrid({
             disabled={disabled}
             onClick={() => onSelect(m)}
           >
-            {locale.months[i]}
+            {renderCell ? renderCell(m) : (monthLabels ?? locale.months)[i]}
           </button>
         );
       })}

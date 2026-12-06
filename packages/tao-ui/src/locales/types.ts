@@ -1,5 +1,35 @@
 import type { ValidateMessages } from '@rc-component/form/es/interface';
-import type { Locale as PickerLocale } from '@rc-component/picker/interface';
+
+/**
+ * Picker text and formats read by Calendar and TimePicker. Every field is
+ * optional, so locale objects shaped like the former picker engine's still fit.
+ */
+export interface PickerLocale {
+  /** Locale id such as `en_US`; selects the Day.js locale and number digits. */
+  locale?: string;
+  /** Calendar header labels. */
+  year?: string;
+  month?: string;
+  /** Week-number column header (Calendar `showWeek`). */
+  week?: string;
+  /** Day.js format of the Calendar year options. Defaults to `YYYY`. */
+  yearFormat?: string;
+  /** Sunday-first weekday labels. */
+  shortWeekDays?: string[];
+  shortMonths?: string[];
+  now?: string;
+  ok?: string;
+  clear?: string;
+  /** Default TimePicker format. */
+  fieldTimeFormat?: string;
+  /** Day.js format of the AM/PM column. Defaults to `A`. */
+  cellMeridiemFormat?: string;
+  hourSelect?: string;
+  minuteSelect?: string;
+  secondSelect?: string;
+  millisecondSelect?: string;
+  meridiemSelect?: string;
+}
 
 /** Built-in Select and date-picker text. Arrays use calendar order (Monday first). */
 export interface TaoLocale {

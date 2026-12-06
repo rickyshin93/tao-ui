@@ -113,7 +113,8 @@ test('loading labels and legacy toolbar callbacks inherit provider overrides', a
     </TaoProvider>,
   );
   expect(
-    screen.getByRole('status', { name: 'Chargement' }),
+    // The open modal preview hides the rest of the page from assistive tech.
+    screen.getByRole('status', { name: 'Chargement', hidden: true }),
   ).toBeInTheDocument();
   expect(
     await screen.findByRole('button', { name: 'Agrandir' }),
@@ -247,11 +248,7 @@ test('a preview group cannot revive its old open state after control is released
   fireEvent.click(screen.getByRole('button', { name: 'Shared image' }));
   const dialog = await screen.findByRole('dialog');
   rerender(view(false));
-  await waitFor(() =>
-    expect(dialog).toHaveClass('tao-image-preview-fade-leave-active'),
-  );
-  fireEvent.transitionEnd(dialog);
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
   rerender(view());
   expect(screen.queryByRole('dialog')).toBeNull();
 });
@@ -348,7 +345,9 @@ test('semantics, inline containers and portal theme are preserved', async () => 
     </TaoProvider>,
   );
   const dialog = await screen.findByRole('dialog');
-  expect(screen.getByRole('button', { name: 'Styled' })).toHaveClass('Styled');
+  expect(
+    screen.getByRole('button', { name: 'Styled', hidden: true }),
+  ).toHaveClass('Styled');
   expect(dialog.querySelector('.preview-body')).toBeInTheDocument();
   expect(dialog.closest('[data-tao-image-popup]')).toHaveAttribute(
     'data-tao-theme',

@@ -1,21 +1,18 @@
-import type { BaseSelectRef } from '@rc-component/select';
-import RcTreeSelect, {
-  type TreeSelectProps as RcTreeSelectProps,
-  SHOW_ALL,
-  SHOW_CHILD,
-  SHOW_PARENT,
-  TreeNode,
-} from '@rc-component/tree-select';
 import {
   type CSSProperties,
+  createElement,
   forwardRef,
   type Key,
   type ReactElement,
   type ReactNode,
   type Ref,
   type RefAttributes,
+  useCallback,
+  useEffect,
+  useId,
   useMemo,
   useRef,
+  useState,
 } from 'react';
 import {
   type TaoStatus,
@@ -27,12 +24,33 @@ import { mergeRefs } from '../../utils/refs';
 import { cx } from '../../utils/semantic';
 import { ChevronDownIcon, CloseIcon } from '../select/select-icons';
 import { Spinner } from '../spinner/spinner';
-import type { TreeProps } from '../tree/tree';
-import { TreeCheck } from '../tree/tree-check';
-import { treeKeyboardPopup } from '../tree/tree-keyboard';
 import {
+  type TreeInternalRef,
+  type TreeProps,
+  type TreeRef,
+  TreeView,
+} from '../tree/tree';
+import {
+  buildEntities,
+  type CheckedStrategy,
+  conductCheck,
+  convertTreeToData,
+  formatStrategyKeys,
+  getEntity,
+  getNodeChildren,
+  hasKey,
+  isCheckDisabled,
+  type TreeEntity,
+} from '../tree/tree-model';
+import type { EventDataNode, ExpandAction, IconType } from '../tree/tree-types';
+import {
+  renderEngineNode,
+  resolveSemantic,
+  SelectEngine,
+  type SelectEngineBaseProps,
+  type SelectEngineDisplayValue,
   type SelectEnginePart,
-  SelectEnginePopup,
+  type SelectEngineRef,
   type SelectEngineSemantic,
   type SelectEngineVariant,
   selectAllowClear,
@@ -40,16 +58,74 @@ import {
 import '../../theme/control.css';
 import '../tree/tree.css';
 import './select-engine.css';
-import { interopDefault } from '../../utils/interop-default';
-
-const RcTreeSelectComponent = /*#__PURE__*/ interopDefault(RcTreeSelect);
-
 import './tree-select.css';
 
-export type TreeSelectDataNode = NonNullable<
-  RcTreeSelectProps['treeData']
->[number];
-export type TreeSelectRef = BaseSelectRef;
+type SafeKey = string | number;
+
+export const SHOW_ALL = 'SHOW_ALL';
+export const SHOW_PARENT = 'SHOW_PARENT';
+export const SHOW_CHILD = 'SHOW_CHILD';
+
+export interface TreeSelectDataNode extends Record<string, unknown> {
+  key?: Key;
+  value?: SafeKey;
+  title?: ReactNode | ((data: TreeSelectDataNode) => ReactNode);
+  label?: ReactNode;
+  children?: TreeSelectDataNode[];
+  disabled?: boolean;
+  disableCheckbox?: boolean;
+  checkable?: boolean;
+  selectable?: boolean;
+  isLeaf?: boolean;
+  icon?: IconType;
+  switcherIcon?: IconType;
+  className?: string;
+  style?: CSSProperties;
+}
+export interface TreeSelectLegacyDataNode extends TreeSelectDataNode {
+  // biome-ignore lint/suspicious/noExplicitAny: legacy node props are untyped.
+  props: any;
+}
+export interface TreeSelectFieldNames {
+  value?: string;
+  label?: string;
+  children?: string;
+}
+export interface TreeSelectSimpleModeConfig {
+  id?: SafeKey;
+  pId?: SafeKey;
+  rootPId?: SafeKey | null;
+}
+export interface TreeSelectLabeledValueType {
+  key?: Key;
+  value?: SafeKey;
+  label?: ReactNode;
+  halfChecked?: boolean;
+}
+export interface TreeSelectLegacyCheckedNode {
+  pos: string;
+  node: ReactElement;
+  children?: TreeSelectLegacyCheckedNode[];
+}
+export interface TreeSelectChangeEventExtra {
+  preValue: TreeSelectLabeledValueType[];
+  triggerValue: SafeKey;
+  selected?: boolean;
+  checked?: boolean;
+  triggerNode: ReactElement;
+  allCheckedNodes: TreeSelectLegacyCheckedNode[];
+}
+export interface TreeSelectSearchConfig {
+  searchValue?: string;
+  onSearch?: (value: string) => void;
+  autoClearSearchValue?: boolean;
+  filterTreeNode?:
+    | boolean
+    | ((inputValue: string, treeNode: TreeSelectDataNode) => boolean);
+  treeNodeFilterProp?: string;
+}
+
+export type TreeSelectRef = SelectEngineRef;
 export type TreeSelectSemanticPart =
   | SelectEnginePart
   | 'popup.root'
@@ -81,18 +157,52 @@ export type TreeSelectValue =
 export interface TreeSelectProps<
   ValueType = TreeSelectValue,
   OptionType extends TreeSelectDataNode = TreeSelectDataNode,
-> extends Omit<
-    RcTreeSelectProps<ValueType, OptionType>,
-    | 'showTreeIcon'
-    | 'treeMotion'
-    | 'mode'
-    | 'getInputElement'
-    | 'backfill'
-    | 'treeLine'
-    | 'classNames'
-    | 'styles'
-    | 'popupRender'
-  > {
+> extends SelectEngineBaseProps {
+  /** @deprecated The native engine has no prefix class. */
+  prefixCls?: string;
+  children?: ReactNode;
+  value?: ValueType;
+  defaultValue?: ValueType;
+  onChange?: (
+    value: ValueType,
+    labelList: ReactNode[],
+    extra: TreeSelectChangeEventExtra,
+  ) => void;
+  showSearch?: boolean | TreeSelectSearchConfig;
+  searchValue?: string;
+  /** @deprecated Use searchValue. */
+  inputValue?: string;
+  onSearch?: (value: string) => void;
+  autoClearSearchValue?: boolean;
+  filterTreeNode?: TreeSelectSearchConfig['filterTreeNode'];
+  treeNodeFilterProp?: string;
+  onSelect?: (value: ValueType, option: OptionType) => void;
+  onDeselect?: (value: ValueType, option: OptionType) => void;
+  showCheckedStrategy?: CheckedStrategy;
+  treeNodeLabelProp?: string;
+  fieldNames?: TreeSelectFieldNames;
+  multiple?: boolean;
+  treeCheckable?: boolean | ReactNode;
+  treeCheckStrictly?: boolean;
+  labelInValue?: boolean;
+  maxCount?: number;
+  treeData?: OptionType[];
+  treeDataSimpleMode?: boolean | TreeSelectSimpleModeConfig;
+  loadData?: (dataNode: TreeSelectLegacyDataNode) => Promise<unknown>;
+  treeLoadedKeys?: SafeKey[];
+  onTreeLoad?: (loadedKeys: SafeKey[]) => void;
+  treeDefaultExpandAll?: boolean;
+  treeExpandedKeys?: SafeKey[];
+  treeDefaultExpandedKeys?: SafeKey[];
+  onTreeExpand?: (expandedKeys: SafeKey[]) => void;
+  treeExpandAction?: ExpandAction;
+  virtual?: boolean;
+  listHeight?: number;
+  listItemHeight?: number;
+  listItemScrollOffset?: number;
+  treeTitleRender?: (node: OptionType) => ReactNode;
+  treeIcon?: IconType;
+  switcherIcon?: IconType;
   size?: TaoSize | 'middle';
   status?: TaoStatus;
   variant?: SelectEngineVariant;
@@ -119,6 +229,50 @@ export interface TreeSelectProps<
   onOpenChange?: (open: boolean) => void;
 }
 
+type Node = TreeSelectDataNode;
+type Labeled = TreeSelectLabeledValueType;
+
+function TreeNode(_props: TreeSelectDataNode): null {
+  return null;
+}
+
+function isRawValue(value: unknown): value is SafeKey {
+  return typeof value !== 'object' || value === null;
+}
+function toLabeledValues(draft: unknown): Labeled[] {
+  if (draft === undefined || draft === null) return [];
+  const list = Array.isArray(draft) ? draft : [draft];
+  return list.map((item) =>
+    isRawValue(item) ? { value: item } : (item as Labeled),
+  );
+}
+function buildSimpleTree(
+  nodes: readonly Node[],
+  config: TreeSelectSimpleModeConfig,
+): Node[] {
+  const { id = 'id', pId = 'pId', rootPId = null } = config;
+  const map = new Map<unknown, Node>();
+  const roots: Node[] = [];
+  for (const node of nodes) {
+    map.set(node[id], { ...node, key: node.key || (node[id] as Key) });
+  }
+  for (const node of map.values()) {
+    const parent = map.get(node[pId]);
+    if (parent) {
+      parent.children = [...(parent.children ?? []), node];
+    } else if (node[pId] === rootPId || rootPId === null) {
+      roots.push(node);
+    }
+  }
+  return roots;
+}
+
+function legacyNode(node?: Node) {
+  return (
+    node && Object.defineProperty({ ...node }, 'props', { get: () => node })
+  );
+}
+
 function InternalTreeSelect<
   ValueType = TreeSelectValue,
   OptionType extends TreeSelectDataNode = TreeSelectDataNode,
@@ -134,9 +288,10 @@ function InternalTreeSelect<
     style,
     classNames,
     styles,
-    prefixCls = 'tao-select-engine',
     treeCheckable,
+    treeCheckStrictly,
     multiple,
+    labelInValue,
     treeLine,
     treeIcon = false,
     switcherIcon,
@@ -152,44 +307,550 @@ function InternalTreeSelect<
     dropdownStyle,
     popupRender,
     dropdownRender,
-    popupMatchSelectWidth,
+    popupMatchSelectWidth = true,
     dropdownMatchSelectWidth,
     onOpenChange,
     onDropdownVisibleChange,
     onPopupVisibleChange,
     listHeight = 256,
     listItemHeight = 28,
+    listItemScrollOffset = 0,
+    virtual,
     notFoundContent = config.locale.noResults,
     maxCount,
     loadData,
-    value,
-    bordered: _bordered,
-    ...rest
+    treeLoadedKeys,
+    onTreeLoad,
+    treeDefaultExpandAll,
+    treeExpandedKeys,
+    treeDefaultExpandedKeys,
+    onTreeExpand,
+    treeExpandAction,
+    treeTitleRender,
+    treeNodeLabelProp,
+    treeDataSimpleMode,
+    showCheckedStrategy,
+    onChange,
+    onSelect,
+    onDeselect,
+    onClear,
+    loading,
   } = props;
   const size = sizeProp === 'middle' ? 'medium' : sizeProp;
-  const pendingLoads = useRef(new Map<Key | undefined, Promise<unknown>>());
-  const loadNode: typeof loadData = loadData
-    ? (node) => {
-        const pending = pendingLoads.current.get(node.key);
-        if (pending) return pending;
-        // rc-tree invokes loaders inside a state updater, which React can replay.
-        const request = Promise.resolve()
-          .then(() => loadData(node))
-          .finally(() => pendingLoads.current.delete(node.key));
-        pendingLoads.current.set(node.key, request);
-        return request;
-      }
-    : undefined;
   const resolvedProps = { ...props, size, disabled, variant };
-  const classes =
-    typeof classNames === 'function'
-      ? classNames({ props: resolvedProps })
-      : classNames;
-  const semanticStyles =
-    typeof styles === 'function' ? styles({ props: resolvedProps }) : styles;
+  const classes = resolveSemantic(classNames, resolvedProps);
+  const semanticStyles = resolveSemantic(styles, resolvedProps);
   const renderPopup = popupRender ?? dropdownRender;
   const [direction, directionRef] = useTaoDirection(props.direction);
-  const popupRef = useRef<HTMLDivElement>(null);
+  const popupId = `${useId()}-tree`;
+  const treeRef = useRef<TreeInternalRef>(null);
+
+  const conduction = !!treeCheckable && !treeCheckStrictly;
+  const checkable = !!treeCheckable || !!treeCheckStrictly;
+  const mergedLabelInValue = !!treeCheckStrictly || !!labelInValue;
+  const isMultiple = checkable || !!multiple;
+  const strategy: CheckedStrategy = !treeCheckable
+    ? SHOW_ALL
+    : (showCheckedStrategy ?? SHOW_CHILD);
+
+  // ---- search config ----
+  const searchConfig: TreeSelectSearchConfig = {
+    searchValue: props.searchValue ?? props.inputValue,
+    onSearch: props.onSearch,
+    autoClearSearchValue: props.autoClearSearchValue,
+    filterTreeNode: props.filterTreeNode,
+    treeNodeFilterProp: props.treeNodeFilterProp,
+    ...(typeof props.showSearch === 'object' ? props.showSearch : {}),
+  };
+  const showSearch =
+    props.showSearch === undefined ? isMultiple : props.showSearch !== false;
+  const {
+    onSearch,
+    autoClearSearchValue = true,
+    filterTreeNode,
+    treeNodeFilterProp = 'value',
+  } = searchConfig;
+  const [innerSearch, setInnerSearch] = useState('');
+  const searchValue = searchConfig.searchValue ?? innerSearch;
+
+  // ---- data ----
+  const valueField = props.fieldNames?.value ?? 'value';
+  const labelField = props.fieldNames?.label;
+  const childrenField = props.fieldNames?.children ?? 'children';
+  const treeFieldNames = useMemo(
+    () => ({
+      key: valueField,
+      title: labelField ?? 'title',
+      _title: labelField ? [labelField] : ['title', 'label'],
+      children: childrenField,
+    }),
+    [valueField, labelField, childrenField],
+  );
+  const treeData = useMemo((): Node[] => {
+    if (props.treeData) {
+      if (!treeDataSimpleMode) return props.treeData;
+      return buildSimpleTree(props.treeData, {
+        id: 'id',
+        pId: 'pId',
+        rootPId: null,
+        ...(typeof treeDataSimpleMode === 'object' ? treeDataSimpleMode : {}),
+      });
+    }
+    return convertTreeToData(props.children).map(
+      function withValue(node): Node {
+        const children = node.children as Node[] | undefined;
+        return {
+          ...node,
+          value: (node.value ?? node.key) as SafeKey,
+          ...(children ? { children: children.map(withValue) } : {}),
+        };
+      },
+    );
+  }, [props.treeData, props.children, treeDataSimpleMode]);
+  const fill = useMemo(
+    () => ({
+      title: treeFieldNames.title,
+      _title: treeFieldNames._title,
+      key: valueField,
+      children: childrenField,
+    }),
+    [treeFieldNames, valueField, childrenField],
+  );
+  const entities = useMemo(
+    () => buildEntities(treeData, fill),
+    [treeData, fill],
+  );
+  const entityOf = useCallback(
+    (value: unknown) => getEntity(entities, value as Key),
+    [entities],
+  );
+  const nodeValue = (entity: TreeEntity<Node>) =>
+    (entity.node[valueField] as SafeKey | undefined) ?? (entity.key as SafeKey);
+
+  const getLabel = (node: Node): ReactNode => {
+    if (treeNodeLabelProp) return node[treeNodeLabelProp] as ReactNode;
+    for (const field of treeFieldNames._title) {
+      if (node[field] !== undefined) return node[field] as ReactNode;
+    }
+    return undefined;
+  };
+
+  // ---- value ----
+  const isControlled = 'value' in props;
+  const [innerValue, setInnerValue] = useState<Labeled[]>(() =>
+    toLabeledValues(props.defaultValue),
+  );
+  const mixedValues = isControlled ? toLabeledValues(props.value) : innerValue;
+  const fullValues = mixedValues.filter((item) => !item.halfChecked);
+  const halfValues = mixedValues.filter((item) => item.halfChecked);
+  const rawValues = fullValues.map((item) => item.value as SafeKey);
+
+  const [checkedValues, halfCheckedValues] = (() => {
+    const checked = fullValues.map((item) => item.value as SafeKey);
+    const half = halfValues.map((item) => item.value as SafeKey);
+    const missing = checked.filter((value) => !entityOf(value));
+    if (!conduction) return [checked, half];
+    const result = conductCheck(checked, true, entities);
+    return [
+      [...new Set([...missing, ...(result.checkedKeys as SafeKey[])])],
+      result.halfCheckedKeys as SafeKey[],
+    ];
+  })();
+
+  const toDisplay = (draft: Labeled[]): Labeled[] =>
+    draft.map((item) => {
+      let label = item.label;
+      const entity = entityOf(item.value);
+      if (entity) {
+        label = treeTitleRender
+          ? treeTitleRender(entity.node as OptionType)
+          : (label ?? getLabel(entity.node));
+      } else if (label === undefined) {
+        label = mixedValues.find((value) => value.value === item.value)?.label;
+      }
+      return {
+        label,
+        value: item.value,
+        halfChecked: item.halfChecked,
+      };
+    });
+
+  const displayValues = ((): SelectEngineDisplayValue[] => {
+    const keys = formatStrategyKeys(checkedValues, strategy, entities);
+    const values = keys.map((key) => {
+      const entity = entityOf(key);
+      return entity ? nodeValue(entity) : (key as SafeKey);
+    });
+    const labeled = values.map((value) => ({
+      value,
+      label: labelInValue
+        ? fullValues.find((item) => item.value === value)?.label
+        : undefined,
+    }));
+    const display = toDisplay(labeled);
+    if (
+      !isMultiple &&
+      display[0] &&
+      display[0].value == null &&
+      display[0].label == null
+    )
+      return [];
+    return display.map((item) => ({
+      key: item.value as SafeKey,
+      value: item.value as SafeKey,
+      label: item.label ?? item.value,
+      disabled: !!entityOf(item.value)?.node.disabled,
+    }));
+  })();
+
+  const mergedMaxCount =
+    isMultiple &&
+    (strategy === SHOW_CHILD || treeCheckStrictly || !treeCheckable)
+      ? maxCount
+      : undefined;
+
+  // ---- open ----
+  const openControlled = props.open !== undefined;
+  const [innerOpen, setInnerOpen] = useState(!!props.defaultOpen);
+  const requestedOpen = openControlled ? !!props.open : innerOpen;
+  const open = requestedOpen && !disabled;
+  const onOpenRequest =
+    onOpenChange ?? onDropdownVisibleChange ?? onPopupVisibleChange;
+  const setSearch = (next: string, notify: boolean) => {
+    if (searchConfig.searchValue === undefined) setInnerSearch(next);
+    if (notify && next !== searchValue) onSearch?.(next);
+  };
+  const setOpen = (next: boolean) => {
+    if (disabled || next === requestedOpen) return;
+    if (!openControlled) setInnerOpen(next);
+    onOpenRequest?.(next);
+    if (!next && searchValue) setSearch('', false);
+  };
+
+  // ---- changes ----
+  const triggerChange = (
+    nextRaw: SafeKey[],
+    extra: { selected?: boolean; triggerValue?: SafeKey },
+  ) => {
+    const formatted = formatStrategyKeys(nextRaw, strategy, entities);
+    if (mergedMaxCount && formatted.length > mergedMaxCount) return;
+    const labeled = toDisplay(nextRaw.map((value) => ({ value })));
+    if (!isControlled) setInnerValue(labeled);
+    if (autoClearSearchValue) setSearch('', false);
+    if (!onChange) return;
+    let eventValues: SafeKey[] = nextRaw;
+    if (conduction)
+      eventValues = formatted.map((key) => {
+        const entity = entityOf(key);
+        return entity ? nodeValue(entity) : (key as SafeKey);
+      });
+    let returnRaw: Labeled[] = eventValues.map((value) => ({ value }));
+    if (treeCheckStrictly)
+      returnRaw = [
+        ...returnRaw,
+        ...halfValues.filter((item) => !eventValues.includes(item.value!)),
+      ];
+    const returnLabeled = toDisplay(returnRaw);
+    const triggerEntity =
+      extra.triggerValue === undefined
+        ? undefined
+        : entityOf(extra.triggerValue);
+    const additional = {
+      preValue: fullValues,
+      triggerValue: extra.triggerValue as SafeKey,
+      ...(checkable
+        ? { checked: extra.selected }
+        : { selected: extra.selected }),
+    } as TreeSelectChangeEventExtra;
+    Object.defineProperties(additional, {
+      triggerNode: {
+        get: () =>
+          triggerEntity
+            ? createElement(TreeNode, triggerEntity.node)
+            : undefined,
+      },
+      allCheckedNodes: {
+        get: () =>
+          nextRaw.flatMap((value) => {
+            const entity = entityOf(value);
+            return entity
+              ? [
+                  {
+                    pos: entity.pos,
+                    node: createElement(TreeNode, entity.node),
+                  },
+                ]
+              : [];
+          }),
+      },
+    });
+    const returnValues = mergedLabelInValue
+      ? returnLabeled.map(({ label, value, halfChecked }) =>
+          halfChecked ? { label, value, halfChecked } : { label, value },
+        )
+      : returnLabeled.map((item) => item.value);
+    onChange(
+      (isMultiple ? returnValues : returnValues[0]) as ValueType,
+      mergedLabelInValue
+        ? (null as unknown as ReactNode[])
+        : returnLabeled.map((item) => item.label),
+      additional,
+    );
+  };
+
+  const selectOption = (key: Key, selected: boolean) => {
+    const entity = entityOf(key);
+    const value = entity ? nodeValue(entity) : (key as SafeKey);
+    if (!isMultiple) {
+      triggerChange([value], { selected: true, triggerValue: value });
+    } else {
+      let nextRaw = selected
+        ? [...rawValues, value]
+        : checkedValues.filter((item) => item !== value);
+      if (conduction) {
+        const missing = nextRaw.filter((item) => !entityOf(item));
+        const existing = nextRaw.filter((item) => entityOf(item));
+        const { checkedKeys } = selected
+          ? conductCheck(existing, true, entities)
+          : conductCheck(
+              existing,
+              { checked: false, halfCheckedKeys: halfCheckedValues },
+              entities,
+            );
+        nextRaw = [
+          ...missing,
+          ...checkedKeys.map((item) => {
+            const found = entityOf(item);
+            return found ? nodeValue(found) : (item as SafeKey);
+          }),
+        ];
+      }
+      triggerChange(nextRaw, { selected, triggerValue: value });
+    }
+    if (selected || !isMultiple)
+      onSelect?.(value as ValueType, legacyNode(entity?.node) as OptionType);
+    else
+      onDeselect?.(value as ValueType, legacyNode(entity?.node) as OptionType);
+  };
+
+  const pickNode = (node: Node | EventDataNode<Node>) => {
+    const entity = entityOf((node as { key?: Key }).key ?? node[valueField]);
+    if (!entity) return;
+    if (checkable && isCheckDisabled(entity.node)) return;
+    selectOption(entity.key, !hasKey(checkedValues, entity.key));
+    if (!isMultiple) setOpen(false);
+  };
+
+  // ---- popup tree ----
+  const filteredTreeData = useMemo(() => {
+    if (!searchValue || filterTreeNode === false) return treeData;
+    const upper = searchValue.toUpperCase();
+    const match =
+      typeof filterTreeNode === 'function'
+        ? (node: Node) => filterTreeNode(searchValue, legacyNode(node) as Node)
+        : (node: Node) =>
+            String(node[treeNodeFilterProp]).toUpperCase().includes(upper);
+    const walk = (nodes: readonly Node[], keepAll: boolean): Node[] =>
+      nodes.flatMap((node) => {
+        const isMatch = keepAll || match(node);
+        const children = walk(getNodeChildren(node, fill) ?? [], isMatch);
+        return isMatch || children.length
+          ? [{ ...node, isLeaf: undefined, [childrenField]: children }]
+          : [];
+      });
+    return walk(treeData, false);
+  }, [
+    treeData,
+    searchValue,
+    filterTreeNode,
+    treeNodeFilterProp,
+    childrenField,
+    fill,
+  ]);
+
+  const [expandedKeys, setExpandedKeys] = useState<Key[] | undefined>(
+    treeDefaultExpandedKeys,
+  );
+  const [searchExpandedKeys, setSearchExpandedKeys] = useState<Key[]>([]);
+  useEffect(() => {
+    if (searchValue)
+      setSearchExpandedKeys(entities.list.map((entity) => entity.key));
+  }, [searchValue, entities]);
+  const mergedExpandedKeys = treeExpandedKeys
+    ? [...treeExpandedKeys]
+    : searchValue
+      ? searchExpandedKeys
+      : expandedKeys;
+
+  const lowerSearch = searchValue.toLowerCase();
+  const highlight = (node: EventDataNode<Node>) =>
+    !!lowerSearch &&
+    String(node[treeNodeFilterProp]).toLowerCase().includes(lowerSearch);
+
+  const firstMatching = (nodes: readonly Node[]): Node | null => {
+    for (const node of nodes) {
+      if (node.disabled || node.selectable === false) continue;
+      if (searchValue) {
+        if (
+          String(node[treeNodeFilterProp]).toLowerCase().includes(lowerSearch)
+        )
+          return node;
+      } else return node;
+      const children = getNodeChildren(node, fill);
+      if (children) {
+        const found = firstMatching(children);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+  const [activeKey, setActiveKey] = useState<Key | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the active row resets when the popup opens or the query changes.
+  useEffect(() => {
+    if (!open) return;
+    const first = firstMatching(filteredTreeData);
+    setActiveKey(
+      !isMultiple && checkedValues.length && !searchValue
+        ? checkedValues[0]
+        : first
+          ? (first[valueField] as Key)
+          : null,
+    );
+  }, [open, searchValue]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll only when opening.
+  useEffect(() => {
+    if (open && !isMultiple && checkedValues.length)
+      treeRef.current?.scrollTo({ key: checkedValues[0] });
+  }, [open]);
+
+  const leftMaxCount =
+    mergedMaxCount === undefined ? null : mergedMaxCount - displayValues.length;
+  const leafCountOnly = strategy === SHOW_CHILD && conduction;
+  const isNodeDisabled = (node: Node) => {
+    const value = node[valueField] as SafeKey;
+    if (leftMaxCount === null || hasKey(checkedValues, value)) return false;
+    if (leftMaxCount <= 0) return true;
+    if (leafCountOnly) {
+      const entity = entityOf(value);
+      const checkableChildren = (entity?.children ?? []).filter(
+        (child) =>
+          !child.node.disabled &&
+          !child.node.disableCheckbox &&
+          !hasKey(checkedValues, child.key),
+      );
+      return (
+        !!entity?.children?.length && checkableChildren.length > leftMaxCount
+      );
+    }
+    return false;
+  };
+
+  const leafIcon = typeof treeLine === 'object' && treeLine.showLeafIcon;
+  const renderSwitcher: NonNullable<
+    NonNullable<Parameters<typeof TreeView>[0]['internals']>['renderSwitcher']
+  > = (node) => {
+    const custom =
+      typeof switcherIcon === 'function' ? switcherIcon(node) : switcherIcon;
+    return (
+      <span
+        data-tao-tree-select-switcher=""
+        data-tao-tree-switcher=""
+        data-tao-custom=""
+        data-tao-expanded={node.expanded || undefined}
+        data-tao-leaf={node.isLeaf || undefined}
+      >
+        {node.loading ? (
+          <Spinner size="small" />
+        ) : custom !== undefined ? (
+          custom
+        ) : node.isLeaf ? (
+          typeof leafIcon === 'function' ? (
+            leafIcon(node)
+          ) : leafIcon === true ? (
+            <span>·</span>
+          ) : (
+            leafIcon || null
+          )
+        ) : (
+          <ChevronDownIcon />
+        )}
+      </span>
+    );
+  };
+
+  const loadNode = loadData
+    ? (node: EventDataNode<Node>) =>
+        loadData(node as unknown as TreeSelectLegacyDataNode)
+    : undefined;
+
+  const tree =
+    filteredTreeData.length === 0 ? (
+      <div id={popupId} role="listbox" data-tao-select-engine-empty="">
+        {notFoundContent}
+      </div>
+    ) : (
+      <TreeView
+        ref={treeRef as Ref<TreeRef>}
+        internals={{
+          itemIdPrefix: popupId,
+          renderSwitcher,
+          isNodeDisabled,
+          rootAttributes: {
+            'data-tao-tree-select-tree': '',
+            'data-tao-external-focus': '',
+          },
+        }}
+        aria-label={props['aria-label']}
+        classNames={{
+          item: classes?.popup?.item,
+          itemTitle: classes?.popup?.itemTitle,
+          itemSwitcher: classes?.popup?.itemSwitcher,
+        }}
+        styles={{
+          item: semanticStyles?.popup?.item,
+          itemTitle: semanticStyles?.popup?.itemTitle,
+          itemSwitcher: semanticStyles?.popup?.itemSwitcher,
+        }}
+        focusable={false}
+        treeData={filteredTreeData}
+        fieldNames={fill}
+        height={listHeight}
+        itemHeight={listItemHeight}
+        itemScrollOffset={listItemScrollOffset}
+        virtual={virtual !== false && popupMatchSelectWidth !== false}
+        multiple={isMultiple}
+        icon={treeIcon || undefined}
+        showIcon={!!treeIcon}
+        showLine={treeLine}
+        blockNode
+        loadData={searchValue ? undefined : loadNode}
+        loadedKeys={treeLoadedKeys}
+        onLoad={
+          onTreeLoad ? (keys) => onTreeLoad(keys as SafeKey[]) : undefined
+        }
+        activeKey={activeKey}
+        onActiveChange={(key) => setActiveKey(key ?? null)}
+        checkable={checkable}
+        checkStrictly
+        checkedKeys={{ checked: checkedValues, halfChecked: halfCheckedValues }}
+        selectedKeys={!checkable ? checkedValues : []}
+        defaultExpandAll={treeDefaultExpandAll}
+        expandedKeys={mergedExpandedKeys}
+        titleRender={treeTitleRender as ((node: Node) => ReactNode) | undefined}
+        onSelect={(_, info) => pickNode(info.node)}
+        onCheck={(_, info) => pickNode(info.node)}
+        onExpand={(keys) => {
+          setExpandedKeys(keys);
+          setSearchExpandedKeys(keys);
+          onTreeExpand?.(keys as SafeKey[]);
+        }}
+        filterTreeNode={highlight}
+        expandAction={treeExpandAction}
+        onScroll={props.onPopupScroll}
+        direction={direction}
+      />
+    );
+
   const mergedRef = useMemo(
     () =>
       mergeRefs<TreeSelectRef>(ref, (node) =>
@@ -197,153 +858,100 @@ function InternalTreeSelect<
       ),
     [ref, directionRef],
   );
-  const selectionLimit =
-    props.showCheckedStrategy === SHOW_PARENT ||
-    (props.showCheckedStrategy === SHOW_ALL && !props.treeCheckStrictly)
-      ? undefined
-      : maxCount;
+  const activeVisible = () =>
+    activeKey !== null &&
+    !!treeRef.current
+      ?.getVisibleNodes()
+      .some((row) => String(row.key) === String(activeKey));
 
   return (
-    <RcTreeSelectComponent<ValueType, OptionType>
-      {...rest}
+    <SelectEngine
       ref={mergedRef}
-      direction={direction}
-      {...{ dir: direction }}
-      prefixCls={prefixCls}
-      data-tao-tree-select=""
-      data-tao-select-engine=""
-      data-tao-control=""
-      data-tao-size={size}
-      data-tao-variant={variant}
-      data-disabled={disabled || undefined}
-      data-tao-error={status === 'error' || undefined}
-      data-tao-warning={status === 'warning' || undefined}
-      disabled={disabled}
-      aria-invalid={status === 'error' ? true : props['aria-invalid']}
-      onInputKeyDown={(event) => {
-        props.onInputKeyDown?.(event);
-        if (
-          event.key === 'Enter' &&
-          (event.nativeEvent.isComposing || event.keyCode === 229)
-        ) {
-          event.stopPropagation();
-        }
+      base={{
+        ...props,
+        className: cx(className, rootClassName),
+        style,
+        popupClassName: cx(popupClassName ?? dropdownClassName, rootClassName),
+        popupStyle: { ...dropdownStyle, ...popupStyle },
+        popupMatchSelectWidth:
+          dropdownMatchSelectWidth ?? popupMatchSelectWidth,
+        removeIcon,
       }}
-      // rc-tree-select uses null for an empty controlled selection.
-      value={'value' in props ? (value ?? (null as ValueType)) : undefined}
-      className={cx(className, rootClassName, classes?.root)}
-      style={{ ...semanticStyles?.root, ...style }}
+      rootAttributes={{ 'data-tao-tree-select': '' }}
+      size={size}
+      variant={variant}
+      status={status}
+      disabled={disabled}
+      direction={direction}
       classNames={classes}
       styles={semanticStyles}
-      multiple={!!(treeCheckable || multiple)}
-      treeCheckable={
-        treeCheckable || props.treeCheckStrictly ? <TreeCheck /> : false
-      }
-      treeLine={!!treeLine}
-      treeIcon={treeIcon}
-      showTreeIcon={!!treeIcon}
-      switcherIcon={(node) => {
-        const custom =
-          typeof switcherIcon === 'function'
-            ? switcherIcon(node)
-            : switcherIcon;
-        const leaf = typeof treeLine === 'object' && treeLine.showLeafIcon;
-        return (
-          <span
-            data-tao-tree-select-switcher=""
-            data-tao-tree-switcher=""
-            data-tao-custom=""
-            data-tao-expanded={node.expanded || undefined}
-            data-tao-leaf={node.isLeaf || undefined}
-            className={classes?.popup?.itemSwitcher}
-            style={semanticStyles?.popup?.itemSwitcher}
-          >
-            {node.loading ? (
-              <Spinner size="small" />
-            ) : custom !== undefined ? (
-              custom
-            ) : node.isLeaf ? (
-              typeof leaf === 'function' ? (
-                leaf(node)
-              ) : leaf === true ? (
-                <span>·</span>
-              ) : (
-                leaf || null
-              )
-            ) : (
-              <ChevronDownIcon />
-            )}
-          </span>
-        );
+      mode={isMultiple ? 'multiple' : 'single'}
+      values={displayValues}
+      showSearch={showSearch}
+      searchValue={searchValue}
+      onSearchChange={(next, composing) => {
+        if (searchConfig.searchValue === undefined) setInnerSearch(next);
+        if (!composing) onSearch?.(next);
       }}
-      treeMotion={null}
+      open={open}
+      onOpenChange={setOpen}
+      onNavigate={(event) => {
+        if (
+          event.key === 'ArrowUp' ||
+          event.key === 'ArrowDown' ||
+          event.key === 'ArrowLeft' ||
+          event.key === 'ArrowRight'
+        ) {
+          treeRef.current?.onKeyDown(event);
+          return;
+        }
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        const entity = activeKey === null ? undefined : entityOf(activeKey);
+        if (!entity || !activeVisible()) return;
+        const node = entity.node;
+        if (
+          node.selectable === false ||
+          node.disabled ||
+          isNodeDisabled(node) ||
+          (checkable && isCheckDisabled(node))
+        )
+          return;
+        selectOption(entity.key, !hasKey(checkedValues, entity.key));
+        if (!isMultiple) setOpen(false);
+      }}
+      activeDescendantId={
+        activeKey === null
+          ? undefined
+          : `${popupId}-${encodeURIComponent(String(activeKey))}`
+      }
+      popupId={popupId}
+      popupRole="tree"
+      onRemove={(item) => selectOption(item.value, false)}
+      clear={selectAllowClear(allowClear, clearIcon)}
+      onClear={() => {
+        onClear?.();
+        triggerChange([], {});
+        if (searchValue) setSearch('', true);
+      }}
       suffix={
-        suffix !== undefined ? (
-          suffix
+        loading ? (
+          <Spinner size="small" />
+        ) : suffix !== undefined ? (
+          renderEngineNode(suffix)
         ) : suffixIcon !== undefined ? (
-          suffixIcon
+          renderEngineNode(suffixIcon)
         ) : showArrow ? (
           <ChevronDownIcon />
         ) : null
       }
-      allowClear={selectAllowClear(allowClear, clearIcon, config.locale.clear)}
-      removeIcon={removeIcon}
-      listHeight={listHeight}
-      listItemHeight={listItemHeight}
-      notFoundContent={notFoundContent}
-      maxCount={selectionLimit}
-      loadData={loadNode}
-      popupMatchSelectWidth={popupMatchSelectWidth ?? dropdownMatchSelectWidth}
-      popupAlign={{
-        overflow: { adjustX: true, adjustY: true, shiftX: 8 },
-        ...props.popupAlign,
-      }}
-      popupClassName={cx(
-        popupClassName ?? dropdownClassName,
-        rootClassName,
-        classes?.popup?.root,
-      )}
-      popupStyle={{
-        ...config.tokenStyle,
-        position: 'absolute',
-        maxWidth: 'calc(100vw - 16px)',
-        zIndex: 'var(--tao-z-index-popup)' as CSSProperties['zIndex'],
-        ...dropdownStyle,
-        ...popupStyle,
-        ...semanticStyles?.popup?.root,
-      }}
-      popupRender={(menu) => {
-        const checkable = treeCheckable || props.treeCheckStrictly;
-        const tree = treeKeyboardPopup(menu, direction, (event) => {
-          if (event.key !== 'Enter') return true;
-          // The engine's active key may still point to a node removed by filtering.
-          const active = popupRef.current?.getElementsByClassName(
-            `${prefixCls}-tree-treenode-active`,
-          )[0];
-          if (!active) return false;
-          // rc-tree-select's Enter handler forwards only the key to its checkbox guard.
-          return (
-            !checkable ||
-            !!active.querySelector(
-              ':scope > [role="checkbox"]:not([aria-disabled="true"])',
-            )
-          );
-        });
-        return (
-          <SelectEnginePopup
-            contentRef={popupRef}
-            direction={direction}
-            tree
-            treeLine={!!treeLine}
-            size={size}
-          >
-            {renderPopup ? renderPopup(tree) : tree}
-          </SelectEnginePopup>
-        );
-      }}
-      onPopupVisibleChange={
-        onOpenChange ?? onDropdownVisibleChange ?? onPopupVisibleChange
+      popup={
+        <div data-tao-tree-select-popup="">
+          {renderPopup ? renderPopup(tree) : tree}
+        </div>
       }
+      popupAttributes={{ 'data-tao-tree-select-dropdown': '' }}
+      scrollTo={(arg) => treeRef.current?.scrollTo(arg as never)}
     />
   );
 }

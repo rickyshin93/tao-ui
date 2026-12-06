@@ -34,6 +34,6 @@ Bun workspaces 单仓，两个可发布包。完整约定见根 `AGENTS.md`；�
 
 ## 改动前验证
 
-- tao-ui：`bun run lint && bun run typecheck && bun run test && bun run test:types && bun run test:package && bun run build && bun run docs:check && bun run check:components`
+- tao-ui：`bun run lint && bun run typecheck && bun run test && bun run test:types && bun run build && bun run test:package && bun run docs:check && bun run check:components`
 - icons：`bun run icons:check`；动到 API/构建配置/打包时再跑 `bun run icons:verify`
 - 如实报告命令结果，不通过放宽检查、预算或断言来变绿。

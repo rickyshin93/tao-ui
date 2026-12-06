@@ -1,5 +1,4 @@
 import 'dayjs/locale/ru';
-import pickerLocale from '@rc-component/picker/locale/ru_RU';
 import {
   createFormMessages,
   createItemCount,
@@ -26,7 +25,10 @@ export const ruRU = /*#__PURE__*/ createLocale({
     'нояб.',
     'дек.',
   ],
-  pickerLocale,
+  pickerLocale: {
+    locale: 'ru_RU',
+    week: 'Неделя',
+  },
   select: 'Выбрать',
   searchPlaceholder: 'Поиск…',
   search: 'Поиск',

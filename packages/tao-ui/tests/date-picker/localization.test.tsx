@@ -1,6 +1,3 @@
-import arPickerLocale from '@rc-component/picker/locale/ar_EG';
-import enPickerLocale from '@rc-component/picker/locale/en_US';
-import frPickerLocale from '@rc-component/picker/locale/fr_FR';
 import { expect, rstest, test } from '@rstest/core';
 import {
   fireEvent,
@@ -21,6 +18,8 @@ import {
 import { DatePicker } from '../../src/components/date-picker/date-picker';
 import { RangePicker } from '../../src/components/date-picker/range-picker';
 import { TimePicker } from '../../src/components/time-picker/time-picker';
+import { arEG } from '../../src/locales/ar-EG';
+import { frFR } from '../../src/locales/fr-FR';
 import { koKR } from '../../src/locales/ko-KR';
 import { enUS, TaoProvider } from '../../src/provider/tao-provider';
 
@@ -29,7 +28,7 @@ const french = {
   locale: 'fr_FR',
   dayjsLocale: 'fr',
   weekStartsOn: 1 as const,
-  pickerLocale: frPickerLocale,
+  pickerLocale: frFR.pickerLocale,
   weekdays: ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'] as const,
   messages: {
     calendarYear: 'Année',
@@ -44,7 +43,7 @@ const arabic = {
   dayjsLocale: 'ar',
   numberLocale: 'ar-EG',
   weekStartsOn: 6 as const,
-  pickerLocale: arPickerLocale,
+  pickerLocale: arEG.pickerLocale,
 };
 
 test('date display follows provider language without mutating values or the global locale', () => {
@@ -185,7 +184,7 @@ test('TimePicker localized time format follows the provider', () => {
       <TimePicker
         value={dayjs('2026-11-11T13:30:00')}
         format="LT"
-        locale={{ lang: enPickerLocale }}
+        locale={{ lang: enUS.pickerLocale }}
       />
     </TaoProvider>,
   );
@@ -195,7 +194,12 @@ test('TimePicker localized time format follows the provider', () => {
 test('Calendar component locale overrides provider labels and week conventions', () => {
   const { container } = render(
     <TaoProvider locale={french}>
-      <Calendar value={dayjs('2026-11-11')} locale={{ lang: enPickerLocale }} />
+      <Calendar
+        value={dayjs('2026-11-11')}
+        locale={{
+          lang: { ...enUS.pickerLocale, year: 'Year', month: 'Month' },
+        }}
+      />
     </TaoProvider>,
   );
   expect(screen.getByRole('combobox', { name: 'Month' })).toHaveTextContent(

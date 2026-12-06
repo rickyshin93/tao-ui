@@ -76,7 +76,7 @@ export const AllowClear: StoryObj = {
                 { label: '日本語', value: 'ja' },
               ]}
               value={val}
-              onChange={setVal}
+              onChange={(v) => setVal(v as string)}
               allowClear
               placeholder="Select language"
             />
@@ -183,7 +183,7 @@ export const MobileMode: StoryObj = {
                 { label: 'Svelte', value: 'svelte' },
               ]}
               value={val}
-              onChange={setVal}
+              onChange={(v) => setVal(v as string)}
               placeholder="Choose framework"
               mobile
             />
@@ -248,7 +248,7 @@ export const WorkspaceSwitcher: StoryObj = {
           <Select
             options={workspaceOptions}
             value={val}
-            onChange={setVal}
+            onChange={(v) => setVal(v as string)}
             placeholder="Select workspace"
             suffixIcon={<WorkspaceSwitcherIcon />}
           />
@@ -345,7 +345,7 @@ export const CustomRender: StoryObj = {
         <Stack gap="md" style={{ maxWidth: 400 }}>
           <Select
             value={val}
-            onChange={setVal}
+            onChange={(v) => setVal(v as string)}
             placeholder="Pick a color"
             options={[
               { label: 'Red', value: 'r' },
