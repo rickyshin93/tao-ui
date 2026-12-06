@@ -1,11 +1,15 @@
-import RcForm, {
-  FormProvider,
-  List,
-  type FormProps as RcFormProps,
-  useWatch,
-} from '@rc-component/form';
-import RcFormContext from '@rc-component/form/es/FormContext';
-import { forwardRef, type ReactNode, useContext, useMemo } from 'react';
+import {
+  type ComponentType,
+  createElement,
+  forwardRef,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { mergeValidateMessages } from '../../provider/merge-locale';
 import { type TaoSize, useTaoConfig } from '../../provider/tao-context';
 import { TaoProvider } from '../../provider/tao-provider';
@@ -16,24 +20,55 @@ import {
 } from '../../utils/semantic';
 import { FormLayoutContext } from './form-context';
 import { FormItem, type FormItemProps } from './form-item';
-import { type FormInstance, getFieldRegistry, useForm } from './use-form';
+import { FormList } from './form-list';
+import { FormProvider, FormProviderContext } from './form-provider';
+import type {
+  BaseFormHTMLProps,
+  Callbacks,
+  FieldData,
+  FormInstance,
+  Store,
+  ValidateMessages,
+} from './form-types';
+import {
+  FormStoreContext,
+  getFieldRegistry,
+  getFormStore,
+  useForm,
+  useWatch,
+} from './use-form';
 import './form.css';
-import { interopDefault } from '../../utils/interop-default';
-
-const RcFormComponent = /*#__PURE__*/ interopDefault(RcForm);
 
 export type FormSemanticPart = 'root';
 
+type FormRenderProps<Values> = (
+  values: Values,
+  form: FormInstance<Values>,
+) => ReactNode;
+
 export interface FormProps<Values = Record<string, unknown>>
-  extends Omit<RcFormProps<Values>, 'component' | 'form'> {
+  extends BaseFormHTMLProps {
   form?: FormInstance<Values>;
+  initialValues?: Store;
+  fields?: FieldData<Values>[];
+  name?: string;
+  validateMessages?: ValidateMessages;
+  onValuesChange?: Callbacks<Values>['onValuesChange'];
+  onFieldsChange?: Callbacks<Values>['onFieldsChange'];
+  onFinish?: Callbacks<Values>['onFinish'];
+  onFinishFailed?: Callbacks<Values>['onFinishFailed'];
+  validateTrigger?: string | string[] | false;
+  preserve?: boolean;
+  clearOnDestroy?: boolean;
+  // biome-ignore lint/suspicious/noExplicitAny: allow arbitrary wrapper element or React component
+  component?: false | string | ComponentType<any>;
   /** Label/control arrangement inherited by Form.Item. Defaults to 'vertical'. */
   layout?: 'vertical' | 'horizontal';
   /** Cascades a control size to everything inside the form. */
   size?: TaoSize;
   /** Disables every tao-ui control inside the form (e.g. while submitting). */
   disabled?: boolean;
-  children?: ReactNode;
+  children?: ReactNode | FormRenderProps<Values>;
   classNames?: SemanticClassNames<FormSemanticPart>;
   styles?: SemanticStyles<FormSemanticPart>;
 }
@@ -49,42 +84,147 @@ function FormInner<Values = Record<string, unknown>>(
     classNames,
     styles,
     form,
-    ...rcProps
+    initialValues,
+    fields,
+    name,
+    validateMessages,
+    onValuesChange,
+    onFieldsChange,
+    onFinish,
+    onFinishFailed,
+    validateTrigger,
+    preserve = true,
+    clearOnDestroy = false,
+    component = 'form',
+    ...htmlProps
   }: FormProps<Values>,
   ref: React.Ref<FormInstance<Values>>,
 ) {
   const { locale } = useTaoConfig();
-  const formContext = useContext(interopDefault(RcFormContext));
+  const formContext = useContext(FormProviderContext);
   const [instance] = useForm(form);
+  const store = getFormStore(instance);
+
+  useImperativeHandle(ref, () => instance, [instance]);
+
+  const initRef = useRef(false);
+  if (store && !initRef.current) {
+    store.setInitialValues(initialValues, true);
+    initRef.current = true;
+  }
+
+  const mergedValidateMessages = useMemo(
+    () =>
+      mergeValidateMessages(
+        mergeValidateMessages(locale.form, formContext.validateMessages),
+        validateMessages,
+      ),
+    [locale.form, formContext.validateMessages, validateMessages],
+  );
+
+  if (store) {
+    store.setPreserve(preserve);
+    store.setValidateMessages(mergedValidateMessages);
+    store.setCallbacks({
+      onValuesChange,
+      onFieldsChange,
+      onFinish,
+      onFinishFailed,
+    });
+    store.setProviderBridge({
+      formName: name,
+      onProviderChange: formContext.triggerFormChange,
+      onProviderFinish: formContext.triggerFormFinish,
+    });
+  }
+
+  useEffect(() => {
+    store?.setInitialValues(initialValues, false);
+  }, [store, initialValues]);
+
+  useEffect(() => {
+    if (fields && store) {
+      store.setFields(fields, false);
+    }
+  }, [store, fields]);
+
+  useEffect(() => {
+    if (!name) return;
+    formContext.registerForm(name, instance as FormInstance);
+    return () => {
+      formContext.unregisterForm(name);
+    };
+  }, [name, instance, formContext]);
+
+  useEffect(() => {
+    return () => {
+      store?.destroyForm(clearOnDestroy);
+    };
+  }, [store, clearOnDestroy]);
+
+  const isRenderProp = typeof children === 'function';
+  const [, setRenderTick] = useState(0);
+  useEffect(() => {
+    if (!isRenderProp || !store) return;
+    return store.subscribe(() => setRenderTick((t) => t + 1));
+  }, [isRenderProp, store]);
+
+  const resolvedChildren = isRenderProp
+    ? (children as FormRenderProps<Values>)(
+        (store?.getFieldsValue(true) ?? {}) as Values,
+        instance,
+      )
+    : children;
+
   const layoutValue = useMemo(
     () => ({
       layout,
       form: instance as FormInstance,
       fields: getFieldRegistry(instance),
+      validateTrigger,
     }),
-    [layout, instance],
+    [layout, instance, validateTrigger],
   );
+
+  const formElement =
+    component === false
+      ? resolvedChildren
+      : createElement(
+          component,
+          {
+            ...htmlProps,
+            id: name,
+            'data-tao-form': '',
+            className: cx(classNames?.root, className),
+            style: { ...styles?.root, ...style },
+            onSubmit: (event: React.FormEvent<HTMLFormElement>) => {
+              event.preventDefault();
+              event.stopPropagation();
+              store?.submit();
+            },
+            onReset: (event: React.FormEvent<HTMLFormElement>) => {
+              event.preventDefault();
+              store?.resetFields();
+              htmlProps.onReset?.(event);
+            },
+          },
+          resolvedChildren,
+        );
+
   return (
-    <FormLayoutContext.Provider value={layoutValue}>
-      {/* size/disabled ride the existing provider cascade — controls inside
-          Form.Items pick them up without per-item plumbing. */}
-      <TaoProvider size={size} disabled={disabled}>
-        <RcFormComponent<Values>
-          data-tao-form=""
-          ref={ref}
-          className={cx(classNames?.root, className)}
-          style={{ ...styles?.root, ...style }}
-          {...rcProps}
-          validateMessages={mergeValidateMessages(
-            mergeValidateMessages(locale.form, formContext.validateMessages),
-            rcProps.validateMessages,
-          )}
-          form={instance}
-        >
-          {children}
-        </RcFormComponent>
-      </TaoProvider>
-    </FormLayoutContext.Provider>
+    <FormStoreContext.Provider
+      value={
+        (store as unknown as React.ContextType<typeof FormStoreContext>) ?? null
+      }
+    >
+      <FormLayoutContext.Provider value={layoutValue}>
+        {/* size/disabled ride the existing provider cascade — controls inside
+            Form.Items pick them up without per-item plumbing. */}
+        <TaoProvider size={size} disabled={disabled}>
+          {formElement}
+        </TaoProvider>
+      </FormLayoutContext.Provider>
+    </FormStoreContext.Provider>
   );
 }
 
@@ -105,7 +245,7 @@ function useFormInstance<
 
 export const Form = Object.assign(ForwardedForm, {
   Item: FormItem,
-  List,
+  List: FormList,
   Provider: FormProvider,
   useForm,
   useWatch,

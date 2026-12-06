@@ -1,4 +1,4 @@
-import type { ValidateMessages } from '@rc-component/form/es/interface';
+import type { ValidateMessages } from '../components/form/form-types';
 import type { BuiltinTaoLocale } from './types';
 
 export function createItemCount(

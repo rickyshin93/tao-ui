@@ -7,6 +7,15 @@ description: 查看 @rockshin/tao-ui 各版本的更新，包括样式导入、�
 
 按版本记录 `@rockshin/tao-ui` 的用户可见变更。日期使用 UTC+8。
 
+## 0.2.0
+
+2026-12-06
+
+- [Form](/zh/components/form)、[Calendar](/zh/components/calendar)、[TimePicker](/zh/components/time-picker)、[AutoComplete](/zh/components/auto-complete)、[Cascader](/zh/components/cascader)、[ColorPicker](/zh/components/color-picker)、[Image](/zh/components/image)、[QRCode](/zh/components/qr-code)、[Tree](/zh/components/tree)、[TreeSelect](/zh/components/tree-select) 与 [Upload](/zh/components/upload) 全面改用组件库内部实现，彻底移除全部 `@rc-component/*` 依赖及 `scroll-into-view-if-needed`。
+- [Form.Item](/zh/components/form) 在保留原有 `rules` 数组校验的同时新增可选 `schema` 属性，支持 Standard Schema v1（如 Zod、Valibot、ArkType），并保留了 0.1.2 中 [TimePicker](/zh/components/time-picker) 的右侧图标隐藏与共用位置行为。
+
+[查看版本差异](https://github.com/rickyshin93/tao-ui/compare/v0.1.2...v0.2.0)
+
 ## 0.1.2
 
 2026-12-06

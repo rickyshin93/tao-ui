@@ -1,110 +1,139 @@
 import {
-  type NamePath,
-  type FormInstance as RcFormInstance,
-  useForm as useRcForm,
-} from '@rc-component/form';
-import { useMemo } from 'react';
-import scrollIntoView, { type Options } from 'scroll-into-view-if-needed';
-import { getDOM, isEqual } from '../../utils/rc-compat';
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { isEqual } from '../../utils/rc-compat';
+import { FormStore } from './form-store';
+import type {
+  FieldRegistry,
+  FormInstance,
+  FormScrollOptions,
+  NamePath,
+  Store,
+  WatchOptions,
+} from './form-types';
+import {
+  cloneStore,
+  getByPath,
+  namePathKey,
+  startsWithPath,
+  toNamePath,
+} from './path-utils';
 
-// The upstream overloads split native and callback behavior; our public API accepts both.
-const scroll = scrollIntoView as (target: Element, options: Options) => unknown;
+export type { FieldRegistry, FieldTarget } from './form-types';
+export type { FormInstance, FormScrollOptions };
 
-export type FormScrollOptions = Options & { focus?: boolean };
+const formStores = new WeakMap<object, FormStore>();
 
-// biome-ignore lint/suspicious/noExplicitAny: preserve the previously exported rc-form default generic
-export interface FormInstance<Values = any> extends RcFormInstance<Values> {
-  /** Scroll a mounted field into view; optionally focus its control. */
-  scrollToField: (name: NamePath<Values>, options?: FormScrollOptions) => void;
+export function getFormStore<Values = Store>(
+  form?: FormInstance<Values>,
+): FormStore<Values> | undefined {
+  return form
+    ? (formStores.get(form) as FormStore<Values> | undefined)
+    : undefined;
 }
 
-/** Validation state keys; a plain value write must not drop these. */
-const VALIDATION_STATE_KEYS = [
-  'errors',
-  'warnings',
-  'touched',
-  'validating',
-] as const;
-
-export interface FieldTarget {
-  id: string;
-  instance: unknown;
+export function getFieldRegistry(form: object): FieldRegistry | undefined {
+  return formStores.get(form)?.fieldRegistry;
 }
 
-export type FieldRegistry = Map<string, Set<FieldTarget>>;
-
-const fieldRegistries = new WeakMap<object, FieldRegistry>();
-
-export function getFieldRegistry(form: object) {
-  return fieldRegistries.get(form);
+export function fieldKey(name: unknown): string {
+  return namePathKey(toNamePath(name as NamePath));
 }
 
-export function fieldKey(name: unknown) {
-  return JSON.stringify(Array.isArray(name) ? name : [name]);
-}
+export const FormStoreContext = createContext<FormStore | null>(null);
 
 // biome-ignore lint/suspicious/noExplicitAny: preserve the existing Form.useForm() inference when no value type is supplied
 export function useForm<Values = any>(
   form?: FormInstance<Values>,
 ): [FormInstance<Values>] {
-  const [rcForm] = useRcForm<Values>(form);
-  const wrapped = useMemo(() => {
+  const storeRef = useRef<FormStore<Values> | null>(null);
+  const instance = useMemo(() => {
     if (form) return form;
-    const fields: FieldRegistry = new Map();
-    const instance: FormInstance<Values> = {
-      ...rcForm,
-      setFields(nextFields) {
-        // Upstream keeps previous validation errors when a `setField` write only
-        // updates the value, so a value written through `setFields` — e.g. the
-        // controlled `fields` prop — leaves errors from the old value rendered.
-        // Mirror `setFieldsValue`: clear those stale errors before the value
-        // lands, unless the caller also supplies fresh validation state.
-        const stale = nextFields.filter(
-          (field) =>
-            'value' in field &&
-            VALIDATION_STATE_KEYS.every((key) => !(key in field)) &&
-            !isEqual(field.value, rcForm.getFieldValue(field.name)),
-        );
-        rcForm.setFields(
-          stale.length
-            ? [
-                ...stale.map((field) => ({
-                  name: field.name,
-                  errors: [],
-                  warnings: [],
-                })),
-                ...nextFields,
-              ]
-            : nextFields,
-        );
-      },
-      scrollToField(name, options = {}) {
-        const targets = fields.get(fieldKey(name));
-        const target = targets && Array.from(targets).at(-1);
-        if (!target) return;
-        const node =
-          getDOM(target.instance) ?? document.getElementById(target.id);
-        if (!node) return;
-        const { focus, ...scrollOptions } = options;
-        scroll(node, {
-          scrollMode: 'if-needed',
-          block: 'nearest',
-          ...scrollOptions,
-        });
-        if (focus) {
-          const control = target.instance as {
-            focus?: (options?: FocusOptions) => void;
-          } | null;
-          if (typeof control?.focus === 'function') {
-            control.focus({ preventScroll: true });
-          } else {
-            node.focus({ preventScroll: true });
-          }
-        }
-      },
+    if (!storeRef.current) {
+      const store = new FormStore<Values>();
+      formStores.set(store.instance, store as unknown as FormStore);
+      storeRef.current = store;
+    }
+    return storeRef.current.instance;
+  }, [form]);
+  return [instance];
+}
+
+// biome-ignore lint/suspicious/noExplicitAny: support both path and selector watchers cleanly
+export function useWatch<Value = any, Values = any>(
+  dependencies: NamePath<Values> | ((values: Values) => Value),
+  options?: FormInstance<Values> | WatchOptions<FormInstance<Values>>,
+): Value {
+  const contextStore = useContext(FormStoreContext);
+  const resolvedForm =
+    options && typeof options === 'object' && 'getFieldValue' in options
+      ? options
+      : (options as WatchOptions<FormInstance<Values>> | undefined)?.form;
+  const preserveWatch =
+    options && typeof options === 'object' && 'preserve' in options
+      ? Boolean(options.preserve)
+      : false;
+  const store =
+    (resolvedForm ? getFormStore(resolvedForm) : undefined) ?? contextStore;
+
+  const isFn = typeof dependencies === 'function';
+  const watchPath = useMemo(
+    () => (isFn ? [] : toNamePath(dependencies as NamePath)),
+    [isFn, dependencies],
+  );
+  const selectorRef = useRef(dependencies);
+  selectorRef.current = dependencies;
+
+  const computeValue = useCallback((): Value => {
+    if (!store) return undefined as Value;
+    const allValues = store.getFieldsValue(true) as Values;
+    if (typeof selectorRef.current === 'function') {
+      return (selectorRef.current as (values: Values) => Value)(allValues);
+    }
+    if (watchPath.length === 0) {
+      return (preserveWatch
+        ? allValues
+        : (store.getFieldsValue(true) as Values)) as unknown as Value;
+    }
+    const source = preserveWatch ? allValues : store.getFieldsValue(true);
+    return cloneStore(getByPath(source, watchPath)) as Value;
+  }, [store, watchPath, preserveWatch]);
+
+  const [value, setValue] = useState<Value>(() => computeValue());
+  const valueRef = useRef(value);
+  valueRef.current = value;
+
+  useEffect(() => {
+    if (!store) return;
+    const sync = () => {
+      const next = computeValue();
+      if (!isEqual(valueRef.current, next)) {
+        valueRef.current = next;
+        setValue(next);
+      }
     };
-    fieldRegistries.set(instance, fields);
-    return instance;
-  }, [form, rcForm]);
-  return [wrapped];
+    sync();
+    return store.registerWatch((_values, _allValues, namePathList) => {
+      if (
+        typeof selectorRef.current === 'function' ||
+        watchPath.length === 0 ||
+        namePathList.length === 0 ||
+        namePathList.some(
+          (changed) =>
+            startsWithPath(changed, watchPath) ||
+            startsWithPath(watchPath, changed),
+        )
+      ) {
+        sync();
+      }
+    });
+  }, [store, watchPath, computeValue]);
+
+  return value;
 }

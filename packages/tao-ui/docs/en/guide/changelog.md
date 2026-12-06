@@ -7,6 +7,15 @@ description: Version history for @rockshin/tao-ui, including CSS imports, browse
 
 User-facing changes for `@rockshin/tao-ui`, listed by release. Dates use UTC+8.
 
+## 0.2.0
+
+2026-12-06
+
+- [Form](/components/form), [Calendar](/components/calendar), [TimePicker](/components/time-picker), [AutoComplete](/components/auto-complete), [Cascader](/components/cascader), [ColorPicker](/components/color-picker), [Image](/components/image), [QRCode](/components/qr-code), [Tree](/components/tree), [TreeSelect](/components/tree-select), and [Upload](/components/upload) now run on internal React implementations, removing all `@rc-component/*` dependencies and `scroll-into-view-if-needed` from the package.
+- [Form.Item](/components/form) adds optional `schema` validation for Standard Schema v1 validators (such as Zod, Valibot, and ArkType) alongside existing `rules` arrays, and preserves the 0.1.2 trailing-icon behavior on [TimePicker](/components/time-picker).
+
+[Compare changes](https://github.com/rickyshin93/tao-ui/compare/v0.1.2...v0.2.0)
+
 ## 0.1.2
 
 2026-12-06

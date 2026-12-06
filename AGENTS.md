@@ -23,7 +23,7 @@ Bun workspaces monorepo. Two publishable packages, each with its own build, docs
 - **Icon baselines stay frozen.** Approved v1.2.0, v1.3.0-preview.2 and the generic-candidate baselines keep their SHA-256 values; do not refresh hashes to make a check pass.
 - **tao-ui keeps a pure barrel and CSS-only `sideEffects`.** `sideEffects` stays `["**/*.css"]`; `theme.css` is imported by `tao-provider.tsx` (and components that do not import `tao-provider`), `control.css` is imported only by form controls rendering `data-tao-control`, and both are exported directly (`./theme.css`, `./control.css`). All component/layout CSS lives in `@layer components` (`theme.css` in `@layer base`, `control.css` in `@layer components.control`).
 - **React stays a peer dependency in both packages.** tao-ui supports React 18.2+; icons peers `^18.2.0 || ^19.0.0`.
-- **Package boundaries stay clean.** `@rockshin/tao-icons` has no runtime dependencies; `@rockshin/tao-ui` keeps its Radix/rc/dayjs dependencies.
+- **Package boundaries stay clean.** `@rockshin/tao-icons` has no runtime dependencies; `@rockshin/tao-ui` keeps its Radix/dayjs dependencies (zero `@rc-component/*` dependencies).
 - **Build toolchain is Rslib 1.x for both packages.** tao-ui uses `^1.0.3`, the icons package pins `1.0.3`; do not reintroduce a 0.x Rslib or a second Rsbuild major. Rslib 1 emits `.js`-extension declaration redirects and `modern-module` ESM externals — check consumer types when changing build config.
 - **No package-lock files in either package.** The root `bun.lockb` is the only lockfile; icon consumer fixtures keep their own frozen `package-lock.json` because they install a real tarball in isolation.
 

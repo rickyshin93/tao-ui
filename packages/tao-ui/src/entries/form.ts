@@ -1,10 +1,5 @@
 'use client';
 
-export type {
-  NamePath,
-  Rule,
-  RuleObject,
-} from '@rc-component/form';
 export {
   Form,
   type FormInstance,
@@ -15,4 +10,8 @@ export {
   type FormProps,
   type FormScrollOptions,
   type FormSemanticPart,
+  type NamePath,
+  type Rule,
+  type RuleObject,
+  type StandardSchemaV1,
 } from '../components/form';

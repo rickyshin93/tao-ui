@@ -2,11 +2,6 @@
 
 // Provider
 
-export type {
-  NamePath,
-  Rule,
-  RuleObject,
-} from '@rc-component/form';
 export {
   Affix,
   type AffixProps,
@@ -245,6 +240,11 @@ export {
   type FloatButtonShape,
   type FloatButtonType,
 } from './components/float-button/float-button';
+export type {
+  NamePath,
+  Rule,
+  RuleObject,
+} from './components/form';
 export {
   Form,
   type FormInstance,

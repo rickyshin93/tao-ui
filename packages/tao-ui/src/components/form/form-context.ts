@@ -1,11 +1,12 @@
 import { createContext, useContext } from 'react';
 import type { FormFieldLayout } from '../form-field/form-field-view';
-import type { FieldRegistry, FormInstance } from './use-form';
+import type { FieldRegistry, FormInstance } from './form-types';
 
 export interface FormLayoutContextValue {
   layout: FormFieldLayout;
   form?: FormInstance;
   fields?: FieldRegistry;
+  validateTrigger?: string | string[] | false;
 }
 
 /** Internal layout channel: Form → Form.Item. */

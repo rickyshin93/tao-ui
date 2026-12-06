@@ -5,4 +5,26 @@ export type {
   FormItemSemanticPart,
   FormItemValidateStatus,
 } from './form-item';
-export type { FormInstance, FormScrollOptions } from './use-form';
+export type {
+  FieldData,
+  FieldError,
+  FormChangeInfo,
+  FormFinishInfo,
+  FormInstance,
+  FormProviderProps,
+  FormScrollOptions,
+  ListField,
+  ListOperations,
+  ListProps,
+  Meta,
+  NamePath,
+  Rule,
+  RuleObject,
+  RuleRender,
+  RuleType,
+  StandardSchemaV1,
+  ValidateErrorEntity,
+  ValidateMessages,
+  ValidateOptions,
+  ValidatorRule,
+} from './form-types';

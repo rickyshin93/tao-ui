@@ -13,12 +13,14 @@ import {
   useImperativeHandle,
   useRef,
 } from 'react';
-import scrollIntoView from 'scroll-into-view-if-needed';
 import { Form, type FormInstance } from '../../src/components/form';
 import { Input } from '../../src/components/input/input';
 import { Select } from '../../src/components/select/select';
+import { scrollIntoView } from '../../src/utils/scroll-into-view';
 
-rstest.mock('scroll-into-view-if-needed', () => ({ default: rstest.fn() }));
+rstest.mock('../../src/utils/scroll-into-view', () => ({
+  scrollIntoView: rstest.fn(),
+}));
 afterEach(() => rstest.clearAllMocks());
 
 test('hook, Form ref and useFormInstance expose scrolling without losing store methods', () => {
