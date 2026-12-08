@@ -1,5 +1,6 @@
 import { getDOM, isEqual } from '../../utils/rc-compat';
 import { scrollIntoView } from '../../utils/scroll-into-view';
+import { FieldMetaMap } from './field-meta';
 import type {
   Callbacks,
   FieldData,
@@ -21,15 +22,13 @@ import type {
   ValidateErrorEntity,
   ValidateMessages,
   ValidateOptions,
-  WatchCallBack,
 } from './form-types';
+import { PathIndex } from './path-index';
 import {
   cloneStore,
-  collectChangedPaths,
   getByPath,
   hasPath,
   isPlainObject,
-  matchNamePath,
   mergeValues,
   namePathKey,
   removeByPath,
@@ -54,15 +53,16 @@ export type NotifyInfo =
   | { type: 'validateFinish' }
   | { type: 'reset' }
   | { type: 'remove' }
-  | { type: 'setField'; data: FieldData }
+  | { type: 'setField' }
   | { type: 'dependenciesUpdate'; relatedFields: InternalNamePath[] }
-  | { type: 'listUpdate' };
+  | { type: 'listUpdate'; path: InternalNamePath };
+
+type WatchListener = (paths: InternalNamePath[]) => void;
 
 export interface FieldEntity {
   getNamePath: () => InternalNamePath;
   getRules: () => Rule[];
   getSchema?: () => StandardSchemaV1 | undefined;
-  getDependencies: () => InternalNamePath[];
   getValidateTrigger: () => string | string[] | false | undefined;
   getValidateFirst: () => boolean | 'parallel' | undefined;
   getMessageVariables: () => Record<string, string> | undefined;
@@ -72,20 +72,11 @@ export interface FieldEntity {
   isList: () => boolean;
   isPreserve: () => boolean;
   onStoreChange: (
-    store: Store,
-    namePathList: InternalNamePath[] | null,
+    snapshot: () => Store,
     info: NotifyInfo,
+    hasChangedAncestor: (path: InternalNamePath) => boolean,
   ) => void;
   onMetaChange?: (meta: Meta & { destroy?: boolean }) => void;
-}
-
-interface InternalFieldMeta {
-  touched: boolean;
-  validating: boolean;
-  validated: boolean;
-  errors: string[];
-  warnings: string[];
-  validateSeq: number;
 }
 
 interface ListState {
@@ -93,28 +84,46 @@ interface ListState {
   keys: number[];
 }
 
-interface WatchEntry {
-  callback: WatchCallBack;
-}
-
-function createEmptyMeta(): InternalFieldMeta {
-  return {
-    touched: false,
-    validating: false,
-    validated: false,
-    errors: [],
-    warnings: [],
-    validateSeq: 0,
-  };
-}
-
 export class FormStore<Values = Store> {
-  private store: Store = {};
+  private values: Store = {};
+  private observerSnapshot?: Store;
+  private watchSource?: { values: Store; keys: Set<string> };
+  private valueRevision = 0;
+
+  getValueRevision() {
+    return this.valueRevision;
+  }
+
+  private get store() {
+    return this.values;
+  }
+
+  private set store(values: Store) {
+    this.values = values;
+    this.valueRevision++;
+    this.observerSnapshot = undefined;
+    this.watchSource = undefined;
+  }
+
+  getObserverSnapshot = () =>
+    (this.observerSnapshot ??= cloneStore(this.values));
+
+  getWatchSource() {
+    if (!this.watchSource) {
+      const values = cloneStore(this.values);
+      this.watchSource = { values, keys: new Set(Object.keys(values)) };
+    }
+    return this.watchSource;
+  }
+
   private initialValues: Store = {};
   private fields = new Set<FieldEntity>();
-  private metaMap = new Map<string, InternalFieldMeta>();
+  private metaMap = new FieldMetaMap();
   private listStates = new Map<string, ListState>();
-  private watchCallbacks = new Set<WatchEntry>();
+  private fieldPaths = new PathIndex<FieldEntity>();
+  private dependencies = new PathIndex<FieldEntity>();
+  private observers = new Set<FieldEntity>();
+  private watches = new PathIndex<WatchListener>();
   private storeListeners = new Set<() => void>();
   private revision = 0;
   private callbacks: Callbacks<Values> = {};
@@ -182,18 +191,8 @@ export class FormStore<Values = Store> {
     }
   }
 
-  private getOrCreateMeta(path: InternalNamePath): InternalFieldMeta {
-    const key = namePathKey(path);
-    let meta = this.metaMap.get(key);
-    if (!meta) {
-      meta = createEmptyMeta();
-      this.metaMap.set(key, meta);
-    }
-    return meta;
-  }
-
   getMeta(path: InternalNamePath): Meta {
-    const meta = this.metaMap.get(namePathKey(path));
+    const meta = this.metaMap.get(path);
     return {
       touched: meta?.touched ?? false,
       validating: meta?.validating ?? false,
@@ -246,11 +245,8 @@ export class FormStore<Values = Store> {
   getInitialValue(path: InternalNamePath): StoreValue {
     const fromForm = getByPath(this.initialValues, path);
     if (fromForm !== undefined) return cloneStore(fromForm);
-    for (const entity of this.fields) {
-      if (
-        matchNamePath(entity.getNamePath(), path) &&
-        entity.hasInitialValue()
-      ) {
+    for (const entity of this.findEntities([path])) {
+      if (entity.hasInitialValue()) {
         return cloneStore(entity.getInitialValue());
       }
     }
@@ -276,20 +272,32 @@ export class FormStore<Values = Store> {
     }
   }
 
+  restoreFieldValue(path: InternalNamePath, value: unknown) {
+    this.store = setByPath(this.store, path, cloneStore(value));
+    this.notifyWatch([path]);
+    this.bumpRevision();
+  }
+
+  preservesField(entity: FieldEntity) {
+    return this.preserve && entity.isPreserve();
+  }
+
   registerField(entity: FieldEntity): () => void {
+    const path = entity.getNamePath();
+    const unindex = path.length ? this.fieldPaths.add(path, entity) : undefined;
     this.fields.add(entity);
     this.initEntityValue(entity);
     return () => {
+      unindex?.();
       this.fields.delete(entity);
-      const currentPath = entity.getNamePath();
+      const currentPath = path;
       if (currentPath.length === 0) return;
-      const entityPreserve = entity.isPreserve();
-      const shouldPreserve = entityPreserve && this.preserve;
+      const shouldPreserve = this.preservesField(entity);
       if (!shouldPreserve && !entity.isListField()) {
-        const stillRegistered = this.hasRegisteredField(currentPath);
+        const stillRegistered = this.findEntities([currentPath]).length > 0;
         if (!stillRegistered) {
           this.store = removeByPath(this.store, currentPath);
-          this.metaMap.delete(namePathKey(currentPath));
+          this.metaMap.delete(currentPath);
           this.notifyWatch([currentPath]);
           this.bumpRevision();
         }
@@ -298,38 +306,50 @@ export class FormStore<Values = Store> {
     };
   }
 
-  private hasRegisteredField(path: InternalNamePath): boolean {
-    for (const entity of this.fields) {
-      if (matchNamePath(entity.getNamePath(), path)) return true;
-    }
-    return false;
-  }
-
-  registerWatch(callback: WatchCallBack): () => void {
-    const entry: WatchEntry = { callback };
-    this.watchCallbacks.add(entry);
+  observeField(entity: FieldEntity, paths: InternalNamePath[], all: boolean) {
+    const cleanups = paths.map((path) => this.dependencies.add(path, entity));
+    if (all) this.observers.add(entity);
     return () => {
-      this.watchCallbacks.delete(entry);
+      for (const cleanup of cleanups) cleanup();
+      this.observers.delete(entity);
     };
   }
 
-  private notifyWatch(namePathList: InternalNamePath[]) {
-    if (this.watchCallbacks.size === 0) return;
-    const allValues = cloneStore(this.store);
-    const formValues = this.getFieldsValue();
-    for (const entry of this.watchCallbacks) {
-      entry.callback(formValues, allValues, namePathList);
-    }
+  registerWatch(path: InternalNamePath, callback: WatchListener) {
+    return this.watches.add(path, callback);
+  }
+
+  private notifyWatch(paths: InternalNamePath[]) {
+    const targets = new Set<WatchListener>();
+    for (const path of paths.length ? paths : [[]])
+      this.watches.collect(path, targets, 'related');
+    for (const notify of targets) notify(paths);
   }
 
   private notifyFields(
     namePathList: InternalNamePath[] | null,
     info: NotifyInfo,
+    fieldScope: 'ancestors' | 'related' = 'related',
   ) {
-    const snapshot = cloneStore(this.store);
-    for (const entity of this.fields) {
-      entity.onStoreChange(snapshot, namePathList, info);
+    const targets = namePathList ? new Set(this.observers) : this.fields;
+    if (namePathList) {
+      for (const path of namePathList) {
+        this.fieldPaths.collect(path, targets, fieldScope);
+        this.dependencies.collect(path, targets, 'related');
+      }
     }
+    let changedKeys: Set<string> | undefined;
+    const hasChangedAncestor = (path: InternalNamePath) => {
+      if (!namePathList) return true;
+      if (namePathList.length === 1) return startsWithPath(path, namePathList[0]);
+      changedKeys ??= new Set(namePathList.map(namePathKey));
+      for (let depth = path.length; depth >= 0; depth--) {
+        if (changedKeys.has(namePathKey(path.slice(0, depth)))) return true;
+      }
+      return false;
+    };
+    for (const entity of targets)
+      entity.onStoreChange(this.getObserverSnapshot, info, hasChangedAncestor);
     this.bumpRevision();
   }
 
@@ -345,19 +365,27 @@ export class FormStore<Values = Store> {
     nameList?: NamePath[],
     recursive = false,
   ): FieldEntity[] {
-    const entities = this.getNamedFieldEntities();
-    if (!nameList) return entities;
-    const targets = nameList.map((name) => toNamePath(name));
-    return entities.filter((entity) => {
-      const path = entity.getNamePath();
-      return targets.some((target) =>
-        recursive ? startsWithPath(path, target) : matchNamePath(path, target),
+    if (!nameList) return this.getNamedFieldEntities();
+    const matches = new Set<FieldEntity>();
+    for (const name of nameList)
+      this.fieldPaths.collect(
+        toNamePath(name),
+        matches,
+        recursive ? 'subtree' : 'exact',
       );
-    });
+    return [...matches];
+  }
+
+  hasFieldValue(path: InternalNamePath) {
+    return hasPath(this.store, path);
   }
 
   getFieldValue(name: NamePath<Values>): StoreValue {
-    return getByPath(this.store, toNamePath(name));
+    return this.readValue(toNamePath(name));
+  }
+
+  readValue(path: InternalNamePath): StoreValue {
+    return cloneStore(getByPath(this.store, path));
   }
 
   getFieldsValue(arg1?: unknown, arg2?: unknown): StoreValue {
@@ -398,29 +426,40 @@ export class FormStore<Values = Store> {
     // If explicit nameList was passed and some paths aren't currently mounted,
     // still read them from store (when no filterFunc excludes them).
     if (Array.isArray(nameList) && !filterFunc) {
+      const included = new Set(paths.map(namePathKey));
       for (const raw of nameList) {
         const path = toNamePath(raw);
-        if (!paths.some((p) => matchNamePath(p, path))) {
+        const key = namePathKey(path);
+        if (!included.has(key)) {
+          included.add(key);
           paths.push(path);
         }
       }
     }
 
     let out: Store = {};
-    if (nameList === true && filterFunc) {
-      for (const path of paths) {
-        if (hasPath(this.store, path)) {
-          out = setByPath(out, path, cloneStore(getByPath(this.store, path)));
+    // For overlapping projections, copy the outermost requested value where
+    // its first child would have appeared, preserving the result's key order.
+    const nested = paths.some((path) => path.length > 1);
+    const requested = nested ? new Set(paths.map(namePathKey)) : undefined;
+    const copied = new Set<string>();
+    for (let path of paths) {
+      if (!hasPath(this.store, path)) continue;
+      if (requested) {
+        for (let depth = 0; depth < path.length; depth++) {
+          const parent = path.slice(0, depth);
+          if (requested.has(namePathKey(parent))) {
+            path = parent;
+            break;
+          }
         }
+        const key = namePathKey(path);
+        if (copied.has(key)) continue;
+        copied.add(key);
       }
-      return out;
+      out = setByPath(out, path, cloneStore(getByPath(this.store, path)));
     }
-
-    for (const path of paths) {
-      if (hasPath(this.store, path)) {
-        out = setByPath(out, path, cloneStore(getByPath(this.store, path)));
-      }
-    }
+    if (nameList === true && filterFunc) return out;
     for (const listPath of listPaths) {
       if (getByPath(out, listPath) === undefined) {
         const listVal = getByPath(this.store, listPath);
@@ -466,7 +505,7 @@ export class FormStore<Values = Store> {
   }
 
   isFieldTouched(name: NamePath<Values>): boolean {
-    return this.getMeta(toNamePath(name)).touched;
+    return this.metaMap.get(toNamePath(name))?.touched ?? false;
   }
 
   isFieldsTouched(arg1?: unknown, arg2?: unknown): boolean {
@@ -480,49 +519,59 @@ export class FormStore<Values = Store> {
       allFieldsTouched = arg1;
     }
 
-    const entities = this.findEntities(nameList);
-    if (entities.length === 0) return false;
-    return allFieldsTouched
-      ? entities.every((e) => this.getMeta(e.getNamePath()).touched)
-      : entities.some((e) => this.getMeta(e.getNamePath()).touched);
+    return this.checkFieldMeta(nameList, 'touched', allFieldsTouched);
+  }
+
+  private checkFieldMeta(
+    nameList: NamePath[] | undefined,
+    flag: 'touched' | 'validating',
+    all = false,
+  ) {
+    const entities = nameList ? this.findEntities(nameList) : this.fields;
+    let hasNamedField = false;
+    for (const entity of entities) {
+      const path = entity.getNamePath();
+      if (!path.length) continue;
+      hasNamedField = true;
+      const matches = this.metaMap.get(path)?.[flag] ?? false;
+      if (matches !== all) return matches;
+    }
+    return all && hasNamedField;
   }
 
   isFieldValidating(name: NamePath<Values>): boolean {
-    return this.getMeta(toNamePath(name)).validating;
+    return this.metaMap.get(toNamePath(name))?.validating ?? false;
   }
 
   isFieldsValidating(nameList?: NamePath<Values>[]): boolean {
-    const entities = this.findEntities(nameList);
-    return entities.some((e) => this.getMeta(e.getNamePath()).validating);
+    return this.checkFieldMeta(nameList, 'validating');
   }
 
   private emitFieldsChange(paths: InternalNamePath[]) {
-    if (!this.callbacks.onFieldsChange && !this.onProviderChange) return;
-    const allFields: FieldData[] = this.getNamedFieldEntities().map(
-      (entity) => {
-        const path = entity.getNamePath();
-        return {
-          ...this.getMeta(path),
-          value: getByPath(this.store, path),
-        };
-      },
-    );
-    const changedFields: FieldData[] = paths.map((path) => ({
+    if (
+      !this.callbacks.onFieldsChange &&
+      !(this.formName && this.onProviderChange)
+    )
+      return;
+    const fieldData = (path: InternalNamePath) => ({
       ...this.getMeta(path),
-      value: getByPath(this.store, path),
-    }));
-    this.callbacks.onFieldsChange?.(changedFields, allFields);
+      value: this.readValue(path),
+    });
+    const changedFields = paths.map(fieldData);
+    this.callbacks.onFieldsChange?.(
+      changedFields,
+      this.getNamedFieldEntities().map((entity) =>
+        fieldData(entity.getNamePath()),
+      ),
+    );
     if (this.formName && this.onProviderChange) {
       this.onProviderChange(this.formName, changedFields);
     }
   }
 
   private emitMetaChanges(paths: InternalNamePath[]) {
-    for (const entity of this.fields) {
-      const path = entity.getNamePath();
-      if (paths.some((p) => matchNamePath(p, path))) {
-        entity.onMetaChange?.(this.getMeta(path));
-      }
+    for (const entity of this.findEntities(paths)) {
+      entity.onMetaChange?.(this.getMeta(entity.getNamePath()));
     }
   }
 
@@ -534,28 +583,21 @@ export class FormStore<Values = Store> {
 
   /** Trigger validation for all mounted fields that list any of `changedPaths` in `dependencies`. */
   private triggerDependentFields(changedPaths: InternalNamePath[]) {
-    const dependents: FieldEntity[] = [];
-    for (const entity of this.fields) {
-      const deps = entity.getDependencies();
-      if (!deps.length) continue;
-      if (
-        deps.some((dep) =>
-          changedPaths.some(
-            (changed) =>
-              startsWithPath(changed, dep) || matchNamePath(changed, dep),
-          ),
-        )
-      ) {
-        dependents.push(entity);
-      }
-    }
-    if (!dependents.length) return;
+    const dependents = new Set<FieldEntity>();
+    for (const path of changedPaths)
+      this.dependencies.collect(path, dependents, 'related');
+    if (!dependents.size) return;
 
-    const dependentPaths = dependents.map((e) => e.getNamePath());
-    this.notifyFields(dependentPaths, {
-      type: 'dependenciesUpdate',
-      relatedFields: dependentPaths,
-    });
+    const dependentPaths = Array.from(dependents, (e) => e.getNamePath());
+    // Unnamed dependency observers already received the value update. An empty
+    // observer name is not a change to the root of the form.
+    this.notifyFields(
+      dependentPaths.filter((path) => path.length > 0),
+      {
+        type: 'dependenciesUpdate',
+        relatedFields: dependentPaths,
+      },
+    );
 
     for (const entity of dependents) {
       const path = entity.getNamePath();
@@ -573,14 +615,16 @@ export class FormStore<Values = Store> {
     options?: { validate?: boolean; triggerName?: string },
   ) {
     const prevValue = getByPath(this.store, namePath);
-    this.store = setByPath(this.store, namePath, value);
+    this.store = setByPath(this.store, namePath, cloneStore(value));
 
-    const meta = this.getOrCreateMeta(namePath);
+    const meta = this.metaMap.ensure(namePath);
     meta.touched = true;
     meta.validateSeq += 1;
 
-    const changedValues = setByPath({}, namePath, value);
-    const allValues = this.getFieldsValue() as Values;
+    const allValues =
+      this.callbacks.onValuesChange && !isEqual(prevValue, value)
+        ? (this.getFieldsValue() as Values)
+        : undefined;
 
     this.notifyFields([namePath], {
       type: 'valueUpdate',
@@ -588,9 +632,9 @@ export class FormStore<Values = Store> {
     });
     this.notifyWatch([namePath]);
 
-    if (!isEqual(prevValue, value)) {
+    if (allValues !== undefined) {
       this.callbacks.onValuesChange?.(
-        changedValues as Partial<Values>,
+        setByPath({}, namePath, value) as Partial<Values>,
         allValues,
       );
     }
@@ -609,6 +653,7 @@ export class FormStore<Values = Store> {
   async validateMatchingTrigger(
     namePath: InternalNamePath,
     triggerName: string,
+    fieldScope: 'ancestors' | 'related' = 'related',
   ): Promise<void> {
     const targets = this.findEntities([namePath]).filter((entity) => {
       const fieldTrigger = entity.getValidateTrigger();
@@ -622,16 +667,20 @@ export class FormStore<Values = Store> {
       return triggers.includes(triggerName);
     });
     await Promise.all(
-      targets.map((entity) => this.validateSingleEntity(entity, triggerName)),
+      targets.map((entity) =>
+        this.validateSingleEntity(entity, triggerName, fieldScope),
+      ),
     );
   }
 
   private async validateSingleEntity(
     entity: FieldEntity,
     triggerName?: string,
+    fieldScope: 'ancestors' | 'related' = 'related',
+    notifyFinish?: (path: InternalNamePath) => Promise<void>,
   ): Promise<{ name: InternalNamePath; errors: string[]; warnings: string[] }> {
     const path = entity.getNamePath();
-    const meta = this.getOrCreateMeta(path);
+    const meta = this.metaMap.ensure(path);
     const seq = ++meta.validateSeq;
 
     let rules = this.resolveEntityRules(entity);
@@ -646,38 +695,32 @@ export class FormStore<Values = Store> {
     }
     const schema = entity.getSchema?.();
 
-    if (rules.length === 0 && !schema) {
-      meta.validating = false;
-      meta.validated = true;
-      meta.errors = [];
-      meta.warnings = [];
+    let errors: string[] = [];
+    let warnings: string[] = [];
+    if (rules.length > 0 || schema) {
+      meta.validating = true;
       this.emitMetaChanges([path]);
-      this.notifyFields([path], { type: 'validateFinish' });
-      return { name: path, errors: [], warnings: [] };
-    }
 
-    meta.validating = true;
-    this.emitMetaChanges([path]);
+      const result = await validateFieldRules({
+        namePath: path,
+        value: this.readValue(path),
+        rules,
+        messages: this.validateMessages ?? DEFAULT_VALIDATE_MESSAGES,
+        validateFirst: entity.getValidateFirst(),
+        messageVariables: entity.getMessageVariables(),
+        schema,
+      });
 
-    const value = getByPath(this.store, path);
-    const messages = this.validateMessages ?? DEFAULT_VALIDATE_MESSAGES;
-    const { errors, warnings } = await validateFieldRules({
-      namePath: path,
-      value,
-      rules,
-      messages,
-      validateFirst: entity.getValidateFirst(),
-      messageVariables: entity.getMessageVariables(),
-      schema,
-    });
-
-    // Discard stale out-of-order async results.
-    if (meta.validateSeq !== seq) {
-      return {
-        name: path,
-        errors: [...meta.errors],
-        warnings: [...meta.warnings],
-      };
+      // Discard stale out-of-order async results.
+      if (meta.validateSeq !== seq) {
+        return {
+          name: path,
+          errors: [...meta.errors],
+          warnings: [...meta.warnings],
+        };
+      }
+      errors = result.errors;
+      warnings = result.warnings;
     }
 
     meta.validating = false;
@@ -685,13 +728,17 @@ export class FormStore<Values = Store> {
     meta.errors = errors;
     meta.warnings = warnings;
     this.emitMetaChanges([path]);
-    this.notifyFields([path], { type: 'validateFinish' });
+    if (notifyFinish) {
+      await notifyFinish(path);
+    } else {
+      this.notifyFields([path], { type: 'validateFinish' }, fieldScope);
+    }
     return { name: path, errors, warnings };
   }
 
   setFieldValue(name: NamePath<Values>, value: StoreValue) {
     const path = toNamePath(name);
-    this.store = setByPath(this.store, path, value);
+    this.store = setByPath(this.store, path, cloneStore(value));
     this.notifyFields([path], { type: 'valueUpdate', source: 'external' });
     this.notifyWatch([path]);
     this.triggerDependentFields([path]);
@@ -699,8 +746,8 @@ export class FormStore<Values = Store> {
 
   setFieldsValue(values: unknown) {
     if (!isPlainObject(values)) return;
-    this.store = mergeValues(this.store, values);
-    const paths = collectChangedPaths(values);
+    const paths: InternalNamePath[] = [];
+    this.store = mergeValues(this.store, values, paths);
     this.notifyFields(paths.length ? paths : null, {
       type: 'valueUpdate',
       source: 'external',
@@ -717,7 +764,7 @@ export class FormStore<Values = Store> {
       const path = toNamePath(field.name);
       touchedPaths.push(path);
       const prevValue = getByPath(this.store, path);
-      const meta = this.getOrCreateMeta(path);
+      const meta = this.metaMap.ensure(path);
 
       // Clear stale errors/warnings when a value-only write changes the value,
       // unless the caller explicitly supplies validation state.
@@ -732,7 +779,7 @@ export class FormStore<Values = Store> {
       }
 
       if ('value' in field) {
-        this.store = setByPath(this.store, path, field.value);
+        this.store = setByPath(this.store, path, cloneStore(field.value));
       }
       if ('touched' in field && field.touched !== undefined) {
         meta.touched = field.touched;
@@ -750,15 +797,14 @@ export class FormStore<Values = Store> {
       if ('warnings' in field) {
         meta.warnings = field.warnings ? [...field.warnings] : [];
       }
-      if (emitChange) {
-        this.notifyFields([path], { type: 'setField', data: field });
-      }
     }
-    if (!emitChange) {
-      this.notifyFields(touchedPaths.length ? touchedPaths : null, {
-        type: 'valueUpdate',
-        source: 'external',
-      });
+    if (touchedPaths.length || !emitChange) {
+      this.notifyFields(
+        touchedPaths.length ? touchedPaths : null,
+        emitChange
+          ? { type: 'setField' }
+          : { type: 'valueUpdate', source: 'external' },
+      );
     }
     this.emitMetaChanges(touchedPaths);
     this.notifyWatch(touchedPaths);
@@ -796,7 +842,7 @@ export class FormStore<Values = Store> {
 
     const paths = nameList.map((n) => toNamePath(n));
     for (const path of paths) {
-      this.metaMap.delete(namePathKey(path));
+      this.metaMap.delete(path);
       const initVal = this.getInitialValue(path);
       if (initVal !== undefined) {
         this.store = setByPath(this.store, path, initVal);
@@ -826,8 +872,8 @@ export class FormStore<Values = Store> {
     let targets = this.findEntities(nameList, Boolean(options.recursive));
     if (options.dirty) {
       targets = targets.filter((entity) => {
-        const meta = this.getMeta(entity.getNamePath());
-        return meta.touched || meta.validated;
+        const meta = this.metaMap.get(entity.getNamePath());
+        return meta?.touched || meta?.validated;
       });
     }
 
@@ -839,9 +885,10 @@ export class FormStore<Values = Store> {
           const path = entity.getNamePath();
           const rules = this.resolveEntityRules(entity);
           const schema = entity.getSchema?.();
+          if (!rules.length && !schema) return { name: path, errors: [] };
           const { errors } = await validateFieldRules({
             namePath: path,
-            value: getByPath(this.store, path),
+            value: this.readValue(path),
             rules,
             messages,
             validateFirst: entity.getValidateFirst(),
@@ -864,8 +911,23 @@ export class FormStore<Values = Store> {
       return values;
     }
 
+    // Group fields that finish together without waiting for slower async rules.
+    let pendingPaths: InternalNamePath[] = [];
+    let notification: Promise<void> | undefined;
+    const notifyFinish = (path: InternalNamePath) => {
+      pendingPaths.push(path);
+      notification ??= Promise.resolve().then(() => {
+        const paths = pendingPaths;
+        pendingPaths = [];
+        notification = undefined;
+        this.notifyFields(paths, { type: 'validateFinish' });
+      });
+      return notification;
+    };
     const results = await Promise.all(
-      targets.map((entity) => this.validateSingleEntity(entity)),
+      targets.map((entity) =>
+        this.validateSingleEntity(entity, undefined, 'related', notifyFinish),
+      ),
     );
     const errorFields = results.filter((r) => r.errors.length > 0);
     const values = (
@@ -934,6 +996,14 @@ export class FormStore<Values = Store> {
 
   // ---- Form.List state management ----
 
+  listLengthChanged(path: InternalNamePath) {
+    const value = getByPath(this.store, path);
+    return (
+      (Array.isArray(value) ? value.length : 0) !==
+      this.listStates.get(namePathKey(path))?.keys.length
+    );
+  }
+
   private syncListKeys(path: InternalNamePath, count: number): ListState {
     const key = namePathKey(path);
     let state = this.listStates.get(key);
@@ -961,35 +1031,6 @@ export class FormStore<Values = Store> {
     }));
   }
 
-  private shiftListMetas(
-    listPath: InternalNamePath,
-    remap: (oldIndex: number) => number | null,
-  ) {
-    const prefixLen = listPath.length;
-    const nextEntries = new Map<string, InternalFieldMeta>();
-    const toDelete: string[] = [];
-
-    for (const [key, meta] of this.metaMap.entries()) {
-      const parsed = JSON.parse(key) as InternalNamePath;
-      if (
-        parsed.length > prefixLen &&
-        startsWithPath(parsed, listPath) &&
-        typeof parsed[prefixLen] === 'number'
-      ) {
-        toDelete.push(key);
-        const mapped = remap(parsed[prefixLen] as number);
-        if (mapped !== null) {
-          const updated = [...parsed];
-          updated[prefixLen] = mapped;
-          nextEntries.set(namePathKey(updated), meta);
-        }
-      }
-    }
-
-    for (const key of toDelete) this.metaMap.delete(key);
-    for (const [key, meta] of nextEntries) this.metaMap.set(key, meta);
-  }
-
   listAdd(
     listPath: InternalNamePath,
     defaultValue?: StoreValue,
@@ -1010,17 +1051,29 @@ export class FormStore<Values = Store> {
     state.keys.splice(idx, 0, newKey);
 
     if (idx < list.length - 1) {
-      this.shiftListMetas(listPath, (old) => (old >= idx ? old + 1 : old));
+      this.metaMap.remapRows(listPath, (old) => (old >= idx ? old + 1 : old));
     }
 
     this.store = setByPath(this.store, listPath, list);
-    this.notifyFields([listPath], { type: 'listUpdate' });
-    this.notifyWatch([listPath]);
+    const appended = Array.isArray(current) && idx === list.length - 1;
+    const changed = appended
+      ? [
+          [...listPath, idx],
+          [...listPath, String(idx)],
+          [...listPath, 'length'],
+        ]
+      : [listPath];
+    this.notifyFields(changed, { type: 'listUpdate', path: listPath });
+    this.notifyWatch(changed);
     this.callbacks.onValuesChange?.(
       setByPath({}, listPath, cloneStore(list)) as Partial<Values>,
       this.getFieldsValue() as Values,
     );
-    void this.validateMatchingTrigger(listPath, 'onChange');
+    void this.validateMatchingTrigger(
+      listPath,
+      'onChange',
+      appended ? 'ancestors' : 'related',
+    );
   }
 
   listRemove(listPath: InternalNamePath, index: number | number[]) {
@@ -1046,10 +1099,10 @@ export class FormStore<Values = Store> {
     }
 
     state.keys = nextKeys;
-    this.shiftListMetas(listPath, (old) => indexMap.get(old) ?? null);
+    this.metaMap.remapRows(listPath, (old) => indexMap.get(old) ?? null);
 
     this.store = setByPath(this.store, listPath, nextList);
-    this.notifyFields([listPath], { type: 'listUpdate' });
+    this.notifyFields([listPath], { type: 'listUpdate', path: listPath });
     this.notifyWatch([listPath]);
     this.callbacks.onValuesChange?.(
       setByPath({}, listPath, cloneStore(nextList)) as Partial<Values>,
@@ -1070,7 +1123,7 @@ export class FormStore<Values = Store> {
     const [movedKey] = state.keys.splice(from, 1);
     state.keys.splice(to, 0, movedKey);
 
-    this.shiftListMetas(listPath, (old) => {
+    this.metaMap.remapRows(listPath, (old) => {
       if (old === from) return to;
       if (from < to && old > from && old <= to) return old - 1;
       if (to < from && old >= to && old < from) return old + 1;
@@ -1078,7 +1131,7 @@ export class FormStore<Values = Store> {
     });
 
     this.store = setByPath(this.store, listPath, list);
-    this.notifyFields([listPath], { type: 'listUpdate' });
+    this.notifyFields([listPath], { type: 'listUpdate', path: listPath });
     this.notifyWatch([listPath]);
     this.callbacks.onValuesChange?.(
       setByPath({}, listPath, cloneStore(list)) as Partial<Values>,

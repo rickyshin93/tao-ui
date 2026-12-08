@@ -56,7 +56,7 @@ export function cloneStore<T>(value: T): T {
   if (isPlainObject(value)) {
     const out: Record<string, unknown> = {};
     for (const key of Object.keys(value)) {
-      out[key] = cloneStore(value[key]);
+      put(out, key, cloneStore(value[key]));
     }
     return out as T;
   }
@@ -68,7 +68,8 @@ export function getByPath(store: unknown, path: InternalNamePath): unknown {
   let current: unknown = store;
   for (const segment of path) {
     if (current === null || current === undefined) return undefined;
-    if (typeof current !== 'object') return undefined;
+    if (typeof current !== 'object' || !Object.hasOwn(current, segment))
+      return undefined;
     current = (current as Record<string | number, unknown>)[segment];
   }
   return current;
@@ -92,127 +93,81 @@ export function hasPath(store: unknown, path: InternalNamePath): boolean {
   return true;
 }
 
-/** Immutably set `value` at `path` inside `store`. */
+/** Write only to owned containers, including field names inherited from Object.prototype. */
+function put(target: Store, key: string | number, value: unknown) {
+  if (key === '__proto__') {
+    Object.defineProperty(target, key, {
+      value,
+      writable: true,
+      configurable: true,
+      enumerable: true,
+    });
+  } else {
+    target[key] = value;
+  }
+}
+
+/** The caller owns the store and the inserted value. Writes touch only the path. */
 export function setByPath(
   store: Store,
   path: InternalNamePath,
   value: unknown,
-  removeIfUndefined = false,
 ): Store {
-  if (path.length === 0) {
-    return isPlainObject(value) ? { ...value } : store;
-  }
-  if (removeIfUndefined && value === undefined) {
-    return removeByPath(store, path);
-  }
-  const setRec = (current: unknown, index: number): unknown => {
-    const segment = path[index];
-    const isArrayContainer =
-      Array.isArray(current) ||
-      (!isPlainObject(current) && typeof segment === 'number');
-    const copy: Record<string | number, unknown> | unknown[] = Array.isArray(
-      current,
-    )
-      ? [...current]
-      : isPlainObject(current)
-        ? { ...current }
-        : isArrayContainer
-          ? []
-          : {};
-
-    if (index === path.length - 1) {
-      (copy as Record<string | number, unknown>)[segment] = value;
-      return copy;
+  if (!path.length) return isPlainObject(value) ? value : store;
+  let parent = store;
+  for (let index = 0; index < path.length - 1; index++) {
+    const key = path[index];
+    const child = Object.hasOwn(parent, key) ? parent[key] : undefined;
+    if (!Array.isArray(child) && !isPlainObject(child)) {
+      put(parent, key, typeof path[index + 1] === 'number' ? [] : {});
     }
-
-    const existing =
-      current !== null && current !== undefined && typeof current === 'object'
-        ? (current as Record<string | number, unknown>)[segment]
-        : undefined;
-    (copy as Record<string | number, unknown>)[segment] = setRec(
-      existing,
-      index + 1,
-    );
-    return copy;
-  };
-
-  return setRec(store, 0) as Store;
+    parent = parent[key];
+  }
+  put(parent, path[path.length - 1], value);
+  return store;
 }
 
-/** Immutably delete a leaf property at `path` (does not shift array indices). */
 export function removeByPath(store: Store, path: InternalNamePath): Store {
-  if (path.length === 0) return {};
-  const removeRec = (current: unknown, index: number): unknown => {
-    if (
-      current === null ||
-      current === undefined ||
-      typeof current !== 'object'
-    ) {
-      return current;
-    }
-    const segment = path[index];
-    if (!Object.hasOwn(current as object, segment)) {
-      return current;
-    }
-    const copy = Array.isArray(current) ? [...current] : { ...current };
-    if (index === path.length - 1) {
-      if (Array.isArray(copy) && typeof segment === 'number') {
-        copy[segment] = undefined;
-      } else {
-        delete (copy as Record<string | number, unknown>)[segment];
-      }
-      return copy;
-    }
-    const next = removeRec(
-      (current as Record<string | number, unknown>)[segment],
-      index + 1,
-    );
-    (copy as Record<string | number, unknown>)[segment] = next;
-    return copy;
-  };
-  return removeRec(store, 0) as Store;
-}
-
-/**
- * Deeply merge `source` plain objects into `target`, preserving explicit
- * `undefined` own keys (matching antd `setFieldsValue({ field: undefined })`).
- */
-export function mergeValues(target: Store, source: unknown): Store {
-  if (!isPlainObject(source)) return target;
-  const out: Store = isPlainObject(target) ? { ...target } : {};
-  for (const key of Object.keys(source)) {
-    const incoming = source[key];
-    const existing = out[key];
-    if (isPlainObject(incoming) && isPlainObject(existing)) {
-      out[key] = mergeValues(existing, incoming);
-    } else {
-      out[key] = isPlainObject(incoming) ? cloneStore(incoming) : incoming;
-    }
+  if (!path.length) return {};
+  if (!hasPath(store, path)) return store;
+  let parent = store;
+  for (const segment of path.slice(0, -1)) {
+    const child = parent[segment];
+    // Class instances are opaque leaf values shared with the caller.
+    if (!Array.isArray(child) && !isPlainObject(child))
+      put(parent, segment, { ...child });
+    parent = parent[segment];
   }
-  return out;
+  const key = path[path.length - 1];
+  if (Array.isArray(parent) && typeof key === 'number') parent[key] = undefined;
+  else delete (parent as Store)[key];
+  return store;
 }
 
-/** Collect all leaf/nested paths present inside a partial values object. */
-export function collectChangedPaths(
-  values: unknown,
+/** Merge into an owned store, detaching incoming plain objects and arrays. */
+export function mergeValues(
+  target: Store,
+  source: Store,
+  changedPaths?: InternalNamePath[],
   prefix: InternalNamePath = [],
-): InternalNamePath[] {
-  if (!isPlainObject(values)) {
-    return prefix.length ? [prefix] : [];
-  }
-  const keys = Object.keys(values);
-  if (keys.length === 0) {
-    return prefix.length ? [prefix] : [];
-  }
-  const paths: InternalNamePath[] = [];
+): Store {
+  const keys = Object.keys(source);
+  if (changedPaths && prefix.length && !keys.length) changedPaths.push(prefix);
   for (const key of keys) {
-    const nextPath = [...prefix, key];
-    const val = values[key];
-    if (isPlainObject(val) && Object.keys(val).length > 0) {
-      paths.push(...collectChangedPaths(val, nextPath));
+    const incoming = source[key];
+    const existing = Object.hasOwn(target, key) ? target[key] : undefined;
+    if (isPlainObject(incoming) && isPlainObject(existing)) {
+      mergeValues(
+        existing,
+        incoming,
+        changedPaths,
+        changedPaths ? [...prefix, key] : prefix,
+      );
     } else {
-      paths.push(nextPath);
+      put(target, key, cloneStore(incoming));
+      // Replacing a branch also invalidates any descendants it used to contain.
+      changedPaths?.push([...prefix, key]);
     }
   }
-  return paths;
+  return target;
 }

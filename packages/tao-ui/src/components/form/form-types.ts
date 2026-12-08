@@ -200,12 +200,6 @@ export interface Callbacks<Values = any> {
   onFinishFailed?: (errorInfo: ValidateErrorEntity<Values>) => void;
 }
 
-export type WatchCallBack = (
-  values: Store,
-  allValues: Store,
-  namePathList: InternalNamePath[],
-) => void;
-
 export interface WatchOptions<Form extends FormInstance = FormInstance> {
   form?: Form;
   preserve?: boolean;
@@ -368,8 +362,8 @@ export interface FormProviderProps {
 }
 
 export interface FormContextProps extends FormProviderProps {
-  triggerFormChange: (name: string, changedFields: FieldData[]) => void;
-  triggerFormFinish: (name: string, values: Store) => void;
+  triggerFormChange?: (name: string, changedFields: FieldData[]) => void;
+  triggerFormFinish?: (name: string, values: Store) => void;
   registerForm: (name: string, form: FormInstance) => void;
   unregisterForm: (name: string) => void;
 }

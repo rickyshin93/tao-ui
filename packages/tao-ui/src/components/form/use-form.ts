@@ -13,17 +13,14 @@ import type {
   FieldRegistry,
   FormInstance,
   FormScrollOptions,
+  InternalNamePath,
   NamePath,
   Store,
   WatchOptions,
 } from './form-types';
-import {
-  cloneStore,
-  getByPath,
-  namePathKey,
-  startsWithPath,
-  toNamePath,
-} from './path-utils';
+import { matchNamePath, namePathKey, toNamePath } from './path-utils';
+
+import { selectorValues } from './watch-selector';
 
 export type { FieldRegistry, FieldTarget } from './form-types';
 export type { FormInstance, FormScrollOptions };
@@ -44,6 +41,14 @@ export function getFieldRegistry(form: object): FieldRegistry | undefined {
 
 export function fieldKey(name: unknown): string {
   return namePathKey(toNamePath(name as NamePath));
+}
+
+export function useNamePath(name?: NamePath | null, prefix?: InternalNamePath) {
+  const path = toNamePath(name);
+  const full = prefix?.length ? [...prefix, ...path] : path;
+  const previous = useRef<InternalNamePath>([]);
+  if (!matchNamePath(previous.current, full)) previous.current = [...full];
+  return previous.current;
 }
 
 export const FormStoreContext = createContext<FormStore | null>(null);
@@ -75,35 +80,59 @@ export function useWatch<Value = any, Values = any>(
     options && typeof options === 'object' && 'getFieldValue' in options
       ? options
       : (options as WatchOptions<FormInstance<Values>> | undefined)?.form;
-  const preserveWatch =
-    options && typeof options === 'object' && 'preserve' in options
-      ? Boolean(options.preserve)
-      : false;
   const store =
     (resolvedForm ? getFormStore(resolvedForm) : undefined) ?? contextStore;
 
-  const isFn = typeof dependencies === 'function';
-  const watchPath = useMemo(
-    () => (isFn ? [] : toNamePath(dependencies as NamePath)),
-    [isFn, dependencies],
+  const watchPath = useNamePath(
+    typeof dependencies === 'function' ? undefined : (dependencies as NamePath),
   );
   const selectorRef = useRef(dependencies);
   selectorRef.current = dependencies;
 
-  const computeValue = useCallback((): Value => {
-    if (!store) return undefined as Value;
-    const allValues = store.getFieldsValue(true) as Values;
-    if (typeof selectorRef.current === 'function') {
-      return (selectorRef.current as (values: Values) => Value)(allValues);
-    }
-    if (watchPath.length === 0) {
-      return (preserveWatch
-        ? allValues
-        : (store.getFieldsValue(true) as Values)) as unknown as Value;
-    }
-    const source = preserveWatch ? allValues : store.getFieldsValue(true);
-    return cloneStore(getByPath(source, watchPath)) as Value;
-  }, [store, watchPath, preserveWatch]);
+  const last = useRef<{
+    selector: typeof dependencies;
+    keys: Set<string>;
+    reads: Set<string>;
+    selected: Value;
+  } | null>(null);
+
+  const computeValue = useCallback(
+    (paths?: InternalNamePath[]): Value => {
+      if (!store) return undefined as Value;
+      const selector = selectorRef.current;
+      if (typeof selector === 'function') {
+        const previous = last.current;
+        if (
+          previous?.selector === selector &&
+          previous.reads.size > 0 &&
+          paths?.length &&
+          paths.every(
+            (path) =>
+              path.length &&
+              !previous.reads.has(String(path[0])) &&
+              previous.keys.has(String(path[0])) ===
+                store.hasFieldValue([path[0]]),
+          )
+        )
+          return previous.selected;
+
+        const source = store.getWatchSource();
+        const reads = new Set<string>();
+        const selected = (selector as (values: Values) => Value)(
+          selectorValues(source, reads) as Values,
+        );
+        // A selector may return the argument itself or retain it inside an object.
+        last.current =
+          selected === null ||
+          (typeof selected !== 'object' && typeof selected !== 'function')
+            ? { selector, keys: source.keys, reads, selected }
+            : null;
+        return selected;
+      }
+      return store.readValue(watchPath) as Value;
+    },
+    [store, watchPath],
+  );
 
   const [value, setValue] = useState<Value>(() => computeValue());
   const valueRef = useRef(value);
@@ -111,28 +140,15 @@ export function useWatch<Value = any, Values = any>(
 
   useEffect(() => {
     if (!store) return;
-    const sync = () => {
-      const next = computeValue();
+    const sync = (paths?: InternalNamePath[]) => {
+      const next = computeValue(paths);
       if (!isEqual(valueRef.current, next)) {
         valueRef.current = next;
-        setValue(next);
+        setValue(() => next);
       }
     };
     sync();
-    return store.registerWatch((_values, _allValues, namePathList) => {
-      if (
-        typeof selectorRef.current === 'function' ||
-        watchPath.length === 0 ||
-        namePathList.length === 0 ||
-        namePathList.some(
-          (changed) =>
-            startsWithPath(changed, watchPath) ||
-            startsWithPath(watchPath, changed),
-        )
-      ) {
-        sync();
-      }
-    });
+    return store.registerWatch(watchPath, sync);
   }, [store, watchPath, computeValue]);
 
   return value;

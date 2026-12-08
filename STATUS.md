@@ -12,6 +12,7 @@
 - none
 
 ## Done
+- 2026-12-08 优化 Form 单字段与批量写入、订阅、整表和数组校验，以及嵌套列表。通过 React 18／19 回归和生产 Chromium 前后对照。
 - 2026-12-06 Replaced `@rc-component/form` (the last `@rc-component/*` dependency), `@rc-component/async-validator`, and `scroll-into-view-if-needed` with a native Form store (`form-store.ts`), rule/Standard-Schema validator (`validate-rules.ts`), `Form.List`, `Form.Provider`, `Form.useWatch`, and `scroll-into-view.ts`. Eliminated all `@rc-component/*` packages from `@rockshin/tao-ui`.
 - 2026-12-06 Published `@rockshin/tao-ui@0.1.2` with corrected trailing icons for TimePicker and its RangePicker. Browser checks, release CI, npm archive integrity, and the live bilingual changelogs and demo styles passed.
 - 2026-12-05 Replaced 9 more `@rc-component/*` packages (`picker`, `qrcode`, `upload`, `image`, `color-picker`, `select`, `tree`, `tree-select`, `cascader`; plus transitive `fast-color`/`trigger`/`motion`/`virtual-list`/`overflow`) with native Calendar/TimePicker, QRCode, Upload, Image, ColorPicker, AutoComplete, Tree, TreeSelect and Cascader; only `@rc-component/form` remains. Consumer bundle (all exports, minified) 1,057 → 831 KB, Tree 92 → 33 KB, Cascader 222 → 136 KB. All gates passed with 4,846 tests; rc-only passthrough props are dropped (see branch commits). Also fixed the broken TreeSelect story (verified in Chromium) and brought `stories/` under `typecheck`.

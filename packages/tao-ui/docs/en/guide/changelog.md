@@ -7,6 +7,16 @@ description: Version history for @rockshin/tao-ui, including CSS imports, browse
 
 User-facing changes for `@rockshin/tao-ui`, listed by release. Dates use UTC+8.
 
+## 0.2.1
+
+2026-12-08
+
+- [Form](/components/form) limits updates to affected fields and subscriptions during input and bulk writes. Fields that finish validation together share one update, while faster fields can still show feedback before slower async validators finish.
+- Nested `Form.List` edits avoid rerendering the outer list. Replacing a value branch now also refreshes subscriptions to descendants removed by the replacement.
+- Array validation runs async item rules concurrently with a limit and keeps errors in item order.
+
+[Compare changes](https://github.com/rickyshin93/tao-ui/compare/v0.2.0...v0.2.1)
+
 ## 0.2.0
 
 2026-12-06

@@ -11,8 +11,6 @@ import type {
 const noop = () => {};
 
 export const FormProviderContext = createContext<FormContextProps>({
-  triggerFormChange: noop,
-  triggerFormFinish: noop,
   registerForm: noop,
   unregisterForm: noop,
 });
@@ -25,44 +23,52 @@ export function FormProvider({
   children,
 }: FormProviderProps) {
   const parent = useContext(FormProviderContext);
-  const formsRef = useRef<Forms>({});
+  const formsRef = useRef(new Map<string, FormInstance>());
+  const snapshot = useRef<Forms | null>(null);
+  const forms = useCallback(() => {
+    snapshot.current ??= Object.fromEntries(formsRef.current);
+    return snapshot.current;
+  }, []);
+  const {
+    registerForm: registerParent,
+    unregisterForm: unregisterParent,
+    triggerFormChange: changeParent,
+    triggerFormFinish: finishParent,
+  } = parent;
 
   const registerForm = useCallback(
     (name: string, form: FormInstance) => {
       if (name) {
-        formsRef.current = { ...formsRef.current, [name]: form };
+        formsRef.current.set(name, form);
+        snapshot.current = null;
       }
-      parent.registerForm(name, form);
+      registerParent(name, form);
     },
-    [parent],
+    [registerParent],
   );
 
   const unregisterForm = useCallback(
     (name: string) => {
-      if (name) {
-        const next = { ...formsRef.current };
-        delete next[name];
-        formsRef.current = next;
-      }
-      parent.unregisterForm(name);
+      if (name && formsRef.current.delete(name)) snapshot.current = null;
+      unregisterParent(name);
     },
-    [parent],
+    [unregisterParent],
   );
 
   const triggerFormChange = useCallback(
     (name: string, changedFields: FieldData[]) => {
-      onFormChange?.(name, { changedFields, forms: formsRef.current });
-      parent.triggerFormChange(name, changedFields);
+      onFormChange?.(name, { changedFields, forms: forms() });
+      changeParent?.(name, changedFields);
     },
-    [onFormChange, parent],
+    [onFormChange, changeParent, forms],
   );
 
   const triggerFormFinish = useCallback(
     (name: string, values: Store) => {
-      onFormFinish?.(name, { values, forms: formsRef.current });
-      parent.triggerFormFinish(name, values);
+      onFormFinish?.(name, { values, forms: forms() });
+      finishParent?.(name, values);
     },
-    [onFormFinish, parent],
+    [onFormFinish, finishParent, forms],
   );
 
   const value = useMemo<FormContextProps>(
@@ -71,12 +77,16 @@ export function FormProvider({
       validateMessages: validateMessages ?? parent.validateMessages,
       registerForm,
       unregisterForm,
-      triggerFormChange,
-      triggerFormFinish,
+      triggerFormChange: onFormChange ? triggerFormChange : changeParent,
+      triggerFormFinish: onFormFinish ? triggerFormFinish : finishParent,
     }),
     [
       parent,
       validateMessages,
+      onFormChange,
+      onFormFinish,
+      changeParent,
+      finishParent,
       registerForm,
       unregisterForm,
       triggerFormChange,

@@ -107,10 +107,13 @@ function FormInner<Values = Record<string, unknown>>(
 
   useImperativeHandle(ref, () => instance, [instance]);
 
-  const initRef = useRef(false);
-  if (store && !initRef.current) {
+  const initial = useRef<{
+    store: typeof store;
+    values: typeof initialValues;
+  } | null>(null);
+  if (store && initial.current?.store !== store) {
     store.setInitialValues(initialValues, true);
-    initRef.current = true;
+    initial.current = { store, values: initialValues };
   }
 
   const mergedValidateMessages = useMemo(
@@ -139,7 +142,10 @@ function FormInner<Values = Record<string, unknown>>(
   }
 
   useEffect(() => {
-    store?.setInitialValues(initialValues, false);
+    if (store && initial.current?.values !== initialValues) {
+      store.setInitialValues(initialValues, false);
+      initial.current = { store, values: initialValues };
+    }
   }, [store, initialValues]);
 
   useEffect(() => {
@@ -148,13 +154,14 @@ function FormInner<Values = Record<string, unknown>>(
     }
   }, [store, fields]);
 
+  const { registerForm, unregisterForm } = formContext;
   useEffect(() => {
     if (!name) return;
-    formContext.registerForm(name, instance as FormInstance);
+    registerForm(name, instance as FormInstance);
     return () => {
-      formContext.unregisterForm(name);
+      unregisterForm(name);
     };
-  }, [name, instance, formContext]);
+  }, [name, instance, registerForm, unregisterForm]);
 
   useEffect(() => {
     return () => {

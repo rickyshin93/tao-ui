@@ -30,14 +30,8 @@ import type {
   StandardSchemaV1,
   Store,
 } from './form-types';
-import {
-  getByPath,
-  hasPath,
-  matchNamePath,
-  startsWithPath,
-  toNamePath,
-} from './path-utils';
-import { FormStoreContext } from './use-form';
+import { matchNamePath, toNamePath } from './path-utils';
+import { FormStoreContext, useNamePath } from './use-form';
 
 export type FormItemSemanticPart = 'root' | 'label' | 'error' | 'description';
 
@@ -193,10 +187,8 @@ export function FormItem<Values = Record<string, unknown>>({
     [help, report],
   );
 
-  const resolvedNamePath = useMemo<InternalNamePath | undefined>(() => {
-    if (name == null) return undefined;
-    return [...listPrefix, ...toNamePath(name)];
-  }, [listPrefix, name]);
+  const fullPath = useNamePath(name, listPrefix);
+  const resolvedNamePath = name == null ? undefined : fullPath;
 
   const resolvedDependencies = useMemo<InternalNamePath[]>(() => {
     if (!dependencies?.length) return [];
@@ -219,39 +211,18 @@ export function FormItem<Values = Record<string, unknown>>({
   }
 
   const [, setTick] = useState(0);
-  const prevStoreRef = useRef<Store>(
-    formStore ? formStore.getFieldsValue(true) : {},
-  );
+  const prevStoreRef = useRef<Store | null>(null);
+  const compareStores = typeof shouldUpdate === 'function';
+  const observeAll = compareStores || shouldUpdate === true;
   const strictRecoveryRef = useRef<{
     path: InternalNamePath;
     hadValue: boolean;
     value: unknown;
   } | null>(null);
 
-  const latestRef = useRef({
-    resolvedNamePath,
+  const fieldOptions = {
     rules,
     schema,
-    resolvedDependencies,
-    effectiveValidateTrigger:
-      validateTrigger !== undefined
-        ? validateTrigger
-        : (formValidateTrigger ?? trigger ?? 'onChange'),
-    validateFirst,
-    messageVariables,
-    initialValue,
-    isListField: listPrefix.length > 0,
-    preserve: preserve ?? true,
-    shouldUpdate,
-    noStyle,
-    parentFeedback,
-    feedbackId,
-  });
-  latestRef.current = {
-    resolvedNamePath,
-    rules,
-    schema,
-    resolvedDependencies,
     effectiveValidateTrigger:
       validateTrigger !== undefined
         ? validateTrigger
@@ -267,27 +238,14 @@ export function FormItem<Values = Record<string, unknown>>({
     feedbackId,
   };
 
-  useEffect(() => {
-    if (!isBound || !formStore) return;
+  const latestRef = useRef(fieldOptions);
+  latestRef.current = fieldOptions;
 
-    // Restore value if a React StrictMode effect re-run removed a preserve=false field.
-    const recovery = strictRecoveryRef.current;
-    if (
-      recovery &&
-      resolvedNamePath &&
-      matchNamePath(recovery.path, resolvedNamePath) &&
-      recovery.hadValue &&
-      !hasPath(formStore.getFieldsValue(true), resolvedNamePath)
-    ) {
-      formStore.ensureInitialValue(resolvedNamePath, recovery.value);
-    }
-    strictRecoveryRef.current = null;
-
-    const entity: FieldEntity = {
-      getNamePath: () => latestRef.current.resolvedNamePath ?? [],
+  const entity = useMemo<FieldEntity>(
+    () => ({
+      getNamePath: () => resolvedNamePath ?? [],
       getRules: () => latestRef.current.rules ?? [],
       getSchema: () => latestRef.current.schema,
-      getDependencies: () => latestRef.current.resolvedDependencies,
       getValidateTrigger: () => latestRef.current.effectiveValidateTrigger,
       getValidateFirst: () => latestRef.current.validateFirst,
       getMessageVariables: () => latestRef.current.messageVariables,
@@ -296,51 +254,21 @@ export function FormItem<Values = Record<string, unknown>>({
       isListField: () => latestRef.current.isListField,
       isList: () => false,
       isPreserve: () => latestRef.current.preserve,
-      onStoreChange: (
-        nextStore: Store,
-        namePathList: InternalNamePath[] | null,
-        info: NotifyInfo,
-      ) => {
+      onStoreChange: (snapshot: () => Store, info: NotifyInfo) => {
         const cur = latestRef.current;
-        const myPath = cur.resolvedNamePath;
-        let shouldRender = false;
-
-        if (info.type === 'reset') {
-          shouldRender = true;
-        } else if (cur.shouldUpdate === true) {
-          shouldRender = true;
-        } else if (typeof cur.shouldUpdate === 'function') {
-          shouldRender = cur.shouldUpdate(
-            prevStoreRef.current as Values,
-            nextStore as Values,
-            { source: info.type },
-          );
-        } else if (
-          cur.resolvedDependencies.length > 0 &&
-          (!namePathList ||
-            namePathList.some((changed) =>
-              cur.resolvedDependencies.some(
-                (dep) =>
-                  startsWithPath(changed, dep) || matchNamePath(changed, dep),
-              ),
-            ))
-        ) {
-          shouldRender = true;
-        } else if (myPath && myPath.length > 0) {
-          shouldRender =
-            !namePathList ||
-            namePathList.some(
-              (changed) =>
-                matchNamePath(changed, myPath) ||
-                startsWithPath(changed, myPath) ||
-                startsWithPath(myPath, changed),
-            );
+        if (typeof cur.shouldUpdate === 'function') {
+          const previous = prevStoreRef.current;
+          const next = snapshot();
+          prevStoreRef.current = next;
+          if (
+            info.type !== 'reset' &&
+            !cur.shouldUpdate(previous as Values, next as Values, {
+              source: info.type,
+            })
+          )
+            return;
         }
-
-        prevStoreRef.current = nextStore;
-        if (shouldRender) {
-          setTick((t) => t + 1);
-        }
+        setTick((t) => t + 1);
       },
       onMetaChange: (meta) => {
         const cur = latestRef.current;
@@ -351,25 +279,59 @@ export function FormItem<Values = Record<string, unknown>>({
           );
         }
       },
-    };
+    }),
+    [resolvedNamePath],
+  );
+
+  useEffect(() => {
+    if (!isBound || !formStore) return;
+
+    // Restore value if a React StrictMode effect re-run removed a preserve=false field.
+    const recovery = strictRecoveryRef.current;
+    if (
+      recovery &&
+      resolvedNamePath &&
+      matchNamePath(recovery.path, resolvedNamePath) &&
+      recovery.hadValue &&
+      !formStore.hasFieldValue(resolvedNamePath)
+    ) {
+      formStore.restoreFieldValue(resolvedNamePath, recovery.value);
+    }
+    strictRecoveryRef.current = null;
 
     const unregister = formStore.registerField(entity);
     return () => {
-      const path = latestRef.current.resolvedNamePath;
+      const path = resolvedNamePath;
       const before =
-        path && hasPath(formStore.getFieldsValue(true), path)
+        path &&
+        !entity.isListField() &&
+        !formStore.preservesField(entity) &&
+        formStore.hasFieldValue(path)
           ? {
               path: [...path],
               hadValue: true,
-              value: getByPath(formStore.getFieldsValue(true), path),
+              value: formStore.readValue(path),
             }
           : null;
       unregister();
-      if (before && path && !hasPath(formStore.getFieldsValue(true), path)) {
+      if (before && path && !formStore.hasFieldValue(path)) {
         strictRecoveryRef.current = before;
       }
     };
-  }, [isBound, formStore, resolvedNamePath]);
+  }, [entity, isBound, formStore, resolvedNamePath]);
+
+  useEffect(() => {
+    if (!formStore || !isBound) return;
+    if (compareStores) prevStoreRef.current = formStore.getObserverSnapshot();
+    return formStore.observeField(entity, resolvedDependencies, observeAll);
+  }, [
+    formStore,
+    isBound,
+    entity,
+    resolvedDependencies,
+    compareStores,
+    observeAll,
+  ]);
 
   const renderShell = (
     content: ReactNode,
@@ -547,6 +509,14 @@ export function FormItem<Values = Record<string, unknown>>({
     );
   };
 
+  const valueRevision = formStore?.getValueRevision();
+  // A metadata-only update can reuse the value already detached for this control.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the revision changes on writes to the owned store
+  const currentVal = useMemo(
+    () => resolvedNamePath && formStore?.readValue(resolvedNamePath),
+    [formStore, resolvedNamePath, valueRevision],
+  );
+
   // Purely presentational — no binding requested.
   if (!isBound) {
     return renderShell(children as ReactNode, undefined, null);
@@ -561,10 +531,6 @@ export function FormItem<Values = Record<string, unknown>>({
 
   let control: Record<string, unknown> = {};
   if (resolvedNamePath != null) {
-    const currentVal = formStore
-      ? getByPath(formStore.getFieldsValue(true), resolvedNamePath)
-      : undefined;
-
     control = {
       [valueProp]: currentVal,
       [triggerProp]: (...args: unknown[]) => {
@@ -572,12 +538,12 @@ export function FormItem<Values = Record<string, unknown>>({
         const extracted = getValueFromEvent
           ? getValueFromEvent(...args)
           : defaultGetValueFromEvent(valueProp, ...args);
-        const prevVal = getByPath(
-          formStore.getFieldsValue(true),
-          resolvedNamePath,
-        );
         const finalVal = normalize
-          ? normalize(extracted, prevVal, formStore.getFieldsValue(true))
+          ? normalize(
+              extracted,
+              formStore.readValue(resolvedNamePath),
+              formStore.getFieldsValue(true),
+            )
           : extracted;
         formStore.dispatchValueChange(resolvedNamePath, finalVal, {
           triggerName: triggerProp,

@@ -6,10 +6,10 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { FieldEntity, NotifyInfo } from './form-store';
+import type { FieldEntity } from './form-store';
 import type { InternalNamePath, ListProps, Meta, Store } from './form-types';
-import { matchNamePath, startsWithPath, toNamePath } from './path-utils';
-import { FormStoreContext } from './use-form';
+import { startsWithPath } from './path-utils';
+import { FormStoreContext, useNamePath } from './use-form';
 
 export const ListPrefixContext = createContext<InternalNamePath>([]);
 
@@ -27,10 +27,7 @@ export function FormList<Values = Store>({
 }: ListProps<Values>) {
   const store = useContext(FormStoreContext);
   const parentPrefix = useContext(ListPrefixContext);
-  const fullPath = useMemo(
-    () => [...parentPrefix, ...toNamePath(name)],
-    [parentPrefix, name],
-  );
+  const fullPath = useNamePath(name, parentPrefix);
 
   const propsRef = useRef({
     fullPath,
@@ -56,9 +53,8 @@ export function FormList<Values = Store>({
   useEffect(() => {
     if (!store) return;
     const entity: FieldEntity = {
-      getNamePath: () => propsRef.current.fullPath,
+      getNamePath: () => fullPath,
       getRules: () => propsRef.current.rules ?? [],
-      getDependencies: () => [],
       getValidateTrigger: () => propsRef.current.validateTrigger,
       getValidateFirst: () => undefined,
       getMessageVariables: () => undefined,
@@ -67,21 +63,16 @@ export function FormList<Values = Store>({
       isListField: () => propsRef.current.isListField,
       isList: () => true,
       isPreserve: () => true,
-      onStoreChange: (
-        _snapshot: Store,
-        namePathList: InternalNamePath[] | null,
-        info: NotifyInfo,
-      ) => {
+      onStoreChange: (_snapshot, info, hasChangedAncestor) => {
         const currentPath = propsRef.current.fullPath;
+        if (info.type === 'listUpdate') {
+          if (startsWithPath(currentPath, info.path)) setTick((t) => t + 1);
+          return;
+        }
         if (
           info.type === 'reset' ||
-          info.type === 'listUpdate' ||
-          info.type === 'validateFinish' ||
-          !namePathList ||
-          namePathList.some(
-            (p) =>
-              startsWithPath(p, currentPath) || matchNamePath(p, currentPath),
-          )
+          store.listLengthChanged(currentPath) ||
+          hasChangedAncestor(currentPath)
         ) {
           setTick((t) => t + 1);
         }
@@ -90,7 +81,7 @@ export function FormList<Values = Store>({
     const unregister = store.registerField(entity);
     setTick((t) => t + 1);
     return unregister;
-  }, [store]);
+  }, [store, fullPath]);
 
   const fields = store ? store.getListFields(fullPath) : [];
   const meta: Meta = store

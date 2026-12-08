@@ -1,4 +1,5 @@
 import { isValidElement } from 'react';
+import { arrayValidationConcurrency } from '../../form-parameters';
 import type {
   InternalNamePath,
   RuleObject,
@@ -371,18 +372,28 @@ export async function validateSingleRule(
     rule.defaultField &&
     Array.isArray(value)
   ) {
-    const itemErrors: string[] = [];
-    for (let i = 0; i < value.length; i++) {
-      const errs = await validateSingleRule(
-        [...namePath, i],
-        value[i],
-        rule.defaultField,
-        messages,
-        messageVariables,
-      );
-      itemErrors.push(...errs);
+    const itemRule = rule.defaultField;
+    const itemErrors: string[][] = new Array(value.length);
+    let nextIndex = 0;
+    async function validateItems() {
+      while (nextIndex < itemErrors.length) {
+        const index = nextIndex++;
+        itemErrors[index] = await validateSingleRule(
+          [...namePath, index],
+          value[index],
+          itemRule,
+          messages,
+          messageVariables,
+        );
+      }
     }
-    if (itemErrors.length > 0) return itemErrors;
+    await Promise.all(
+      Array.from(
+        { length: Math.min(value.length, arrayValidationConcurrency) },
+        validateItems,
+      ),
+    );
+    return itemErrors.flat();
   }
 
   return [];
