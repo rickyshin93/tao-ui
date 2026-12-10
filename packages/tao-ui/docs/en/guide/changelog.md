@@ -7,6 +7,14 @@ description: Version history for @rockshin/tao-ui, including CSS imports, browse
 
 User-facing changes for `@rockshin/tao-ui`, listed by release. Dates use UTC+8.
 
+## 0.2.4
+
+2026-12-10
+
+- [Form](/components/form) checks field paths and reads their values in one traversal, reducing `getFieldsValue()` and `onValuesChange` collection work in large forms while preserving missing fields and explicit `undefined` values.
+
+[Compare changes](https://github.com/rickyshin93/tao-ui/compare/v0.2.3...v0.2.4)
+
 ## 0.2.3
 
 2026-12-10

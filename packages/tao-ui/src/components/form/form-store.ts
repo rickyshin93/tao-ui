@@ -42,6 +42,8 @@ import {
   validateFieldRules,
 } from './validate-rules';
 
+const MISSING_VALUE = Symbol('missing form value');
+
 const VALIDATION_STATE_KEYS = [
   'errors',
   'warnings',
@@ -460,22 +462,31 @@ export class FormStore<Values = Store> {
       ? projectionParents(paths)
       : undefined;
     const copied = new Set<string>();
-    for (let path of paths) {
-      if (!hasPath(this.store, path)) continue;
+    for (const path of paths) {
+      let projectedPath = path;
       if (parents) {
         for (const depth of parents.depths) {
           if (depth >= path.length) break;
           const parent = path.slice(0, depth);
           if (parents.keys.has(namePathKey(parent))) {
-            path = parent;
+            projectedPath = parent;
             break;
           }
         }
-        const key = namePathKey(path);
-        if (copied.has(key)) continue;
-        copied.add(key);
       }
-      out = setByPath(out, path, cloneStore(getByPath(this.store, path)));
+      const key = parents ? namePathKey(projectedPath) : undefined;
+      if (key !== undefined && copied.has(key)) continue;
+
+      const value = getByPath(this.store, projectedPath, MISSING_VALUE);
+      if (value === MISSING_VALUE) continue;
+      if (
+        projectedPath !== path &&
+        !hasPath(value, path.slice(projectedPath.length))
+      )
+        continue;
+
+      if (key !== undefined) copied.add(key);
+      out = setByPath(out, projectedPath, cloneStore(value));
     }
     if (nameList === true && filterFunc) return out;
     for (const listPath of listPaths) {

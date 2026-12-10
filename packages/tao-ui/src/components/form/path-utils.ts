@@ -83,13 +83,20 @@ export function sameFieldValue(previous: unknown, next: unknown): boolean {
   );
 }
 
-/** Read a nested value by path; returns `undefined` when any segment is missing. */
-export function getByPath(store: unknown, path: InternalNamePath): unknown {
+/** Read a nested own value, returning the fallback only when a segment is missing. */
+export function getByPath(
+  store: unknown,
+  path: InternalNamePath,
+  fallback?: symbol,
+): unknown {
   let current: unknown = store;
   for (const segment of path) {
-    if (current === null || current === undefined) return undefined;
-    if (typeof current !== 'object' || !Object.hasOwn(current, segment))
-      return undefined;
+    if (
+      typeof current !== 'object' ||
+      current === null ||
+      !Object.hasOwn(current, segment)
+    )
+      return fallback;
     current = (current as Record<string | number, unknown>)[segment];
   }
   return current;

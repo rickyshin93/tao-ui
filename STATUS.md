@@ -12,6 +12,7 @@
 - none
 
 ## Done
+- 2026-12-10 合并 Form `getFieldsValue` 的路径检查与取值，保留缺失值语义和重叠路径顺序。React 18／19 检查通过，`onValuesChange` 的 store 耗时下降，浏览器结果有波动。
 - 2026-12-10 发布 `@rockshin/tao-ui@0.2.3`，优化 DirectoryTree 大范围多选、Form 嵌套字段取值及语言包初始化。React 18／19 浏览器验收、发布 CI 和 npm 最新版本回查通过。
 - 2026-12-10 发布 `@rockshin/tao-ui@0.2.2`，包含表单异步校验、控件更新优化和 Modal 底部留白修复；发布 CI 与 npm 版本回查通过。
 - 2026-12-10 修复无 footer 的 Modal 正文贴底问题，底部留白随主题与左右内边距对齐。已通过桌面、窄屏浏览器验证和组件库检查。
@@ -109,8 +110,7 @@
 - 2026-11-05 Unified docs styling with the home specimen: site-wide paper/ink tokens (guide no longer teal), jade accent (hue 170, clear of success green) on navigation/links, numbered examples on dotted jade specimen paper, borderless neutral inline code, two-column examples whose card tops align per pair (subgrid, natural card heights); home seed rotation now starts with jade (replacing teal). Lint, typecheck, docs build/check and local Chrome desktop/390px/dark checks passed; deployed with 0.0.47.
 - 2026-11-05 Fixed the Chinese Agent top-nav duplicate locale prefix (with generated-page link validation) and added GitHub About description/topics; deployed. See `.logs/agent-nav-20261105/verification.md`.
 - 2026-11-05 Released `@rockshin/tao-ui@0.0.43` and deployed the bilingual site: Motion specimen home, component references aligned to it, Collapse (replacing Collapsible), Input family APIs, many component fixes (Form.Item feedback line, Calendar/Steps/Carousel/Switch/Modal/RadioGroup etc.), SEO/GEO/Agent discovery; React 18/19 npm consumers verified. See `.logs/release-0.0.43/verification.md`.
-- 2026-11-05 Released `@rockshin/tao-ui@0.0.42` (37 native catalog entries, bilingual runnable examples), made the repo public, deployed Pages and complete Chinese sidebar labels.
-- 2026-07 至 2026-11-04 的已完成事项见 [STATUS-archive.md](STATUS-archive.md) 。
+- 较早的已完成事项见 [STATUS-archive.md](STATUS-archive.md) 。
 
 ## Known issues
 - Next 16.4.5 separate root imports of Tao Icons include 1,282 unused icon fingerprints in the client bundle. Single root, consolidated root and per-icon subpaths produced zero in the same production matrix.
