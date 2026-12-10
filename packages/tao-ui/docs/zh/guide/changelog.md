@@ -7,6 +7,14 @@ description: 查看 @rockshin/tao-ui 各版本的更新，包括样式导入、�
 
 按版本记录 `@rockshin/tao-ui` 的用户可见变更。日期使用 UTC+8。
 
+## 0.2.5
+
+2026-12-10
+
+- [Select](/zh/components/select) 在操作已选标签时保持搜索框焦点，关闭时保留外部焦点，并让响应式标签与搜索框合理排列。
+
+[查看版本差异](https://github.com/rickyshin93/tao-ui/compare/v0.2.4...v0.2.5)
+
 ## 0.2.4
 
 2026-12-10

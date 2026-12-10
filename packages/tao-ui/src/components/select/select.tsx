@@ -221,6 +221,7 @@ export const Select = forwardRef(function Select(
   // Prevents Radix from auto-closing the dropdown after a multi-select toggle.
   const suppressCloseRef = useRef(false);
   const repeatedOptionRef = useRef<string | undefined>(undefined);
+  const interactedOutsideRef = useRef(false);
 
   const handleValueChange = useCallback(
     (next: string) => {
@@ -254,6 +255,7 @@ export const Select = forwardRef(function Select(
         return;
       }
       suppressCloseRef.current = false;
+      if (next) interactedOutsideRef.current = false;
       if (!isOpenControlled) setOpenInternal(next);
       if (!next && isMobile) {
         setTimeout(() => {
@@ -912,8 +914,16 @@ export const Select = forwardRef(function Select(
       onCompositionEnd={() => {
         composingRef.current = false;
       }}
-      onBlur={() => {
+      onBlur={(event) => {
         composingRef.current = false;
+        if (
+          !open &&
+          requestedOpen &&
+          !isOpenControlled &&
+          !triggerRef.current?.contains(event.relatedTarget as Node | null)
+        ) {
+          setOpenInternal(false);
+        }
       }}
       onClick={(event) => {
         if (open) event.stopPropagation();
@@ -977,6 +987,7 @@ export const Select = forwardRef(function Select(
     return (
       <Popover.Root open={open} onOpenChange={handleOpenChange}>
         <Popover.Trigger asChild>
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: pointer interactions on the trigger shell keep focus on the inline combobox input. */}
           <div
             ref={mergedTriggerRef}
             role="presentation"
@@ -992,6 +1003,32 @@ export const Select = forwardRef(function Select(
             {...statusProps}
             className={cx(classNames?.root, className)}
             style={{ ...styles?.root, ...style }}
+            onMouseDown={(event) => {
+              if (resolvedDisabled) return;
+              const target = event.target as HTMLElement;
+              if (
+                target !== inputRef.current &&
+                !target.closest(
+                  '[data-tao-select-clear], [data-tao-select-tag-close]',
+                )
+              ) {
+                event.preventDefault();
+                inputRef.current?.focus();
+              }
+            }}
+            onClick={(event) => {
+              const target = event.target as HTMLElement;
+              if (
+                target.closest(
+                  '[data-tao-select-clear], [data-tao-select-tag-close]',
+                )
+              ) {
+                return;
+              }
+              if (open && !target.closest('[data-tao-select-icons]')) {
+                event.preventDefault();
+              }
+            }}
           >
             {prefix != null && (
               <span
@@ -1066,11 +1103,20 @@ export const Select = forwardRef(function Select(
               side={side}
               align={align}
               sideOffset={4}
+              onInteractOutside={(event) => {
+                if (
+                  !triggerRef.current?.contains(event.target as Node | null)
+                ) {
+                  interactedOutsideRef.current = true;
+                }
+              }}
               onEscapeKeyDown={handleEscapeKeyDown}
               onOpenAutoFocus={(event) => event.preventDefault()}
               onCloseAutoFocus={(event) => {
                 event.preventDefault();
-                inputRef.current?.focus();
+                const interactedOutside = interactedOutsideRef.current;
+                interactedOutsideRef.current = false;
+                if (!interactedOutside) inputRef.current?.focus();
               }}
             >
               <PopupMenu

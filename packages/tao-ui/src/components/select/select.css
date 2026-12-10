@@ -623,11 +623,14 @@
   }
 
   /* Measure overflowed tags without exposing duplicate focus targets. */
+  [data-tao-select-values]:has([data-tao-select-responsive-tags]) {
+    flex-wrap: nowrap;
+  }
   [data-tao-select-responsive-tags] {
     display: flex;
     align-items: center;
     position: relative;
-    flex: 1 1 0%;
+    flex: 0 1 auto;
     min-width: 0;
     gap: 4px;
     overflow: hidden;
@@ -635,7 +638,8 @@
   [data-tao-select][data-tao-inline-search][data-tao-multiple]
     [data-tao-select-values]:has([data-tao-select-responsive-tags])
     > [data-tao-select-trigger-input] {
-    flex: 0 0 4ch;
+    flex: 1 0 4ch;
+    min-width: 4ch;
   }
   [data-tao-select-tag-measure] {
     display: inline-flex;

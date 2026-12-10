@@ -19,6 +19,13 @@ import type {
   TagRenderProps,
 } from './select-types';
 
+function parsePixelLength(value: string, fontSize: number): number {
+  const numeric = Number.parseFloat(value);
+  if (!Number.isFinite(numeric)) return 0;
+  if (value.endsWith('ch')) return numeric * fontSize * 0.5;
+  return numeric;
+}
+
 export function SelectTags({
   options,
   disabled,
@@ -60,6 +67,7 @@ export function SelectTags({
   useLayoutEffect(() => {
     const container = containerRef.current;
     if (!responsive || !container) return;
+    const host = container.parentElement;
     const measure = () => {
       const items = Array.from(
         container.querySelectorAll<HTMLElement>(
@@ -68,12 +76,30 @@ export function SelectTags({
       );
       const gap = Number.parseFloat(getComputedStyle(container).gap) || 0;
       const widths = items.map((item) => item.getBoundingClientRect().width);
-      const available = container.clientWidth;
+      const siblingInput = host?.querySelector<HTMLElement>(
+        ':scope > [data-tao-select-trigger-input]',
+      );
+      let inputReserve = 0;
+      if (siblingInput && host) {
+        const hostStyle = getComputedStyle(host);
+        const hostGap =
+          Number.parseFloat(hostStyle.columnGap || hostStyle.gap) || 0;
+        const inputStyle = getComputedStyle(siblingInput);
+        const fontSize = Number.parseFloat(inputStyle.fontSize) || 14;
+        const minInputWidth = parsePixelLength(
+          inputStyle.minWidth || inputStyle.flexBasis,
+          fontSize,
+        );
+        inputReserve = minInputWidth + hostGap;
+      }
+      const hostWidth =
+        host && host.clientWidth > 0 ? host.clientWidth : container.clientWidth;
+      const available = Math.max(0, hostWidth - inputReserve);
       const total =
         widths.reduce((sum, width) => sum + width, 0) +
         Math.max(0, widths.length - 1) * gap;
       let fit = widths.length;
-      if (total > available) {
+      if (hostWidth > 0 && total > available) {
         let used = restRef.current?.getBoundingClientRect().width ?? 0;
         fit = 0;
         for (const width of widths) {
@@ -87,6 +113,7 @@ export function SelectTags({
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(container);
+    if (host) observer.observe(host);
     for (const child of container.children) observer.observe(child);
     return () => observer.disconnect();
   });

@@ -7,6 +7,14 @@ description: Version history for @rockshin/tao-ui, including CSS imports, browse
 
 User-facing changes for `@rockshin/tao-ui`, listed by release. Dates use UTC+8.
 
+## 0.2.5
+
+2026-12-10
+
+- [Select](/components/select) keeps inline search focused when interacting with selected tags, preserves outside focus when closing, and fits responsive tags alongside the search input.
+
+[Compare changes](https://github.com/rickyshin93/tao-ui/compare/v0.2.4...v0.2.5)
+
 ## 0.2.4
 
 2026-12-10

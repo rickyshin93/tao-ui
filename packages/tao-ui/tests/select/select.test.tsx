@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, rs, test } from '@rstest/core';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Select } from '../../src/components/select/select';
 import { SearchableSelectList } from '../../src/components/select/select-searchable-list';
@@ -2384,4 +2384,140 @@ test('searchable Select renders only the visible menu and its filtered options',
     await screen.findByRole('option', { name: 'Beta' }),
   ).toBeInTheDocument();
   expect(screen.queryByRole('option', { name: 'Alpha' })).toBeNull();
+});
+
+test('responsive tags shrink to content so inline search input stays beside the last tag', () => {
+  const css = readFileSync('src/components/select/select.css', 'utf8');
+  const valuesRule = css.match(
+    /\[data-tao-select-values\]:has\(\[data-tao-select-responsive-tags\]\) \{([^}]+)\}/,
+  )?.[1];
+  const tagsRule = css.match(
+    /\[data-tao-select-responsive-tags\] \{([^}]+)\}/,
+  )?.[1];
+  const inputRule = css.match(
+    /\[data-tao-select\]\[data-tao-inline-search\]\[data-tao-multiple\]\s+\[data-tao-select-values\]:has\(\[data-tao-select-responsive-tags\]\)\s+>\s+\[data-tao-select-trigger-input\] \{([^}]+)\}/,
+  )?.[1];
+
+  expect(valuesRule).toContain('flex-wrap: nowrap;');
+  expect(tagsRule).toContain('flex: 0 1 auto;');
+  expect(inputRule).toContain('flex: 1 0 4ch;');
+});
+
+test('responsive tags measure against parent width minus inline input reserve without shrinking to zero', () => {
+  const OriginalObserver = globalThis.ResizeObserver;
+  const callbacks: ResizeObserverCallback[] = [];
+  globalThis.ResizeObserver = class {
+    constructor(cb: ResizeObserverCallback) {
+      callbacks.push(cb);
+    }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+
+  const originalRect = HTMLElement.prototype.getBoundingClientRect;
+  HTMLElement.prototype.getBoundingClientRect = function getRect() {
+    if (this.hasAttribute('data-tao-select-tag-measure')) {
+      return new DOMRect(0, 0, 120, 24);
+    }
+    if (this.hasAttribute('data-tao-select-tag-rest')) {
+      return new DOMRect(0, 0, 40, 24);
+    }
+    return originalRect.call(this);
+  };
+
+  try {
+    render(
+      <Select
+        mobile={false}
+        mode="tags"
+        showSearch
+        maxTagCount="responsive"
+        value={['first_tag', 'second_tag', 'third_tag']}
+        options={[]}
+      />,
+    );
+
+    const values = document.querySelector(
+      '[data-tao-select-values]',
+    ) as HTMLElement;
+    const responsiveTags = document.querySelector(
+      '[data-tao-select-responsive-tags]',
+    ) as HTMLElement;
+    const input = screen.getByRole('combobox') as HTMLInputElement;
+    input.style.minWidth = '32px';
+    values.style.columnGap = '4px';
+    responsiveTags.style.gap = '4px';
+
+    Object.defineProperty(values, 'clientWidth', {
+      configurable: true,
+      value: 340,
+    });
+    // Simulate container shrinking to its fitted content width (120 + 4 + 40 = 164).
+    Object.defineProperty(responsiveTags, 'clientWidth', {
+      configurable: true,
+      value: 164,
+    });
+
+    act(() => {
+      for (const cb of callbacks) cb([], {} as ResizeObserver);
+    });
+
+    // available = 340 - (32 + 4) = 304 -> 2 tags + rest = 40 + 4 + 120 + 4 + 120 = 288 <= 304
+    const hidden = document.querySelectorAll(
+      '[data-tao-select-tag-measure][data-tao-overflow]',
+    );
+    expect(hidden).toHaveLength(1);
+    expect(
+      document.querySelector('[data-tao-select-tag-rest]'),
+    ).toHaveTextContent('+1…');
+  } finally {
+    HTMLElement.prototype.getBoundingClientRect = originalRect;
+    globalThis.ResizeObserver = OriginalObserver;
+  }
+});
+
+test('inline-search multi-select keeps popup open on trigger/tag clicks, toggles on suffix, and does not steal focus on outside click', async () => {
+  render(
+    <div>
+      <Select
+        mobile={false}
+        mode="multiple"
+        showSearch
+        defaultValue={['a']}
+        options={[
+          { label: 'Alpha', value: 'a' },
+          { label: 'Beta', value: 'b' },
+        ]}
+      />
+      <input aria-label="Next field" />
+    </div>,
+  );
+
+  const input = screen.getByRole('combobox');
+  await userEvent.click(input);
+  expect(input).toHaveAttribute('aria-expanded', 'true');
+  expect(input).toHaveFocus();
+
+  // Clicking the selected tag label inside the trigger keeps the popup open and focuses the input.
+  await userEvent.click(
+    document.querySelector('[data-tao-select-tag-label]') as HTMLElement,
+  );
+  expect(input).toHaveAttribute('aria-expanded', 'true');
+  expect(input).toHaveFocus();
+
+  // Clicking an external field closes the popup and keeps focus on the external field.
+  const nextField = screen.getByLabelText('Next field');
+  await userEvent.click(nextField);
+  await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'false'));
+  expect(nextField).toHaveFocus();
+
+  // Clicking the suffix arrow toggles the popup open and closed.
+  const suffix = document.querySelector(
+    '[data-tao-select-icons] [data-tao-select-icon]',
+  ) as HTMLElement;
+  await userEvent.click(suffix);
+  expect(input).toHaveAttribute('aria-expanded', 'true');
+  await userEvent.click(suffix);
+  expect(input).toHaveAttribute('aria-expanded', 'false');
 });

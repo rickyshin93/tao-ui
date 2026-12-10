@@ -83,6 +83,7 @@ export function SearchableSelectList({
         className={cx(classNames?.item)}
         style={styles?.item}
         onPointerDown={(event) => event.preventDefault()}
+        onMouseDown={(event) => event.preventDefault()}
         onMouseMove={() => {
           if (optionIndex !== undefined) onActiveIndexChange(optionIndex);
         }}
