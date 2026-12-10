@@ -12,7 +12,7 @@
 - none
 
 ## Done
-- 2026-12-10 发布 `@rockshin/tao-ui@0.2.5`，修复 Select 多选搜索焦点和响应式标签布局。项目门禁、浏览器交互、发布 CI 与 npm 注册表回查通过，部分 npm 索引仍在传播。
+- 2026-12-10 发布 `@rockshin/tao-ui@0.2.5`，修复 Select 多选搜索焦点和响应式标签布局。项目门禁、浏览器交互、发布 CI 与 npm 官方注册表回查通过，华为云 npm 镜像尚未同步。
 - 2026-12-10 合并 Form `getFieldsValue` 的路径检查与取值，保留缺失值语义和重叠路径顺序。React 18／19 检查通过，`onValuesChange` 的 store 耗时下降，浏览器结果有波动。
 - 2026-12-10 发布 `@rockshin/tao-ui@0.2.3`，优化 DirectoryTree 大范围多选、Form 嵌套字段取值及语言包初始化。React 18／19 浏览器验收、发布 CI 和 npm 最新版本回查通过。
 - 2026-12-10 发布 `@rockshin/tao-ui@0.2.2`，包含表单异步校验、控件更新优化和 Modal 底部留白修复；发布 CI 与 npm 版本回查通过。
