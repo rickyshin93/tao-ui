@@ -7,6 +7,16 @@ description: 查看 @rockshin/tao-ui 各版本的更新，包括样式导入、�
 
 按版本记录 `@rockshin/tao-ui` 的用户可见变更。日期使用 UTC+8。
 
+## 0.2.3
+
+2026-12-10
+
+- 用 Shift 在 `DirectoryTree` 中一次选中大量节点时，选择响应和后续滚动更快。[Tree](/zh/components/tree)
+- 在包含大量嵌套字段的表单中，`getFieldsValue()` 读取已注册字段更快，编辑时通过 `onValuesChange` 获取整表值的开销也更低。[Form](/zh/components/form)
+- 语言包在首次格式化月份或数量时创建并缓存相应的 `Intl` 实例，减少导入组件和多种语言包时的初始化开销。
+
+[查看版本差异](https://github.com/rickyshin93/tao-ui/compare/v0.2.2...v0.2.3)
+
 ## 0.2.2
 
 2026-12-10

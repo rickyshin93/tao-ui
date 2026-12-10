@@ -7,6 +7,16 @@ description: Version history for @rockshin/tao-ui, including CSS imports, browse
 
 User-facing changes for `@rockshin/tao-ui`, listed by release. Dates use UTC+8.
 
+## 0.2.3
+
+2026-12-10
+
+- Selecting a large range with Shift in `DirectoryTree` is faster, as is scrolling with that range selected. [Tree](/components/tree)
+- In forms with many nested fields, `getFieldsValue()` reads registered fields faster. Edits also spend less time collecting the full set of values for `onValuesChange`. [Form](/components/form)
+- Locale packs create and cache each `Intl` formatter the first time a month title or item count needs it, reducing initialization work when importing components or multiple locales.
+
+[Compare changes](https://github.com/rickyshin93/tao-ui/compare/v0.2.2...v0.2.3)
+
 ## 0.2.2
 
 2026-12-10
