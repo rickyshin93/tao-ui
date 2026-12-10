@@ -450,6 +450,10 @@ export const TreeView = forwardRef(function TreeView(
     () => (!selectable ? [] : multiple ? rawSelected : rawSelected.slice(0, 1)),
     [rawSelected, selectable, multiple],
   );
+  const selectedKeySet = useMemo(
+    () => new Set(selectedKeys.map(String)),
+    [selectedKeys],
+  );
 
   // ---- checked ----
   const [innerChecked, setInnerChecked] = useState(
@@ -506,7 +510,7 @@ export const TreeView = forwardRef(function TreeView(
       title,
       data: node as unknown as DataNode,
       expanded: hasKey(expandedKeys, key),
-      selected: hasKey(selectedKeys, key),
+      selected: selectedKeySet.has(String(key)),
       checked: hasKey(checkedKeys, key),
       halfChecked: hasKey(halfCheckedKeys, key),
       loaded,
@@ -629,11 +633,11 @@ export const TreeView = forwardRef(function TreeView(
     nativeEvent?: MouseEvent | KeyboardEvent,
   ) => {
     const key = entity.key;
-    const target = !hasKey(selectedKeys, key);
+    const target = !selectedKeySet.has(String(key));
     let next: Key[];
     if (!target) next = arrDel(selectedKeys, key);
     else if (!multiple) next = [key];
-    else next = arrAdd(selectedKeys, key);
+    else next = [...selectedKeys, key];
     if (props.selectedKeys === undefined) setInnerSelected(next);
     props.onSelect?.([...next], {
       event: 'select',
@@ -1535,11 +1539,13 @@ const DirectoryTreeBase = forwardRef<TreeRef, DirectoryTreeProps<AnyNode>>(
       }
       lastRequestedSelection.current = selection;
       if (props.selectedKeys === undefined) setSelected(selection);
-      props.onSelect?.([...selection], {
+      if (!props.onSelect) return;
+      const selected = new Set(selection);
+      props.onSelect([...selection], {
         ...info,
-        selected: selection.includes(key),
+        selected: selected.has(key),
         selectedNodes: entities.list
-          .filter((item) => selection.includes(item.key))
+          .filter((item) => selected.has(item.key))
           .map((item) => item.node),
       });
     };

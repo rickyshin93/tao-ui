@@ -471,6 +471,24 @@ test('overlapping projections preserve key order and ignore missing descendants'
   expect(presentFirst.profile).toEqual({ name: 'Ada', extra: true });
 });
 
+test('reading sibling list fields does not construct unrequested ancestor paths', () => {
+  const store = new FormStore();
+  const rows = Array.from({ length: 16 }, (_, id) => ({ id }));
+  store.instance.setFieldsValue({ rows });
+  const paths = rows.map((_, index) => ['rows', index, 'id']);
+  const stringify = rstest.spyOn(JSON, 'stringify');
+  try {
+    const values = store.instance.getFieldsValue(paths);
+    const serialized = stringify.mock.calls.map(([path]) => path);
+    expect(values).toEqual({ rows });
+    expect(
+      serialized.some((path) => Array.isArray(path) && path.length < 3),
+    ).toBe(false);
+  } finally {
+    stringify.mockRestore();
+  }
+});
+
 test('setFields compares the complete batch once and reports final metadata', () => {
   const form = createRef<FormInstance>();
   const compare = rstest.fn(() => false);

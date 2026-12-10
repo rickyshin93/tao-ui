@@ -5,26 +5,31 @@ export function createItemCount(
   locale: string,
   forms: Partial<Record<Intl.LDMLPluralRule, string>> & { other: string },
 ): (count: number) => string {
-  const rules = new Intl.PluralRules(locale);
-  const number = new Intl.NumberFormat(locale, { useGrouping: false });
-  return (count) =>
-    (forms[rules.select(count)] ?? forms.other).replace(
+  let rules: Intl.PluralRules | undefined;
+  let number: Intl.NumberFormat | undefined;
+  return (count) => {
+    rules ??= new Intl.PluralRules(locale);
+    number ??= new Intl.NumberFormat(locale, { useGrouping: false });
+    return (forms[rules.select(count)] ?? forms.other).replace(
       '#',
       number.format(count),
     );
+  };
 }
 
 type LocaleDefinition = Omit<BuiltinTaoLocale, 'monthTitle' | 'calendarTitle'>;
 
 export function createLocale(definition: LocaleDefinition): BuiltinTaoLocale {
+  const { numberLocale } = definition;
   const title = (month: 'short' | 'long') => {
-    const formatter = new Intl.DateTimeFormat(definition.numberLocale, {
-      year: 'numeric',
-      month,
-      calendar: 'gregory',
-      timeZone: 'UTC',
-    });
+    let formatter: Intl.DateTimeFormat | undefined;
     return (monthIndex: number, year: number) => {
+      formatter ??= new Intl.DateTimeFormat(numberLocale, {
+        year: 'numeric',
+        month,
+        calendar: 'gregory',
+        timeZone: 'UTC',
+      });
       const date = new Date(0);
       date.setUTCFullYear(year, monthIndex, 1);
       return formatter.format(date);

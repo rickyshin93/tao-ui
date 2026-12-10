@@ -1,9 +1,47 @@
-import { expect, test } from '@rstest/core';
+import { expect, rs, test } from '@rstest/core';
 import dayjs from 'dayjs';
 import * as locales from '../../src/locales';
+import { createItemCount, createLocale } from '../../src/locales/create-locale';
 import type { BuiltinTaoLocale } from '../../src/locales/types';
 
 const packs: BuiltinTaoLocale[] = Object.values(locales);
+
+test('locale formatters initialize on first use and are reused per format', () => {
+  const { DateTimeFormat, NumberFormat, PluralRules } = Intl;
+  const dates = rs
+    .spyOn(Intl, 'DateTimeFormat')
+    .mockImplementation((...args) => new DateTimeFormat(...args));
+  const numbers = rs
+    .spyOn(Intl, 'NumberFormat')
+    .mockImplementation((...args) => new NumberFormat(...args));
+  const plurals = rs
+    .spyOn(Intl, 'PluralRules')
+    .mockImplementation((...args) => new PluralRules(...args));
+  try {
+    const pack = createLocale(locales.enUS);
+    const itemCount = createItemCount('en-US', {
+      one: '# item',
+      other: '# items',
+    });
+    expect(dates).toHaveBeenCalledTimes(0);
+    expect(numbers).toHaveBeenCalledTimes(0);
+    expect(plurals).toHaveBeenCalledTimes(0);
+    expect(pack.monthTitle(0, 42)).toBe('Jan 42');
+    expect(pack.monthTitle(1, 42)).toBe('Feb 42');
+    expect(dates).toHaveBeenCalledTimes(1);
+    expect(pack.calendarTitle(0, 42)).toBe('January 42');
+    expect(pack.calendarTitle(1, 42)).toBe('February 42');
+    expect(dates).toHaveBeenCalledTimes(2);
+    expect(itemCount(1)).toBe('1 item');
+    expect(itemCount(2)).toBe('2 items');
+    expect(numbers).toHaveBeenCalledTimes(1);
+    expect(plurals).toHaveBeenCalledTimes(1);
+  } finally {
+    dates.mockRestore();
+    numbers.mockRestore();
+    plurals.mockRestore();
+  }
+});
 
 const leafValues = (value: unknown, path = ''): Record<string, string> => {
   if (typeof value === 'string') return { [path]: value };

@@ -12,6 +12,7 @@
 - none
 
 ## Done
+- 2026-12-10 优化 DirectoryTree 大范围多选、Form 嵌套字段取值和语言包格式器初始化，React 18／19 浏览器验收及组件库检查通过。
 - 2026-12-10 发布 `@rockshin/tao-ui@0.2.2`，包含表单异步校验、控件更新优化和 Modal 底部留白修复；发布 CI 与 npm 版本回查通过。
 - 2026-12-10 修复无 footer 的 Modal 正文贴底问题，底部留白随主题与左右内边距对齐。已通过桌面、窄屏浏览器验证和组件库检查。
 - 2026-12-09 修复受控字段回传导致异步校验卡住的问题，减少受控字段重绘、联动校验通知、Select 和 AutoComplete 菜单渲染、数字输入和分段选择器的重复更新。React 18／19 实测通过。
@@ -109,10 +110,7 @@
 - 2026-11-05 Fixed the Chinese Agent top-nav duplicate locale prefix (with generated-page link validation) and added GitHub About description/topics; deployed. See `.logs/agent-nav-20261105/verification.md`.
 - 2026-11-05 Released `@rockshin/tao-ui@0.0.43` and deployed the bilingual site: Motion specimen home, component references aligned to it, Collapse (replacing Collapsible), Input family APIs, many component fixes (Form.Item feedback line, Calendar/Steps/Carousel/Switch/Modal/RadioGroup etc.), SEO/GEO/Agent discovery; React 18/19 npm consumers verified. See `.logs/release-0.0.43/verification.md`.
 - 2026-11-05 Released `@rockshin/tao-ui@0.0.42` (37 native catalog entries, bilingual runnable examples), made the repo public, deployed Pages and complete Chinese sidebar labels.
-- 2026-11-04 Released 0.0.41 (Select scrolling); expanded bilingual examples with phone/desktop iframe previews, responsive review fixes (`RESPONSIVE.md`), 6px default radius, Input/Switch/Textarea fixes, Rspress 2.1.0.
-- 2026-10-28–10-30 Released 0.0.40; completed field/picker/overlay/selection ARIA semantics (real screen-reader validation outstanding).
-- 2026-10-15–10-20 Monorepo (bun workspaces, tao-icons 0.0.1 staged pending 2FA), Rslib 1.0, TypeScript 7; Table sticky header/expandable/summary and oklab colour mixing; Select clear hit area.
-- 2026-07 至 2026-10-12 的已完成事项见 [STATUS-archive.md](STATUS-archive.md) 。
+- 2026-07 至 2026-11-04 的已完成事项见 [STATUS-archive.md](STATUS-archive.md) 。
 
 ## Known issues
 - Next 16.4.5 separate root imports of Tao Icons include 1,282 unused icon fingerprints in the client bundle. Single root, consolidated root and per-icon subpaths produced zero in the same production matrix.

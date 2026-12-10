@@ -91,6 +91,39 @@ test('DirectoryTree modifier selection does not report a deleted node', () => {
   );
 });
 
+test('DirectoryTree keeps node order and reflects replacement controlled selections', () => {
+  const nodes = [
+    { key: 1, title: 'First' },
+    { key: 'two', title: 'Second' },
+    { key: 3, title: 'Third' },
+  ];
+  const onSelect = rs.fn();
+  const renderTree = (selectedKeys: Array<string | number>) => (
+    <Tree.DirectoryTree
+      treeData={nodes}
+      selectedKeys={selectedKeys}
+      multiple
+      onSelect={onSelect}
+    />
+  );
+  const view = render(renderTree([3]));
+  fireEvent.click(screen.getByText('First'), { ctrlKey: true });
+  expect(onSelect).toHaveBeenLastCalledWith(
+    [3, 1],
+    expect.objectContaining({ selectedNodes: [nodes[0], nodes[2]] }),
+  );
+
+  view.rerender(renderTree(['1']));
+  expect(screen.getByRole('treeitem', { name: 'First' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  expect(screen.getByRole('treeitem', { name: 'Third' })).toHaveAttribute(
+    'aria-selected',
+    'false',
+  );
+});
+
 test('DirectoryTree Shift click recovers after its anchor is removed', () => {
   const onSelect = rs.fn();
   const view = render(

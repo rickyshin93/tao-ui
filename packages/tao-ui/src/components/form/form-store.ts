@@ -85,6 +85,21 @@ interface ListState {
   keys: number[];
 }
 
+function projectionParents(paths: InternalNamePath[]) {
+  const depths = [...new Set(paths.map((path) => path.length))].sort(
+    (a, b) => a - b,
+  );
+  // A requested parent must be shorter than at least one requested field.
+  const deepest = depths.pop()!;
+  const keys = new Set<string>();
+  if (depths.length) {
+    for (const path of paths) {
+      if (path.length < deepest) keys.add(namePathKey(path));
+    }
+  }
+  return { depths, keys };
+}
+
 export class FormStore<Values = Store> {
   private values: Store = {};
   private observerSnapshot?: Store;
@@ -441,15 +456,17 @@ export class FormStore<Values = Store> {
     let out: Store = {};
     // For overlapping projections, copy the outermost requested value where
     // its first child would have appeared, preserving the result's key order.
-    const nested = paths.some((path) => path.length > 1);
-    const requested = nested ? new Set(paths.map(namePathKey)) : undefined;
+    const parents = paths.some((path) => path.length > 1)
+      ? projectionParents(paths)
+      : undefined;
     const copied = new Set<string>();
     for (let path of paths) {
       if (!hasPath(this.store, path)) continue;
-      if (requested) {
-        for (let depth = 0; depth < path.length; depth++) {
+      if (parents) {
+        for (const depth of parents.depths) {
+          if (depth >= path.length) break;
           const parent = path.slice(0, depth);
-          if (requested.has(namePathKey(parent))) {
+          if (parents.keys.has(namePathKey(parent))) {
             path = parent;
             break;
           }
