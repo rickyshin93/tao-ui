@@ -154,6 +154,10 @@
     -webkit-overflow-scrolling: touch;
   }
 
+  [data-tao-modal-body]:not(:has(+ [data-tao-modal-footer])) {
+    padding-bottom: max(var(--tao-padding-lg), var(--tao-ring-width));
+  }
+
   /* ===========================
      Footer
      =========================== */

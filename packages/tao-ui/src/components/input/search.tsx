@@ -7,6 +7,7 @@ import {
   type MouseEvent,
   type ReactElement,
   type ReactNode,
+  useMemo,
   useRef,
 } from 'react';
 import { useTaoConfig } from '../../provider/tao-provider';
@@ -64,6 +65,7 @@ export const Search = forwardRef<HTMLInputElement, SearchProps>(
     const ctx = useTaoConfig();
     const disabled = props.disabled ?? ctx.disabled;
     const inputRef = useRef<HTMLInputElement>(null);
+    const mergedRef = useMemo(() => mergeRefs(inputRef, ref), [ref]);
     const classNames =
       typeof customClassNames === 'function'
         ? customClassNames({ props })
@@ -141,7 +143,7 @@ export const Search = forwardRef<HTMLInputElement, SearchProps>(
       >
         <BaseInput
           {...rest}
-          ref={mergeRefs(inputRef, ref)}
+          ref={mergedRef}
           classNames={{ ...classNames, root: undefined }}
           styles={{ ...styles, root: undefined }}
           onChange={(event) => {

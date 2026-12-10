@@ -212,15 +212,21 @@ export function RadioGroup(props: RadioGroupProps) {
   useLayoutEffect(() => {
     const container = root.current;
     if (!container?.closest('form')) return;
-    // Match the native reset value to the current owner or default selection.
+    // For controlled radios, only a current (:checked) or reset ([checked])
+    // selection can differ. Uncontrolled defaults can target an unselected radio.
     const radios = container.querySelectorAll<HTMLInputElement>(
-      '[data-tao-radio-input]',
+      isControlled
+        ? '[data-tao-radio-input]:is(:checked, [checked])'
+        : '[data-tao-radio-input]',
     );
     for (const radio of radios) {
       if (radio.name === groupName) {
-        radio.defaultChecked = isControlled
+        const resetChecked = isControlled
           ? radio.checked
           : radio.value === defaultValue;
+        if (radio.defaultChecked !== resetChecked) {
+          radio.defaultChecked = resetChecked;
+        }
       }
     }
   });

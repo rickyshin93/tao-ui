@@ -10,6 +10,7 @@ import {
   type RefObject,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -58,7 +59,8 @@ export function useTextControlRef<
   nodeRef: RefObject<T | null>,
   rootRef: RefObject<HTMLDivElement | null>,
 ) {
-  useImperativeHandle(mergeRefs(ref), () => {
+  const forwardedRef = useMemo(() => mergeRefs(ref), [ref]);
+  useImperativeHandle(forwardedRef, () => {
     const node = nodeRef.current!;
     const nativeFocus = Object.getPrototypeOf(node).focus as
       | HTMLInputElement['focus']
@@ -83,7 +85,7 @@ export function useTextControlRef<
         }
       },
     });
-  });
+  }, [nodeRef, rootRef]);
 }
 
 export function useTextControl<

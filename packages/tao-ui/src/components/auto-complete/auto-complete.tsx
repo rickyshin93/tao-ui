@@ -24,6 +24,7 @@ import {
 import type { TaoSize } from '../../provider/tao-provider';
 import { mergeRefs } from '../../utils/refs';
 import { cx } from '../../utils/semantic';
+import { PopupMenu } from '../select/popup-menu';
 import {
   renderEngineNode,
   resolveSemantic,
@@ -440,77 +441,82 @@ function InternalAutoComplete<
   }, []);
 
   const optionId = (index: number) => `${listId}-${index}`;
-  let optionIndex = 0;
-  const list = (
-    <div
-      ref={listRef}
-      id={listId}
-      role="listbox"
-      data-tao-select-engine-list=""
-      className={cx(classes?.popup?.list)}
-      style={{ maxHeight: listHeight, ...semanticStyles?.popup?.list }}
-    >
-      {rows.length === 0 && emptyContent !== '' && emptyContent != null ? (
-        <div data-tao-select-engine-empty="">{emptyContent}</div>
-      ) : null}
-      {rows.map((row, index) => {
-        if (row.group)
+  const renderMenu = () => {
+    const hasGroups = rows.some((row) => row.group);
+    let optionIndex = 0;
+    const list = (
+      <div
+        ref={listRef}
+        id={listId}
+        role="listbox"
+        data-tao-select-engine-list=""
+        className={cx(classes?.popup?.list)}
+        style={{ maxHeight: listHeight, ...semanticStyles?.popup?.list }}
+      >
+        {rows.length === 0 && emptyContent !== '' && emptyContent != null ? (
+          <div data-tao-select-engine-empty="">{emptyContent}</div>
+        ) : null}
+        {rows.map((row, index) => {
+          if (row.group)
+            return (
+              <div
+                key={`group-${String(row.key)}`}
+                role="presentation"
+                data-tao-select-engine-group=""
+              >
+                {row.label}
+              </div>
+            );
+          const renderIndex = optionIndex++;
+          const selected = text !== '' && String(row.value) === text;
+          const label = row.label ?? row.value;
           return (
+            // biome-ignore lint/a11y/useKeyWithClickEvents: the combobox input owns option keyboard navigation.
             <div
-              key={`group-${String(row.key)}`}
-              role="presentation"
-              data-tao-select-engine-group=""
+              key={String(row.key)}
+              id={optionId(index)}
+              tabIndex={-1}
+              role="option"
+              aria-selected={selected}
+              aria-disabled={row.disabled || undefined}
+              data-value={row.value == null ? undefined : String(row.value)}
+              data-tao-select-engine-option=""
+              data-tao-grouped={hasGroups ? '' : undefined}
+              data-highlighted={index === activeIndex ? '' : undefined}
+              data-tao-selected={selected || undefined}
+              data-disabled={row.disabled || undefined}
+              title={
+                row.data.title ??
+                (typeof label === 'string' ? label : undefined)
+              }
+              className={cx(row.data.className, classes?.popup?.listItem)}
+              style={semanticStyles?.popup?.listItem}
+              onMouseMove={() => {
+                if (index !== activeIndex && !row.disabled)
+                  changeActive(index, false);
+              }}
+              onClick={() => selectRow(row)}
             >
-              {row.label}
+              <span data-tao-select-engine-option-content="">
+                {optionRender
+                  ? optionRender(
+                      {
+                        label: row.label,
+                        value: row.value,
+                        key: row.key,
+                        data: row.data,
+                      },
+                      { index: renderIndex },
+                    )
+                  : label}
+              </span>
             </div>
           );
-        const renderIndex = optionIndex++;
-        const selected = text !== '' && String(row.value) === text;
-        const label = row.label ?? row.value;
-        return (
-          // biome-ignore lint/a11y/useKeyWithClickEvents: the combobox input owns option keyboard navigation.
-          <div
-            key={String(row.key)}
-            id={optionId(index)}
-            tabIndex={-1}
-            role="option"
-            aria-selected={selected}
-            aria-disabled={row.disabled || undefined}
-            data-value={row.value == null ? undefined : String(row.value)}
-            data-tao-select-engine-option=""
-            data-tao-grouped={rows.some((item) => item.group) ? '' : undefined}
-            data-highlighted={index === activeIndex ? '' : undefined}
-            data-tao-selected={selected || undefined}
-            data-disabled={row.disabled || undefined}
-            title={
-              row.data.title ?? (typeof label === 'string' ? label : undefined)
-            }
-            className={cx(row.data.className, classes?.popup?.listItem)}
-            style={semanticStyles?.popup?.listItem}
-            onMouseMove={() => {
-              if (index !== activeIndex && !row.disabled)
-                changeActive(index, false);
-            }}
-            onClick={() => selectRow(row)}
-          >
-            <span data-tao-select-engine-option-content="">
-              {optionRender
-                ? optionRender(
-                    {
-                      label: row.label,
-                      value: row.value,
-                      key: row.key,
-                      data: row.data,
-                    },
-                    { index: renderIndex },
-                  )
-                : label}
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
+        })}
+      </div>
+    );
+    return renderPopup ? renderPopup(list) : list;
+  };
 
   const mergedRef = useMemo(
     () =>
@@ -586,7 +592,7 @@ function InternalAutoComplete<
           ? renderEngineNode(suffix)
           : renderEngineNode(suffixIcon)
       }
-      popup={renderPopup ? renderPopup(list) : list}
+      popup={<PopupMenu render={renderMenu} />}
       customInput={customInput}
       scrollTo={scrollTo}
     />

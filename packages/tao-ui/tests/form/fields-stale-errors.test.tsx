@@ -8,6 +8,7 @@ import {
 } from '@testing-library/react';
 import { createRef, useState } from 'react';
 import { Form, type FormInstance } from '../../src/components/form';
+import type { FieldData } from '../../src/components/form/form-types';
 
 const required = {
   validator: async (_: unknown, value: unknown) => {
@@ -123,3 +124,81 @@ test('value-only writes through controlled fields and setFields clear stale warn
   );
   expect(screen.queryByText('Weak value')).not.toBeInTheDocument();
 });
+
+test('echoing onFieldsChange back into fields lets pending validation finish', async () => {
+  const form = createRef<FormInstance>();
+  let reject = (_error: Error) => {};
+  const rules = [
+    {
+      validator: () =>
+        new Promise<void>((_, fail) => {
+          reject = fail;
+        }),
+    },
+  ];
+  function Controlled() {
+    const [fields, setFields] = useState<FieldData[]>([]);
+    return (
+      <Form
+        ref={form}
+        fields={fields}
+        onFieldsChange={(_, all) => setFields(all)}
+      >
+        <Form.Item name="email" rules={rules}>
+          <input />
+        </Form.Item>
+      </Form>
+    );
+  }
+  render(<Controlled />);
+  fireEvent.change(screen.getByRole('textbox'), {
+    target: { value: 'invalid' },
+  });
+  expect(form.current!.isFieldValidating('email')).toBe(true);
+  await act(async () => reject(new Error('Invalid email')));
+  expect(form.current!.isFieldValidating('email')).toBe(false);
+  expect(screen.getByText('Invalid email')).toBeInTheDocument();
+});
+
+test.each(['replace value', 'replace errors'] as const)(
+  'a controlled field can %s while an earlier rule is pending',
+  async (operation) => {
+    const form = createRef<FormInstance>();
+    let reject = (_error: Error) => {};
+    const rules = [
+      {
+        validator: () =>
+          new Promise<void>((_, fail) => {
+            reject = fail;
+          }),
+      },
+    ];
+    const tree = (field: FieldData) => (
+      <Form ref={form} fields={[field]}>
+        <Form.Item name="email" rules={rules}>
+          <input />
+        </Form.Item>
+      </Form>
+    );
+    const view = render(tree({ name: 'email', value: 'initial' }));
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'local' },
+    });
+    expect(form.current!.isFieldValidating('email')).toBe(true);
+    view.rerender(
+      tree(
+        operation === 'replace value'
+          ? { name: 'email', value: 'owner', touched: true }
+          : { name: 'email', value: 'local', errors: ['From owner'] },
+      ),
+    );
+    await act(async () => reject(new Error('Outdated')));
+    expect(form.current!.isFieldValidating('email')).toBe(false);
+    expect(form.current!.getFieldError('email')).toEqual(
+      operation === 'replace errors' ? ['From owner'] : [],
+    );
+    expect(screen.getByRole('textbox')).toHaveValue(
+      operation === 'replace value' ? 'owner' : 'local',
+    );
+  },
+);

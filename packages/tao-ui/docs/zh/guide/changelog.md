@@ -7,6 +7,16 @@ description: 查看 @rockshin/tao-ui 各版本的更新，包括样式导入、�
 
 按版本记录 `@rockshin/tao-ui` 的用户可见变更。日期使用 UTC+8。
 
+## 0.2.2
+
+2026-12-10
+
+- [Form](/zh/components/form) 在受控字段回传相同值时继续执行异步校验，并减少不必要的字段更新与联动校验通知。
+- [Select](/zh/components/select)、[AutoComplete](/zh/components/auto-complete) 及其他表单控件减少交互时不必要的渲染与更新。
+- 无 footer 的 [Modal](/zh/components/modal) 正文保留底部留白。
+
+[查看版本差异](https://github.com/rickyshin93/tao-ui/compare/v0.2.1...v0.2.2)
+
 ## 0.2.1
 
 2026-12-08

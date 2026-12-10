@@ -18,6 +18,7 @@ import { TaoPortalScope } from '../../provider/tao-provider';
 import { mergeRefs } from '../../utils/refs';
 import { cx } from '../../utils/semantic';
 import { MobileSelectDrawer } from './mobile-select';
+import { PopupMenu } from './popup-menu';
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -379,6 +380,27 @@ export const Select = forwardRef(function Select(
     !popupRender;
   const open = requestedOpen && !suppressEmptyTagsPopup;
 
+  const overMaxCount =
+    isMultiple && maxCount != null && valueArray.length >= maxCount;
+  const searchableOptions = useMemo(
+    () =>
+      hasInlineSearch
+        ? filteredFlatOptions.filter(
+            (option) =>
+              !resolvedDisabled &&
+              !option.disabled &&
+              (!overMaxCount || selectedValueSet.has(option.value)),
+          )
+        : [],
+    [
+      hasInlineSearch,
+      filteredFlatOptions,
+      resolvedDisabled,
+      overMaxCount,
+      selectedValueSet,
+    ],
+  );
+
   const allowClearEnabled = !!allowClear;
   const clearIcon = (typeof allowClear === 'object' &&
     allowClear.clearIcon) || <CloseIcon />;
@@ -677,9 +699,6 @@ export const Select = forwardRef(function Select(
 
   const resultCount = filteredFlatOptions.length;
 
-  const overMaxCount =
-    isMultiple && maxCount != null && valueArray.length >= maxCount;
-
   let optIndex = 0;
   const renderItem = (opt: SelectOption): ReactNode => {
     const index = optIndex++;
@@ -796,32 +815,6 @@ export const Select = forwardRef(function Select(
       ),
     );
 
-  const menuNode: ReactNode = (
-    <RadixSelect.Viewport
-      data-tao-select-viewport=""
-      style={{ maxHeight: listHeight }}
-    >
-      {resultCount > 0 ? (
-        renderTree(filteredOptions)
-      ) : (
-        <div
-          data-tao-select-empty=""
-          className={cx(classNames?.empty)}
-          style={styles?.empty}
-        >
-          {notFoundContent}
-        </div>
-      )}
-    </RadixSelect.Viewport>
-  );
-
-  const isSearchableOptionDisabled = (option: SelectOption) =>
-    resolvedDisabled ||
-    option.disabled ||
-    (overMaxCount && !selectedValueSet.has(option.value));
-  const searchableOptions = filteredFlatOptions.filter(
-    (option) => !isSearchableOptionDisabled(option),
-  );
   const lastSearchIndex = Math.max(searchableOptions.length - 1, 0);
   const previousSearchIndex =
     searchableOptions[activeSearch.index]?.value === activeSearch.value
@@ -837,8 +830,9 @@ export const Select = forwardRef(function Select(
   const setActiveSearchIndex = (index: number) =>
     setActiveSearch({ index, value: searchableOptions[index]?.value });
   if (
-    activeSearch.index !== boundedSearchIndex ||
-    activeSearch.value !== activeSearchOption?.value
+    hasInlineSearch &&
+    (activeSearch.index !== boundedSearchIndex ||
+      activeSearch.value !== activeSearchOption?.value)
   ) {
     setActiveSearchIndex(boundedSearchIndex);
   }
@@ -1079,15 +1073,38 @@ export const Select = forwardRef(function Select(
                 inputRef.current?.focus();
               }}
             >
-              {popupRender
-                ? popupRender(searchableMenuNode)
-                : searchableMenuNode}
+              <PopupMenu
+                render={() =>
+                  popupRender
+                    ? popupRender(searchableMenuNode)
+                    : searchableMenuNode
+                }
+              />
             </Popover.Content>
           </TaoPortalScope>
         </Popover.Portal>
       </Popover.Root>
     );
   }
+
+  const menuNode: ReactNode = (
+    <RadixSelect.Viewport
+      data-tao-select-viewport=""
+      style={{ maxHeight: listHeight }}
+    >
+      {resultCount > 0 ? (
+        renderTree(filteredOptions)
+      ) : (
+        <div
+          data-tao-select-empty=""
+          className={cx(classNames?.empty)}
+          style={styles?.empty}
+        >
+          {notFoundContent}
+        </div>
+      )}
+    </RadixSelect.Viewport>
+  );
 
   return (
     <RadixSelect.Root

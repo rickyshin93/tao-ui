@@ -5,6 +5,7 @@ import {
   forwardRef,
   type ReactNode,
   type Ref,
+  useMemo,
 } from 'react';
 import {
   type UseNumberInputOptions,
@@ -89,9 +90,13 @@ export const InputNumber = forwardRef(function InputNumber(
 ) {
   const { inputProps } = useNumberInput({ ...hookOptions, disabled });
   const { ref, ...inputRest } = inputProps;
+  const mergedRef = useMemo(
+    () => mergeRefs(ref, forwardedRef),
+    [ref, forwardedRef],
+  );
   return (
     <Input
-      ref={mergeRefs(ref, forwardedRef)}
+      ref={mergedRef}
       prefix={prefix}
       suffix={suffix}
       size={size}

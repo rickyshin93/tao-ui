@@ -522,3 +522,29 @@ test('a disabled custom Search submit button also blocks Enter while leaving the
   expect(input).toHaveValue('Query');
   expect(onSearch).not.toHaveBeenCalled();
 });
+
+for (const [name, Control] of [
+  ['Input', Input],
+  ['Textarea', Textarea],
+  ['Input.Search', Input.Search],
+] as const) {
+  test(`${name} preserves its ref while typing and until replacement or unmount`, () => {
+    const detach = rs.fn();
+    const initial = rs.fn(() => detach);
+    const replacement = rs.fn();
+    const view = render(<Control ref={initial} />);
+    const input = screen.getByRole('textbox');
+    expect(initial).toHaveBeenCalledWith(input);
+    initial.mockClear();
+    fireEvent.change(input, { target: { value: 'edited' } });
+    view.rerender(<Control ref={initial} aria-label="Updated label" />);
+    expect(input).toHaveValue('edited');
+    expect(initial).not.toHaveBeenCalled();
+    expect(detach).not.toHaveBeenCalled();
+    view.rerender(<Control ref={replacement} />);
+    expect(detach).toHaveBeenCalledTimes(1);
+    expect(replacement).toHaveBeenCalledWith(input);
+    view.unmount();
+    expect(replacement).toHaveBeenLastCalledWith(null);
+  });
+}

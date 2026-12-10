@@ -2361,3 +2361,27 @@ test('numeric option labels normalize tokens, respect disabled status and avoid 
     document.querySelectorAll('[data-tao-sheet-list] [data-tao-sheet-item]'),
   ).toHaveLength(1);
 });
+
+test('searchable Select renders only the visible menu and its filtered options', async () => {
+  const options = ['Alpha', 'Beta'].map((value) => ({ value, label: value }));
+  const optionRender = rs.fn(
+    (option: { label: React.ReactNode }) => option.label,
+  );
+  const tree = (open: boolean) => (
+    <Select
+      mobile={false}
+      showSearch
+      open={open}
+      options={options}
+      searchValue="Bet"
+      optionRender={optionRender}
+    />
+  );
+  const view = render(tree(false));
+  expect(optionRender).not.toHaveBeenCalled();
+  view.rerender(tree(true));
+  expect(
+    await screen.findByRole('option', { name: 'Beta' }),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole('option', { name: 'Alpha' })).toBeNull();
+});

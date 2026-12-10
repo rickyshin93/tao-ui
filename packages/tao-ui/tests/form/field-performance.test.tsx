@@ -734,3 +734,161 @@ test('large arrays keep a bounded pool of validators and visit every index', asy
   expect(peak).toBeGreaterThan(1);
   expect(peak).toBeLessThan(rows.length);
 });
+
+test('setFields notifies value watchers only for entries carrying a value', () => {
+  const form = createRef<FormInstance>();
+  const items = rstest.fn((values) => values.items.length);
+  const other = rstest.fn((values) => values.other);
+  function Watch() {
+    return (
+      <output>
+        {Form.useWatch(items)} / {Form.useWatch(other)}
+      </output>
+    );
+  }
+  render(
+    <Form ref={form} initialValues={{ items: ['a'], other: 'old' }}>
+      <Form.Item name="items" label="Items">
+        {() => <span />}
+      </Form.Item>
+      <Watch />
+    </Form>,
+  );
+  items.mockClear();
+  other.mockClear();
+  act(() => form.current!.setFields([{ name: 'items', errors: ['Invalid'] }]));
+  expect(screen.getByText('Invalid')).toBeInTheDocument();
+  expect(items).not.toHaveBeenCalled();
+  act(() =>
+    form.current!.setFields([
+      { name: 'items', errors: [] },
+      { name: 'other', value: 'new' },
+    ]),
+  );
+  expect(items).not.toHaveBeenCalled();
+  expect(other).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText('Invalid')).toBeNull();
+  expect(screen.getByRole('status')).toHaveTextContent('1 / new');
+});
+
+test('controlled fields notify changed items and reapply owner values after a local edit', () => {
+  const form = createRef<FormInstance>();
+  const sibling = rstest.fn(() => <input aria-label="sibling" />);
+  const items = (
+    <>
+      <Form.Item name="first">
+        <input aria-label="first" />
+      </Form.Item>
+      <Form.Item name="sibling">{sibling}</Form.Item>
+    </>
+  );
+  const tree = (first: string, errors: string[] = []) => (
+    <Form
+      ref={form}
+      fields={[
+        { name: 'first', value: first },
+        {
+          name: 'sibling',
+          value: 'owner',
+          errors,
+          warnings: [],
+          touched: false,
+        },
+        { name: 'missing', value: undefined },
+      ]}
+    >
+      {items}
+    </Form>
+  );
+  const view = render(tree('one'));
+  sibling.mockClear();
+  view.rerender(tree('two'));
+  expect(screen.getByLabelText('first')).toHaveValue('two');
+  expect(sibling).not.toHaveBeenCalled();
+  expect(Object.hasOwn(form.current!.getFieldsValue(true), 'missing')).toBe(
+    true,
+  );
+  fireEvent.change(screen.getByLabelText('sibling'), {
+    target: { value: 'local' },
+  });
+  view.rerender(tree('two', ['Rejected']));
+  expect(screen.getByLabelText('sibling')).toHaveValue('owner');
+  expect(screen.getByText('Rejected')).toBeInTheDocument();
+  expect(form.current!.isFieldTouched('sibling')).toBe(false);
+});
+
+test('dependent fields that finish together notify observers once while a slow rule stays pending', async () => {
+  const form = createRef<FormInstance>();
+  const finishes = rstest.fn();
+  let finishSlow = () => {};
+  const slow = {
+    validator: () =>
+      new Promise<void>((resolve) => {
+        finishSlow = resolve;
+      }),
+  };
+  render(
+    <Form ref={form}>
+      {['a', 'b', 'slow'].map((name) => (
+        <Form.Item
+          key={name}
+          name={name}
+          dependencies={['primary']}
+          rules={
+            name === 'slow' ? [slow] : [{ required: true, message: 'Required' }]
+          }
+        >
+          <input />
+        </Form.Item>
+      ))}
+      <Form.Item
+        shouldUpdate={(_, __, { source }) => {
+          if (source === 'validateFinish') finishes();
+          return false;
+        }}
+      >
+        {() => null}
+      </Form.Item>
+    </Form>,
+  );
+  act(() =>
+    form.current!.setFields(
+      ['a', 'b', 'slow'].map((name) => ({ name, touched: true })),
+    ),
+  );
+  await act(async () => form.current!.setFieldValue('primary', 1));
+  expect(screen.getAllByText('Required')).toHaveLength(2);
+  expect(form.current!.isFieldValidating('slow')).toBe(true);
+  expect(finishes).toHaveBeenCalledTimes(1);
+  await act(async () => finishSlow());
+  expect(finishes).toHaveBeenCalledTimes(2);
+  expect(form.current!.isFieldValidating('slow')).toBe(false);
+});
+
+test('controlled snapshots preserve sparse slots, key order and opaque object identity', () => {
+  const form = createRef<FormInstance>();
+  const watch = rstest.fn(() => null);
+  const item = <Form.Item name="data">{watch}</Form.Item>;
+  const draw = (value: unknown) => (
+    <Form ref={form} fields={[{ name: 'data', value }]}>
+      {item}
+    </Form>
+  );
+  const map = new Map([['id', 1]]);
+  const sparse = new Array<Map<string, number>>(2);
+  sparse[1] = map;
+  const view = render(draw({ rows: sparse, label: 'x' }));
+  watch.mockClear();
+  view.rerender(draw({ rows: sparse.slice(), label: 'x' }));
+  expect(watch).not.toHaveBeenCalled();
+  view.rerender(draw({ rows: [undefined, map], label: 'x' }));
+  expect(Object.hasOwn(form.current!.getFieldValue('data').rows, 0)).toBe(true);
+  view.rerender(draw({ label: 'x', rows: [undefined, map] }));
+  expect(Object.keys(form.current!.getFieldValue('data'))).toEqual([
+    'label',
+    'rows',
+  ]);
+  const replacement = new Map([['id', 2]]);
+  view.rerender(draw({ label: 'x', rows: [undefined, replacement] }));
+  expect(form.current!.getFieldValue('data').rows[1]).toBe(replacement);
+});

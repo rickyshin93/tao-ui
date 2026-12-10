@@ -240,3 +240,22 @@ test('keyboard changes remeasure the selected item without a React 18 layout upd
     measure.mockRestore();
   }
 });
+
+test('Segmented updates only changed native defaults and keeps its root ref attached', () => {
+  const ref = rstest.fn();
+  const options = ['A', 'B', 'C'];
+  const tree = (value: string) => (
+    <form>
+      <Segmented ref={ref} name="choice" options={options} value={value} />
+    </form>
+  );
+  const view = render(tree('A'));
+  const third = screen.getByRole<HTMLInputElement>('radio', { name: 'C' });
+  const writes = rstest.spyOn(third, 'defaultChecked', 'set');
+  ref.mockClear();
+  view.rerender(tree('B'));
+  expect(writes).not.toHaveBeenCalled();
+  expect(ref).not.toHaveBeenCalled();
+  act(() => view.container.querySelector('form')!.reset());
+  expect(screen.getByRole('radio', { name: 'B' })).toBeChecked();
+});

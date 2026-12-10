@@ -12,6 +12,9 @@
 - none
 
 ## Done
+- 2026-12-10 修复无 footer 的 Modal 正文贴底问题，底部留白随主题与左右内边距对齐。已通过桌面、窄屏浏览器验证和组件库检查。
+- 2026-12-09 修复受控字段回传导致异步校验卡住的问题，减少受控字段重绘、联动校验通知、Select 和 AutoComplete 菜单渲染、数字输入和分段选择器的重复更新。React 18／19 实测通过。
+- 2026-12-09 优化 Form 字段错误更新时的值订阅、文本控件 ref、复选组选值查询和单选组的原生重置。React 18／19 生产浏览器验证了六种控件的编辑、校验、提交和重置。
 - 2026-12-08 优化 Form 单字段与批量写入、订阅、整表和数组校验，以及嵌套列表。通过 React 18／19 回归和生产 Chromium 前后对照。
 - 2026-12-06 Replaced `@rc-component/form` (the last `@rc-component/*` dependency), `@rc-component/async-validator`, and `scroll-into-view-if-needed` with a native Form store (`form-store.ts`), rule/Standard-Schema validator (`validate-rules.ts`), `Form.List`, `Form.Provider`, `Form.useWatch`, and `scroll-into-view.ts`. Eliminated all `@rc-component/*` packages from `@rockshin/tao-ui`.
 - 2026-12-06 Published `@rockshin/tao-ui@0.1.2` with corrected trailing icons for TimePicker and its RangePicker. Browser checks, release CI, npm archive integrity, and the live bilingual changelogs and demo styles passed.
@@ -108,13 +111,7 @@
 - 2026-11-04 Released 0.0.41 (Select scrolling); expanded bilingual examples with phone/desktop iframe previews, responsive review fixes (`RESPONSIVE.md`), 6px default radius, Input/Switch/Textarea fixes, Rspress 2.1.0.
 - 2026-10-28–10-30 Released 0.0.40; completed field/picker/overlay/selection ARIA semantics (real screen-reader validation outstanding).
 - 2026-10-15–10-20 Monorepo (bun workspaces, tao-icons 0.0.1 staged pending 2FA), Rslib 1.0, TypeScript 7; Table sticky header/expandable/summary and oklab colour mixing; Select clear hit area.
-- 2026-10-12 drop Popover's popup+30 stacking so Select/Menu/DatePicker popups opened inside a Popover paint above it
-- 2026-10-05 release v0.0.36 with deeper Table data view and Select selection modules; preserve public behavior and React 18/19 support, complete two review rounds
-- 2026-09 rollup: ship React 18.2/19 dual verification, per-component CSS imports, fixed Table headers/shadows and large-table selection, searchable multi-select/tags refinements, and picker/Splitter/Form/Popover fixes
-- 2026-08-09–2026-08-28 ship bilingual Rspress documentation and interactive examples, add Pages CI, and refresh design guidance (Pages hosting blocked; see Known issues)
-- 2026-08-09–2026-08-28 align Popover behavior, harden picker/Select/Sonner lifecycles, and improve Button/Input/Textarea styling and customization
-- 2026-08 rollup: strengthen accessibility, SSR, public types and CI checks; standardize Semantic DOM and tokens; refine Input and Select layout
-- 2026-07 rollup: ship Sonner, dark mode and provider themes; improve editable pickers, searchable Select, and nested overlay behavior; align control layout and design documentation
+- 2026-07 至 2026-10-12 的已完成事项见 [STATUS-archive.md](STATUS-archive.md) 。
 
 ## Known issues
 - Next 16.4.5 separate root imports of Tao Icons include 1,282 unused icon fingerprints in the client bundle. Single root, consolidated root and per-icon subpaths produced zero in the same production matrix.

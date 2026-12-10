@@ -248,3 +248,14 @@ test('forwards root style and does not commit or emit onChange when blurred by b
   expect(onChange).not.toHaveBeenCalled();
   expect(input.value).toBe('5');
 });
+
+test('InputNumber preserves its attached input ref across controlled edits', () => {
+  const ref = rstest.fn();
+  const view = render(<InputNumber ref={ref} value="1" />);
+  ref.mockClear();
+  view.rerender(<InputNumber ref={ref} value="1234" />);
+  expect(screen.getByRole('textbox')).toHaveValue('1,234');
+  expect(ref).not.toHaveBeenCalled();
+  view.unmount();
+  expect(ref).toHaveBeenLastCalledWith(null);
+});

@@ -5,7 +5,6 @@ import {
   type RefAttributes,
   useEffect,
   useId,
-  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -143,10 +142,9 @@ function SegmentedInner<ValueType>(
         : undefined),
   );
   const mergedRootRef = useMemo(
-    () => mergeRefs(root, directionRef),
-    [directionRef],
+    () => mergeRefs(root, directionRef, ref),
+    [directionRef, ref],
   );
-  useImperativeHandle(ref, () => root.current!);
   const resetValue = controlled ? selected : initialValue;
   useLayoutEffect(() => {
     const container = root.current;
@@ -156,7 +154,9 @@ function SegmentedInner<ValueType>(
     );
     // Native reset must use the current default or the value owned by the caller.
     resolved.forEach((option, index) => {
-      radios[index].defaultChecked = option.value === resetValue;
+      const checked = option.value === resetValue;
+      if (radios[index].defaultChecked !== checked)
+        radios[index].defaultChecked = checked;
     });
   }, [resetValue, resolved]);
   useEffect(() => {

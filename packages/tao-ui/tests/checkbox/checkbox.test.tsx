@@ -482,3 +482,21 @@ test('CheckboxGroup in Form.Item validates on blur', async () => {
   act(() => screen.getByRole('checkbox', { name: 'A' }).blur());
   expect((await screen.findByRole('alert')).textContent).toBe('Pick a tag');
 });
+
+test('a group reads each selected value once for all options and their native defaults', () => {
+  const options = Array.from({ length: 32 }, (_, i) => String(i));
+  let reads = 0;
+  const value = new Proxy(options.slice(0, 16), {
+    get(target, key, receiver) {
+      if (typeof key === 'string' && /^\d+$/.test(key)) reads++;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const { container } = render(
+    <form>
+      <CheckboxGroup options={options} value={value} />
+    </form>,
+  );
+  expect(container.querySelectorAll(':checked')).toHaveLength(value.length);
+  expect(reads).toBeLessThanOrEqual(value.length);
+});

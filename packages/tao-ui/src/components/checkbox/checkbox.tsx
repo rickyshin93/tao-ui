@@ -11,6 +11,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -29,8 +30,8 @@ export type CheckboxSemanticPart = 'root' | 'indicator' | 'label';
 // ---- Group Context ----
 
 interface CheckboxGroupContextValue {
-  value: string[];
-  resetValue: string[];
+  selected: ReadonlySet<string>;
+  resetSelection: ReadonlySet<string>;
   disabled: boolean;
   size: TaoSize;
   onChange: (itemValue: string, checked: boolean) => void;
@@ -86,17 +87,18 @@ export const Checkbox = forwardRef(function Checkbox(
   const ctx = useTaoConfig();
   const groupCtx = useContext(CheckboxGroupContext);
   const inputRef = useRef<HTMLInputElement>(null);
+  const mergedRef = useMemo(() => mergeRefs(inputRef, ref), [ref]);
 
   const resolvedDisabled =
     disabled ?? groupCtx?.disabled ?? ctx.disabled ?? false;
   const grouped = groupCtx && value != null;
   const resolvedChecked = grouped
-    ? groupCtx.value.includes(value)
+    ? groupCtx.selected.has(value)
     : 'checked' in props
       ? (checked ?? false)
       : undefined;
   const resetChecked = grouped
-    ? groupCtx.resetValue.includes(value)
+    ? groupCtx.resetSelection.has(value)
     : resolvedChecked;
 
   useLayoutEffect(() => {
@@ -136,7 +138,7 @@ export const Checkbox = forwardRef(function Checkbox(
       <span data-tao-checkbox-control="">
         <input
           {...ariaProps}
-          ref={mergeRefs(inputRef, ref)}
+          ref={mergedRef}
           type="checkbox"
           value={value}
           checked={resolvedChecked}
@@ -249,9 +251,10 @@ export function CheckboxGroup(props: CheckboxGroupProps) {
     [resolvedValue, onChange, isControlled],
   );
 
+  const selected = new Set(resolvedValue);
   const groupCtxValue: CheckboxGroupContextValue = {
-    value: resolvedValue,
-    resetValue: isControlled ? resolvedValue : (defaultValue ?? []),
+    selected,
+    resetSelection: isControlled ? selected : new Set(defaultValue),
     disabled: resolvedDisabled,
     size: size ?? ctx.size,
     onChange: handleItemChange,

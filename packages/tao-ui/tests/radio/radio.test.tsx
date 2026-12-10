@@ -430,3 +430,20 @@ test('RadioGroup in Form.Item validates on blur', async () => {
   act(() => screen.getByRole('radio', { name: 'A' }).blur());
   expect((await screen.findByRole('alert')).textContent).toBe('Pick a plan');
 });
+
+test('switching the selected radio leaves unrelated native reset defaults alone', () => {
+  const tree = (value: string) => (
+    <form>
+      <RadioGroup value={value} options={['A', 'B', 'C']} />
+    </form>
+  );
+  const view = render(tree('A'));
+  const third = screen.getByRole('radio', { name: 'C' }) as HTMLInputElement;
+  const writes = rstest.spyOn(third, 'defaultChecked', 'set');
+  const reads = rstest.spyOn(third, 'defaultChecked', 'get');
+  view.rerender(tree('B'));
+  expect(writes).not.toHaveBeenCalled();
+  expect(reads).not.toHaveBeenCalled();
+  act(() => view.container.querySelector('form')!.reset());
+  expect(screen.getByRole('radio', { name: 'B' })).toBeChecked();
+});

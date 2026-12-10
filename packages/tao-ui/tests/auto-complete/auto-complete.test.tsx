@@ -405,3 +405,34 @@ test('ArrowUp wraps to the last enabled option and Enter commits it', async () =
   fireEvent.keyDown(input, { key: 'Enter', which: 13, keyCode: 13 });
   expect(onChange.mock.calls[0][0]).toBe('bob@example.com');
 });
+
+test('AutoComplete defers custom option and popup rendering until the menu mounts', async () => {
+  const renderOption = rstest.fn(
+    (
+      option: { value?: string | number | null },
+      { index }: { index: number },
+    ) => `${index} ${option.value}`,
+  );
+  const popup = rstest.fn((menu: React.ReactElement) => (
+    <section>{menu}</section>
+  ));
+  const groups = [options[0], { label: 'Group', options: [options[1]] }];
+  const tree = (open: boolean) => (
+    <AutoComplete
+      open={open}
+      options={groups}
+      optionRender={renderOption}
+      popupRender={popup}
+    />
+  );
+  const view = render(tree(false));
+  expect(renderOption).not.toHaveBeenCalled();
+  expect(popup).not.toHaveBeenCalled();
+  view.rerender(tree(true));
+  expect(
+    await screen.findByRole('option', { name: '1 bob@example.com' }),
+  ).toHaveAttribute('data-tao-grouped');
+  expect(
+    screen.getByRole('option', { name: '0 alice@example.com' }),
+  ).toBeInTheDocument();
+});

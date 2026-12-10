@@ -7,6 +7,16 @@ description: Version history for @rockshin/tao-ui, including CSS imports, browse
 
 User-facing changes for `@rockshin/tao-ui`, listed by release. Dates use UTC+8.
 
+## 0.2.2
+
+2026-12-10
+
+- [Form](/components/form) keeps asynchronous validation running when controlled fields echo unchanged values, and reduces unnecessary field updates and dependent validation notifications.
+- [Select](/components/select), [AutoComplete](/components/auto-complete), and other form controls avoid unnecessary rendering and updates during interaction.
+- [Modal](/components/modal) retains bottom padding when it has no footer.
+
+[Compare changes](https://github.com/rickyshin93/tao-ui/compare/v0.2.1...v0.2.2)
+
 ## 0.2.1
 
 2026-12-08

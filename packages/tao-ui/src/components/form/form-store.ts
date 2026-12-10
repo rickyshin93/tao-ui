@@ -32,6 +32,7 @@ import {
   mergeValues,
   namePathKey,
   removeByPath,
+  sameFieldValue,
   setByPath,
   startsWithPath,
   toNamePath,
@@ -581,6 +582,22 @@ export class FormStore<Values = Store> {
       .map((rule) => (typeof rule === 'function' ? rule(this.instance) : rule));
   }
 
+  /** Notify together for fields that finish in the same turn, independently of slower rules. */
+  private batchValidationFinish() {
+    let pendingPaths: InternalNamePath[] = [];
+    let notification: Promise<void> | undefined;
+    return (path: InternalNamePath) => {
+      pendingPaths.push(path);
+      notification ??= Promise.resolve().then(() => {
+        const paths = pendingPaths;
+        pendingPaths = [];
+        notification = undefined;
+        this.notifyFields(paths, { type: 'validateFinish' });
+      });
+      return notification;
+    };
+  }
+
   /** Trigger validation for all mounted fields that list any of `changedPaths` in `dependencies`. */
   private triggerDependentFields(changedPaths: InternalNamePath[]) {
     const dependents = new Set<FieldEntity>();
@@ -599,11 +616,18 @@ export class FormStore<Values = Store> {
       },
     );
 
+    const notifyFinish =
+      dependents.size > 1 ? this.batchValidationFinish() : undefined;
     for (const entity of dependents) {
       const path = entity.getNamePath();
       const meta = this.getMeta(path);
       if (meta.touched || meta.validated || meta.errors.length > 0) {
-        void this.validateSingleEntity(entity);
+        void this.validateSingleEntity(
+          entity,
+          undefined,
+          'related',
+          notifyFinish,
+        );
       }
     }
   }
@@ -760,54 +784,68 @@ export class FormStore<Values = Store> {
 
   setFields(fields: FieldData<Values>[], emitChange = true) {
     const touchedPaths: InternalNamePath[] = [];
+    const valuePaths: InternalNamePath[] = [];
     for (const field of fields) {
       const path = toNamePath(field.name);
-      touchedPaths.push(path);
       const prevValue = getByPath(this.store, path);
       const meta = this.metaMap.ensure(path);
-
-      // Clear stale errors/warnings when a value-only write changes the value,
-      // unless the caller explicitly supplies validation state.
-      const isValueOnlyWrite =
-        'value' in field &&
+      const hasValue = 'value' in field;
+      const valueChanged =
+        hasValue &&
+        (!sameFieldValue(prevValue, field.value) ||
+          (prevValue === undefined && !hasPath(this.store, path)));
+      const writeValue = hasValue && (emitChange || valueChanged);
+      const clearMessages =
+        valueChanged &&
         VALIDATION_STATE_KEYS.every((key) => !(key in field)) &&
-        !isEqual(field.value, prevValue);
-      if (isValueOnlyWrite) {
+        (!emitChange || !isEqual(field.value, prevValue));
+
+      const writeErrors =
+        'errors' in field &&
+        (emitChange || !isEqual(field.errors ?? [], meta.errors));
+      const writeWarnings =
+        'warnings' in field &&
+        (emitChange || !isEqual(field.warnings ?? [], meta.warnings));
+      let changed = emitChange || writeValue || writeErrors || writeWarnings;
+
+      // An unchanged controlled echo must leave the pending validator in charge.
+      if (
+        valueChanged ||
+        writeErrors ||
+        (meta.validating && field.validating === false)
+      ) {
+        meta.validateSeq += 1;
+        if (field.validating === undefined) meta.validating = false;
+      }
+      if (clearMessages) {
         meta.errors = [];
         meta.warnings = [];
-        meta.validateSeq += 1;
       }
-
-      if ('value' in field) {
+      if (writeValue) {
         this.store = setByPath(this.store, path, cloneStore(field.value));
+        valuePaths.push(path);
       }
-      if ('touched' in field && field.touched !== undefined) {
-        meta.touched = field.touched;
+      for (const key of ['touched', 'validating', 'validated'] as const) {
+        const value = field[key];
+        if (value !== undefined && meta[key] !== value) {
+          meta[key] = value;
+          changed = true;
+        }
       }
-      if ('validating' in field && field.validating !== undefined) {
-        meta.validating = field.validating;
-      }
-      if ('validated' in field && field.validated !== undefined) {
-        meta.validated = field.validated;
-      }
-      if ('errors' in field) {
-        meta.errors = field.errors ? [...field.errors] : [];
-        meta.validateSeq += 1;
-      }
-      if ('warnings' in field) {
-        meta.warnings = field.warnings ? [...field.warnings] : [];
-      }
+      if (writeErrors) meta.errors = [...(field.errors ?? [])];
+      if (writeWarnings) meta.warnings = [...(field.warnings ?? [])];
+      if (changed) touchedPaths.push(path);
     }
-    if (touchedPaths.length || !emitChange) {
+    if (touchedPaths.length) {
       this.notifyFields(
-        touchedPaths.length ? touchedPaths : null,
+        touchedPaths,
         emitChange
           ? { type: 'setField' }
           : { type: 'valueUpdate', source: 'external' },
       );
     }
     this.emitMetaChanges(touchedPaths);
-    this.notifyWatch(touchedPaths);
+    if (valuePaths.length) this.notifyWatch(valuePaths);
     if (emitChange && touchedPaths.length) {
       this.emitFieldsChange(touchedPaths);
     }
@@ -911,19 +949,7 @@ export class FormStore<Values = Store> {
       return values;
     }
 
-    // Group fields that finish together without waiting for slower async rules.
-    let pendingPaths: InternalNamePath[] = [];
-    let notification: Promise<void> | undefined;
-    const notifyFinish = (path: InternalNamePath) => {
-      pendingPaths.push(path);
-      notification ??= Promise.resolve().then(() => {
-        const paths = pendingPaths;
-        pendingPaths = [];
-        notification = undefined;
-        this.notifyFields(paths, { type: 'validateFinish' });
-      });
-      return notification;
-    };
+    const notifyFinish = this.batchValidationFinish();
     const results = await Promise.all(
       targets.map((entity) =>
         this.validateSingleEntity(entity, undefined, 'related', notifyFinish),

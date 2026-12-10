@@ -63,6 +63,26 @@ export function cloneStore<T>(value: T): T {
   return value;
 }
 
+/** Compare detached form data, preserving key order, array holes and opaque instances. */
+export function sameFieldValue(previous: unknown, next: unknown): boolean {
+  if (Object.is(previous, next)) return true;
+  if (Array.isArray(previous)) {
+    if (!Array.isArray(next) || previous.length !== next.length) return false;
+  } else if (!isPlainObject(previous) || !isPlainObject(next)) {
+    return false;
+  }
+  const keys = Object.keys(previous);
+  const nextKeys = Object.keys(next);
+  return (
+    keys.length === nextKeys.length &&
+    keys.every(
+      (key, index) =>
+        key === nextKeys[index] &&
+        sameFieldValue(Reflect.get(previous, key), Reflect.get(next, key)),
+    )
+  );
+}
+
 /** Read a nested value by path; returns `undefined` when any segment is missing. */
 export function getByPath(store: unknown, path: InternalNamePath): unknown {
   let current: unknown = store;
