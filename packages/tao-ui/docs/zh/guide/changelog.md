@@ -7,6 +7,14 @@ description: 查看 @rockshin/tao-ui 各版本的更新，包括样式导入、�
 
 按版本记录 `@rockshin/tao-ui` 的用户可见变更。日期使用 UTC+8。
 
+## 0.2.4
+
+2026-12-10
+
+- [Form](/zh/components/form) 合并字段路径的存在性检查和取值，减少大表单中 `getFieldsValue()` 和 `onValuesChange` 的取值开销，保留缺失字段和显式 `undefined` 的行为。
+
+[查看版本差异](https://github.com/rickyshin93/tao-ui/compare/v0.2.3...v0.2.4)
+
 ## 0.2.3
 
 2026-12-10

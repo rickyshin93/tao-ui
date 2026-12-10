@@ -453,7 +453,7 @@ test('setFieldsValue reads a merged partial object once and invalidates replaced
 test('overlapping projections preserve key order and ignore missing descendants', () => {
   const store = new FormStore();
   store.setFieldsValue({
-    profile: { name: 'Ada', extra: true },
+    profile: { name: undefined, extra: true },
     note: undefined,
   });
   const missingFirst = store.getFieldsValue([
@@ -468,7 +468,28 @@ test('overlapping projections preserve key order and ignore missing descendants'
     'profile',
   ]);
   expect(Object.keys(presentFirst)).toEqual(['profile', 'note']);
-  expect(presentFirst.profile).toEqual({ name: 'Ada', extra: true });
+  expect(presentFirst.profile).toStrictEqual({ name: undefined, extra: true });
+});
+
+test('field projections read an own value once and distinguish undefined from missing', () => {
+  const store = new FormStore();
+  const read = rstest.fn(() => undefined);
+  class Row {
+    get inherited() {
+      return true;
+    }
+  }
+  const row = Object.defineProperty(new Row(), 'present', { get: read });
+  store.instance.setFieldsValue({ row });
+
+  const values = store.instance.getFieldsValue([
+    ['row', 'present'],
+    ['row', 'missing'],
+    ['row', 'inherited'],
+  ]);
+
+  expect(values).toStrictEqual({ row: { present: undefined } });
+  expect(read).toHaveBeenCalledTimes(1);
 });
 
 test('reading sibling list fields does not construct unrequested ancestor paths', () => {
