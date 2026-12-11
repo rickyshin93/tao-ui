@@ -12,6 +12,7 @@
 - none
 
 ## Done
+- 2026-12-11 发布 `@rockshin/tao-ui@0.3.0`，扩展 Button 和 App 确认框样式，更新双语文档首页。项目门禁、浏览器验收、发布 CI、线上文档和 npm 官方包完整性检查通过。华为云 npm 镜像的 `latest` 仍为 `0.2.5`。
 - 2026-12-10 发布 `@rockshin/tao-ui@0.2.5`，修复 Select 多选搜索焦点和响应式标签布局。项目门禁、浏览器交互、发布 CI 与 npm 官方注册表回查通过，华为云 npm 镜像尚未同步。
 - 2026-12-10 合并 Form `getFieldsValue` 的路径检查与取值，保留缺失值语义和重叠路径顺序。React 18／19 检查通过，`onValuesChange` 的 store 耗时下降，浏览器结果有波动。
 - 2026-12-10 发布 `@rockshin/tao-ui@0.2.3`，优化 DirectoryTree 大范围多选、Form 嵌套字段取值及语言包初始化。React 18／19 浏览器验收、发布 CI 和 npm 最新版本回查通过。
@@ -110,7 +111,6 @@
 - 2026-11-05 Centered Cascader expansion arrows in popup and inline panel rows. Required package gates and local Chrome desktop/390px LTR/RTL alignment and selection checks passed; released in 0.0.47. See `.logs/cascader-alignment-20261105/verification.md`.
 - 2026-11-05 Unified docs styling with the home specimen: site-wide paper/ink tokens (guide no longer teal), jade accent (hue 170, clear of success green) on navigation/links, numbered examples on dotted jade specimen paper, borderless neutral inline code, two-column examples whose card tops align per pair (subgrid, natural card heights); home seed rotation now starts with jade (replacing teal). Lint, typecheck, docs build/check and local Chrome desktop/390px/dark checks passed; deployed with 0.0.47.
 - 2026-11-05 Fixed the Chinese Agent top-nav duplicate locale prefix (with generated-page link validation) and added GitHub About description/topics; deployed. See `.logs/agent-nav-20261105/verification.md`.
-- 2026-11-05 Released `@rockshin/tao-ui@0.0.43` and deployed the bilingual site: Motion specimen home, component references aligned to it, Collapse (replacing Collapsible), Input family APIs, many component fixes (Form.Item feedback line, Calendar/Steps/Carousel/Switch/Modal/RadioGroup etc.), SEO/GEO/Agent discovery; React 18/19 npm consumers verified. See `.logs/release-0.0.43/verification.md`.
 - 较早的已完成事项见 [STATUS-archive.md](STATUS-archive.md) 。
 
 ## Known issues

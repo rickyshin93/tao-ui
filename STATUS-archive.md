@@ -2,6 +2,7 @@
 
 ## Done
 
+- 2026-11-05 Released `@rockshin/tao-ui@0.0.43` with the bilingual Motion homepage, Collapse, Input APIs, component fixes, and search and agent discovery. Verified npm consumers on React 18/19.
 - 2026-11-05 Released `@rockshin/tao-ui@0.0.42` with 37 native catalog entries and bilingual examples, made the repo public, and deployed Pages with complete Chinese sidebar labels.
 - 2026-11-04 Released 0.0.41 (Select scrolling); expanded bilingual examples with phone/desktop iframe previews, responsive review fixes (`RESPONSIVE.md`), 6px default radius, Input/Switch/Textarea fixes, Rspress 2.1.0.
 - 2026-10-28–10-30 Released 0.0.40; completed field/picker/overlay/selection ARIA semantics (real screen-reader validation outstanding).
