@@ -16,7 +16,7 @@ Use `Button` for immediate actions such as submitting a form, saving changes, or
 
 ### Variants
 
-Use one primary action per view or decision area. Secondary, ghost, and destructive variants reduce or clarify emphasis. Bare preserves button behavior while leaving its visual treatment to consumer classes or styles.
+Use one primary action per view or decision area. Outlined, secondary, dashed, filled, text, link, ghost, and destructive variants step down or clarify emphasis. Bare preserves button behavior while leaving its visual treatment to consumer classes or styles.
 
 ```tsx preview
 import { Button } from '@rockshin/tao-ui';
@@ -25,7 +25,12 @@ function ButtonVariants() {
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
       <Button>Primary</Button>
+      <Button variant="outlined">Outlined</Button>
       <Button variant="secondary">Secondary</Button>
+      <Button variant="dashed">Dashed</Button>
+      <Button variant="filled">Filled</Button>
+      <Button variant="text">Text</Button>
+      <Button variant="link">Link</Button>
       <Button variant="ghost">Ghost</Button>
       <Button variant="bare">Bare</Button>
       <Button variant="destructive">Delete</Button>
@@ -34,6 +39,95 @@ function ButtonVariants() {
 }
 
 export default ButtonVariants;
+```
+
+</section>
+
+<section className="tao-example" id="button-danger">
+
+### Danger
+
+Combine `danger` with any visual variant for destructive or irreversible actions.
+
+```tsx preview
+import { Button } from '@rockshin/tao-ui';
+
+function ButtonDanger() {
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+      <Button danger>Primary</Button>
+      <Button variant="outlined" danger>
+        Outlined
+      </Button>
+      <Button variant="secondary" danger>
+        Secondary
+      </Button>
+      <Button variant="dashed" danger>
+        Dashed
+      </Button>
+      <Button variant="filled" danger>
+        Filled
+      </Button>
+      <Button variant="text" danger>
+        Text
+      </Button>
+      <Button variant="link" danger>
+        Link
+      </Button>
+    </div>
+  );
+}
+
+export default ButtonDanger;
+```
+
+</section>
+
+<section className="tao-example" id="button-shape-block">
+
+### Shape and block
+
+Use `shape` for pill (`round`) or circular icon buttons, and `block` to fill the container width.
+
+```tsx preview
+import { Button, Stack } from '@rockshin/tao-ui';
+
+function ButtonShapeBlock() {
+  return (
+    <Stack direction="vertical" gap="md">
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: 12,
+        }}
+      >
+        <Button shape="round">Round</Button>
+        <Button variant="outlined" shape="round">
+          Outlined
+        </Button>
+        <Button shape="circle" aria-label="Add">
+          +
+        </Button>
+        <Button variant="dashed" shape="circle" aria-label="More">
+          …
+        </Button>
+      </div>
+      <div style={{ display: 'grid', gap: 8, maxWidth: 280 }}>
+        <Button block>Primary block</Button>
+        <Button variant="outlined" block>
+          Outlined block
+        </Button>
+        <Button variant="dashed" block>
+          Dashed block
+        </Button>
+      </div>
+    </Stack>
+  );
+}
+
+export default ButtonShapeBlock;
 ```
 
 </section>

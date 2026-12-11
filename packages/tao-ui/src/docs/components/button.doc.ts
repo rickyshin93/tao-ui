@@ -28,7 +28,7 @@ export const buttonDoc = {
   props: [
     {
       name: 'variant',
-      type: "'primary' | 'secondary' | 'ghost' | 'destructive' | 'bare'",
+      type: "'primary' | 'secondary' | 'outlined' | 'dashed' | 'filled' | 'text' | 'link' | 'ghost' | 'destructive' | 'bare'",
       description: 'Visual emphasis.',
       defaultValue: "'primary'",
     },
@@ -36,6 +36,22 @@ export const buttonDoc = {
       name: 'size',
       type: 'TaoSize',
       description: 'Control size, falling back to TaoProvider.',
+    },
+    {
+      name: 'danger',
+      type: 'boolean',
+      description: 'Applies error semantics to any visual variant.',
+    },
+    {
+      name: 'shape',
+      type: "'default' | 'circle' | 'round'",
+      description: 'Button corner shape.',
+      defaultValue: "'default'",
+    },
+    {
+      name: 'block',
+      type: 'boolean',
+      description: 'Expands the button to the full width of its container.',
     },
     {
       name: 'loading',

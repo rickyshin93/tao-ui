@@ -7,6 +7,16 @@ description: 查看 @rockshin/tao-ui 各版本的更新，包括样式导入、�
 
 按版本记录 `@rockshin/tao-ui` 的用户可见变更。日期使用 UTC+8。
 
+## 0.3.0
+
+2026-12-11
+
+- [Button](/zh/components/button) 新增 `outlined`、`dashed`、`filled`、`text` 和 `link` 样式，以及 `danger`、`shape` 和 `block` 属性。根入口和 Button 子路径均导出 `ButtonVariant` 和 `ButtonShape` 类型。
+- [App](/zh/components/app) 确认框的 `okType` 使用 Button 样式。现有的 `dashed` 和 `link` 会呈现各自对应的样式，`default` 仍使用 `secondary`。
+- 中英文文档首页新增可交互的工作台、主题令牌浏览器和组件索引。
+
+[查看版本差异](https://github.com/rickyshin93/tao-ui/compare/v0.2.5...v0.3.0)
+
 ## 0.2.5
 
 2026-12-10

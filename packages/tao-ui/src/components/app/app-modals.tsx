@@ -76,11 +76,7 @@ function AppConfirm({ config, open, markOpen, close, remove }: DialogEntry) {
     } else if (!callback?.length) finish();
   };
   const variant: ButtonProps['variant'] =
-    config.okType === 'default' || config.okType === 'dashed'
-      ? 'secondary'
-      : config.okType === 'link'
-        ? 'bare'
-        : (config.okType ?? 'primary');
+    config.okType === 'default' ? 'secondary' : (config.okType ?? 'primary');
   const okButton = (
     <Button
       variant={variant}

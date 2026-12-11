@@ -16,12 +16,32 @@ import './button.css';
 
 export type ButtonSemanticPart = 'root';
 
+export type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'outlined'
+  | 'dashed'
+  | 'filled'
+  | 'text'
+  | 'link'
+  | 'ghost'
+  | 'destructive'
+  | 'bare';
+
+export type ButtonShape = 'default' | 'circle' | 'round';
+
 export interface ButtonProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'disabled'> {
   /** Visual emphasis for the action. */
-  variant?: 'primary' | 'secondary' | 'ghost' | 'destructive' | 'bare';
+  variant?: ButtonVariant;
   /** Control height and horizontal spacing. Inherits from TaoProvider. */
   size?: TaoSize;
+  /** Applies error semantics to any visual variant. */
+  danger?: boolean;
+  /** Button corner shape. */
+  shape?: ButtonShape;
+  /** Expands the button to fit the width of its container. */
+  block?: boolean;
   /** Prevents interaction. Inherits from TaoProvider. */
   disabled?: boolean;
   /** Shows the loading icon, sets aria-busy, and prevents interaction. */
@@ -45,6 +65,9 @@ export const Button = forwardRef(function Button(
     type = 'button',
     variant = 'primary',
     size,
+    danger,
+    shape = 'default',
+    block,
     disabled,
     loading,
     icon,
@@ -81,6 +104,9 @@ export const Button = forwardRef(function Button(
       data-tao-has-icon={hasIconSlot || undefined}
       data-tao-variant={variant}
       data-tao-size={resolvedSize}
+      data-tao-danger={danger || undefined}
+      data-tao-shape={shape !== 'default' ? shape : undefined}
+      data-tao-block={block || undefined}
     >
       {hasIconSlot && (
         <span

@@ -21,6 +21,7 @@
       background-color var(--tao-motion-duration-fast)
       var(--tao-motion-ease-out),
       border-color var(--tao-motion-duration-fast) var(--tao-motion-ease-out),
+      color var(--tao-motion-duration-fast) var(--tao-motion-ease-out),
       box-shadow var(--tao-motion-duration-fast) var(--tao-motion-ease-out);
   }
 
@@ -75,6 +76,57 @@
     padding-inline: var(--tao-padding-sm);
   }
 
+  /* Shapes */
+  :where(
+    button[data-tao-button][data-tao-shape="round"]:not(
+      [data-tao-variant="bare"]
+    )
+  ) {
+    border-radius: var(--tao-radius-full);
+  }
+
+  :where(
+    button[data-tao-button][data-tao-shape="circle"]:not(
+      [data-tao-variant="bare"]
+    )
+  ) {
+    flex-shrink: 0;
+    border-radius: var(--tao-radius-full);
+    padding-inline: 0;
+  }
+
+  :where(
+    button[data-tao-button][data-tao-shape="circle"][data-tao-size="small"]:not(
+      [data-tao-variant="bare"]
+    )
+  ) {
+    width: var(--tao-control-height-sm);
+    min-width: var(--tao-control-height-sm);
+  }
+
+  :where(
+    button[data-tao-button][data-tao-shape="circle"][data-tao-size="medium"]:not(
+      [data-tao-variant="bare"]
+    )
+  ) {
+    width: var(--tao-control-height);
+    min-width: var(--tao-control-height);
+  }
+
+  :where(
+    button[data-tao-button][data-tao-shape="circle"][data-tao-size="large"]:not(
+      [data-tao-variant="bare"]
+    )
+  ) {
+    width: var(--tao-control-height-lg);
+    min-width: var(--tao-control-height-lg);
+  }
+
+  /* Block */
+  :where(button[data-tao-button][data-tao-block]) {
+    width: 100%;
+  }
+
   /* Variant: primary */
   :where(button[data-tao-button][data-tao-variant="primary"]) {
     background: var(--tao-primary);
@@ -126,6 +178,112 @@
     background: var(--tao-color-fill-secondary);
   }
 
+  /* Variant: outlined — antd primary outlined button. */
+  :where(button[data-tao-button][data-tao-variant="outlined"]) {
+    background: transparent;
+    color: var(--tao-primary);
+    border-color: var(--tao-primary);
+    box-shadow: var(--tao-box-shadow-xs);
+  }
+  :where(
+    button[data-tao-button][data-tao-variant="outlined"]:hover:not(:disabled)
+  ) {
+    background: var(--tao-primary-bg);
+    color: var(--tao-primary-hover);
+    border-color: var(--tao-primary-hover);
+  }
+  :where(
+    button[data-tao-button][data-tao-variant="outlined"]:active:not(:disabled)
+  ) {
+    background: var(--tao-primary-bg-hover);
+    color: var(--tao-primary-active);
+    border-color: var(--tao-primary-active);
+  }
+
+  /* Variant: dashed — antd dashed button. */
+  :where(button[data-tao-button][data-tao-variant="dashed"]) {
+    background: var(--tao-button-default-bg, transparent);
+    color: var(--tao-button-default-color, var(--tao-color-text));
+    border-style: dashed;
+    border-color: var(
+      --tao-button-default-border-color,
+      var(--tao-color-border)
+    );
+    box-shadow: var(--tao-box-shadow-xs);
+  }
+  :where(
+    button[data-tao-button][data-tao-variant="dashed"]:hover:not(:disabled)
+  ) {
+    background: var(
+      --tao-button-default-hover-bg,
+      var(--tao-color-fill-tertiary)
+    );
+    color: var(
+      --tao-button-default-hover-color,
+      var(--tao-button-default-color, var(--tao-primary-hover))
+    );
+    border-color: var(
+      --tao-button-default-hover-border-color,
+      var(--tao-primary-hover)
+    );
+  }
+  :where(
+    button[data-tao-button][data-tao-variant="dashed"]:active:not(:disabled)
+  ) {
+    background: var(--tao-color-fill-secondary);
+    color: var(--tao-primary-active);
+    border-color: var(--tao-primary-active);
+  }
+
+  /* Variant: filled — antd filled button. */
+  :where(button[data-tao-button][data-tao-variant="filled"]) {
+    background: var(--tao-color-fill-tertiary);
+    color: var(--tao-color-text);
+  }
+  :where(
+    button[data-tao-button][data-tao-variant="filled"]:hover:not(:disabled)
+  ) {
+    background: var(--tao-color-fill-secondary);
+  }
+  :where(
+    button[data-tao-button][data-tao-variant="filled"]:active:not(:disabled)
+  ) {
+    background: var(--tao-color-fill);
+  }
+
+  /* Variant: text — antd text button. */
+  :where(button[data-tao-button][data-tao-variant="text"]) {
+    background: transparent;
+    color: var(--tao-color-text);
+  }
+  :where(
+    button[data-tao-button][data-tao-variant="text"]:hover:not(:disabled)
+  ) {
+    background: var(--tao-color-bg-text-hover);
+  }
+  :where(
+    button[data-tao-button][data-tao-variant="text"]:active:not(:disabled)
+  ) {
+    background: var(--tao-color-bg-text-active);
+  }
+
+  /* Variant: link — antd link button. */
+  :where(button[data-tao-button][data-tao-variant="link"]) {
+    background: transparent;
+    color: var(--tao-primary);
+    box-shadow: none;
+  }
+  :where(
+    button[data-tao-button][data-tao-variant="link"]:hover:not(:disabled)
+  ) {
+    color: var(--tao-primary-hover);
+  }
+  :where(
+    button[data-tao-button][data-tao-variant="link"]:active:not(:disabled)
+  ) {
+    color: var(--tao-primary-active);
+  }
+
   /* Variant: ghost */
   :where(button[data-tao-button][data-tao-variant="ghost"]) {
     background: transparent;
@@ -173,6 +331,150 @@
     )
   ) {
     background: var(--tao-error-active);
+  }
+
+  /* Danger modifier across variants */
+  :where(button[data-tao-button][data-tao-variant="primary"][data-tao-danger]) {
+    background: var(--tao-error);
+    color: var(--tao-error-fg);
+    box-shadow: var(--tao-box-shadow-xs);
+  }
+  :where(
+    button[data-tao-button][data-tao-variant="primary"][data-tao-danger]:hover:not(
+      :disabled
+    )
+  ) {
+    background: var(--tao-error-hover);
+  }
+  :where(
+    button[data-tao-button][data-tao-variant="primary"][data-tao-danger]:active:not(
+      :disabled
+    )
+  ) {
+    background: var(--tao-error-active);
+  }
+
+  :where(
+    button[data-tao-button][data-tao-variant="secondary"][data-tao-danger],
+    button[data-tao-button][data-tao-variant="outlined"][data-tao-danger],
+    button[data-tao-button][data-tao-variant="dashed"][data-tao-danger]
+  ) {
+    color: var(--tao-error);
+    border-color: var(--tao-error);
+  }
+  :where(
+    button[data-tao-button][data-tao-variant="secondary"][data-tao-danger]:hover:not(
+      :disabled
+    ),
+    button[data-tao-button][data-tao-variant="outlined"][data-tao-danger]:hover:not(
+      :disabled
+    ),
+    button[data-tao-button][data-tao-variant="dashed"][data-tao-danger]:hover:not(
+      :disabled
+    )
+  ) {
+    background: var(--tao-error-bg);
+    color: var(--tao-error-hover);
+    border-color: var(--tao-error-hover);
+  }
+  :where(
+    button[data-tao-button][data-tao-variant="secondary"][data-tao-danger]:active:not(
+      :disabled
+    ),
+    button[data-tao-button][data-tao-variant="outlined"][data-tao-danger]:active:not(
+      :disabled
+    ),
+    button[data-tao-button][data-tao-variant="dashed"][data-tao-danger]:active:not(
+      :disabled
+    )
+  ) {
+    background: color-mix(
+      in oklab,
+      var(--tao-color-error) 12%,
+      var(--tao-color-bg-base)
+    );
+    color: var(--tao-error-active);
+    border-color: var(--tao-error-active);
+  }
+
+  :where(button[data-tao-button][data-tao-variant="filled"][data-tao-danger]) {
+    background: var(--tao-error-bg);
+    color: var(--tao-error);
+  }
+  :where(
+    button[data-tao-button][data-tao-variant="filled"][data-tao-danger]:hover:not(
+      :disabled
+    )
+  ) {
+    background: color-mix(
+      in oklab,
+      var(--tao-color-error) 12%,
+      var(--tao-color-bg-base)
+    );
+    color: var(--tao-error-hover);
+  }
+  :where(
+    button[data-tao-button][data-tao-variant="filled"][data-tao-danger]:active:not(
+      :disabled
+    )
+  ) {
+    background: color-mix(
+      in oklab,
+      var(--tao-color-error) 18%,
+      var(--tao-color-bg-base)
+    );
+    color: var(--tao-error-active);
+  }
+
+  :where(
+    button[data-tao-button][data-tao-variant="text"][data-tao-danger],
+    button[data-tao-button][data-tao-variant="ghost"][data-tao-danger]
+  ) {
+    color: var(--tao-error);
+  }
+  :where(
+    button[data-tao-button][data-tao-variant="text"][data-tao-danger]:hover:not(
+      :disabled
+    ),
+    button[data-tao-button][data-tao-variant="ghost"][data-tao-danger]:hover:not(
+      :disabled
+    )
+  ) {
+    background: var(--tao-error-bg);
+    color: var(--tao-error-hover);
+  }
+  :where(
+    button[data-tao-button][data-tao-variant="text"][data-tao-danger]:active:not(
+      :disabled
+    ),
+    button[data-tao-button][data-tao-variant="ghost"][data-tao-danger]:active:not(
+      :disabled
+    )
+  ) {
+    background: color-mix(
+      in oklab,
+      var(--tao-color-error) 12%,
+      var(--tao-color-bg-base)
+    );
+    color: var(--tao-error-active);
+  }
+
+  :where(button[data-tao-button][data-tao-variant="link"][data-tao-danger]) {
+    color: var(--tao-error);
+  }
+  :where(
+    button[data-tao-button][data-tao-variant="link"][data-tao-danger]:hover:not(
+      :disabled
+    )
+  ) {
+    color: var(--tao-error-hover);
+  }
+  :where(
+    button[data-tao-button][data-tao-variant="link"][data-tao-danger]:active:not(
+      :disabled
+    )
+  ) {
+    color: var(--tao-error-active);
   }
 
   /* Disabled */
@@ -244,6 +546,12 @@
   :where(button[data-tao-button]:focus-visible) {
     box-shadow: 0 0 0 var(--tao-ring-width) var(--tao-control-outline);
     outline: none;
+  }
+  :where(
+    button[data-tao-button][data-tao-variant="destructive"]:focus-visible,
+    button[data-tao-button][data-tao-danger]:focus-visible
+  ) {
+    box-shadow: 0 0 0 var(--tao-ring-width) var(--tao-color-error-outline);
   }
 }
 

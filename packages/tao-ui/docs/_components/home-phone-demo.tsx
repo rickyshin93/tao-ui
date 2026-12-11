@@ -1,6 +1,6 @@
-/* Phone screen for the home page's mobile story. Runs inside an independent
- * 390px iframe viewport, so Select and DatePicker resolve their real mobile
- * drawers. The parent page posts { type: 'home-phone', scene, seed }. */
+/* Mobile companion screen for the home workbench 390px viewport mode.
+ * Runs inside an independent 390px iframe so Select and DatePicker genuinely
+ * resolve their <576px bottom-drawer code path. */
 import {
   Button,
   DatePicker,
@@ -10,11 +10,8 @@ import {
   TaoProvider,
   zhCN,
 } from '@rockshin/tao-ui';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
-// Scripted opens must not pull the parent page: Radix focuses the popup on open,
-// which would scroll the home page back to this iframe and steal keyboard focus.
-// Only move focus once the visitor is actually inside this frame, never scrolling.
 if (typeof window !== 'undefined' && window.parent !== window) {
   const nativeFocus = HTMLElement.prototype.focus;
   HTMLElement.prototype.focus = function focus(options?: FocusOptions) {
@@ -23,191 +20,150 @@ if (typeof window !== 'undefined' && window.parent !== window) {
   };
 }
 
-type Scene = 'select' | 'pick' | 'multi' | 'date' | 'touch' | 'idle';
-type Surface = 'select' | 'multi' | 'date';
-
 const copy = {
   zh: {
-    title: '新建行程',
-    sub: '周末去哪儿',
-    city: '目的地',
-    tags: '同行偏好',
-    tagsHolder: '选几个关键词',
-    date: '出发日期',
-    remind: '出发前提醒我',
-    save: '保存行程',
-    cities: ['杭州', '成都', '大理', '厦门', '青岛', '西安'],
-    topics: ['美食', '徒步', '博物馆', '咖啡', '夜景', '温泉'],
+    heading: '新建发布工单',
+    sub: '青禾 · 移动端抽屉实测',
+    channel: '发布渠道',
+    scopes: '影响范围',
+    scopesHolder: '选择多个模块',
+    date: '计划上线',
+    notify: '审核通过后自动通知',
+    save: '创建发布工单',
+    saved: '已写入发布队列',
+    channels: ['官网主站', '文档中心', '运营后台', '移动 H5', '开放 API'],
+    tags: ['主题变量', '表单校验', '浮层定位', '无障碍', '图标库', '国际化'],
   },
   en: {
-    title: 'New trip',
-    sub: 'Where to this weekend',
-    city: 'Destination',
-    tags: 'Interests',
-    tagsHolder: 'Pick a few',
-    date: 'Departure',
-    remind: 'Remind me before I leave',
-    save: 'Save trip',
-    cities: ['Lisbon', 'Kyoto', 'Oaxaca', 'Tallinn', 'Hobart', 'Porto'],
-    topics: [
-      'Food',
-      'Hiking',
-      'Museums',
-      'Coffee',
-      'Night views',
-      'Hot springs',
+    heading: 'New release ticket',
+    sub: 'Fieldnote · 390px drawer check',
+    channel: 'Target channel',
+    scopes: 'Affected scopes',
+    scopesHolder: 'Pick multiple modules',
+    date: 'Scheduled date',
+    notify: 'Notify team on approval',
+    save: 'Create release ticket',
+    saved: 'Added to release queue',
+    channels: [
+      'Marketing site',
+      'Docs portal',
+      'Ops console',
+      'Mobile web',
+      'Public API',
     ],
+    tags: ['Tokens', 'Form rules', 'Portals', 'A11y', 'Icons', 'Locales'],
   },
 };
 
 export default function HomePhoneDemo({ zh = false }: { zh?: boolean }) {
   const t = zh ? copy.zh : copy.en;
   const [seed, setSeed] = useState<string | undefined>();
-  const [scene, setScene] = useState<Scene>('select');
-  const [open, setOpen] = useState<Surface | null>(null);
-  const [chrome, setChrome] = useState<'phone' | 'window'>('phone');
-  const [city, setCity] = useState<string | undefined>(t.cities[0]);
-  const [topics, setTopics] = useState<string[]>([t.topics[0], t.topics[3]]);
-  const [remind, setRemind] = useState(true);
-  const manual = useRef(false);
+  const [compact, setCompact] = useState(false);
+  const [channel, setChannel] = useState<string | undefined>(t.channels[0]);
+  const [scopes, setScopes] = useState<string[]>([t.tags[0], t.tags[2]]);
+  const [notify, setNotify] = useState(true);
+  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     const receive = (event: MessageEvent) => {
       if (event.source !== window.parent || event.data?.type !== 'home-phone')
         return;
-      if (event.data.seed) setSeed(event.data.seed);
-      if (event.data.scene) setScene(event.data.scene);
-      if (event.data.chrome) setChrome(event.data.chrome);
-    };
-    const takeOver = () => {
-      manual.current = true;
-      window.parent.postMessage({ type: 'home-phone-manual' }, '*');
+      if (typeof event.data.seed === 'string') setSeed(event.data.seed);
+      if (typeof event.data.compact === 'boolean')
+        setCompact(event.data.compact);
     };
     window.addEventListener('message', receive);
-    window.addEventListener('pointerdown', takeOver);
     window.parent.postMessage({ type: 'home-phone-ready' }, '*');
-    return () => {
-      window.removeEventListener('message', receive);
-      window.removeEventListener('pointerdown', takeOver);
-    };
+    return () => window.removeEventListener('message', receive);
   }, []);
 
-  // Each scene opens its surface; the single-select scene keeps demonstrating
-  // pick-and-commit until the visitor touches the phone.
   useEffect(() => {
-    setOpen(null);
-    if (scene === 'touch' || scene === 'idle') return;
-    const timers: number[] = [];
-    const at = (ms: number, fn: () => void) =>
-      timers.push(window.setTimeout(fn, ms));
-    at(400, () => setOpen(scene === 'pick' ? 'select' : scene));
-    if (scene === 'pick') {
-      at(2200, () => {
-        setCity(
-          (current) =>
-            t.cities[(t.cities.indexOf(current ?? '') + 1) % t.cities.length],
-        );
-        setOpen(null);
-      });
-    }
-    if (scene === 'select') {
-      let step = 0;
-      const loop = () => {
-        if (manual.current) return;
-        step += 1;
-        setCity(t.cities[step % t.cities.length]);
-        setOpen(null);
-        at(1100, () => {
-          if (manual.current) return;
-          setOpen('select');
-          at(1500, loop);
-        });
-      };
-      at(2100, loop);
-    }
-    return () => {
-      for (const timer of timers) window.clearTimeout(timer);
-    };
-  }, [scene, t.cities]);
-
-  const openProps = (id: Surface) => ({
-    open: open === id,
-    onOpenChange: (next: boolean) => setOpen(next ? id : null),
-  });
+    if (!saved) return;
+    const timer = window.setTimeout(() => setSaved(false), 1800);
+    return () => window.clearTimeout(timer);
+  }, [saved]);
 
   return (
     <TaoProvider
       locale={zh ? zhCN : undefined}
-      theme={seed ? { token: { colorPrimary: seed } } : undefined}
+      theme={{
+        compact,
+        ...(seed ? { token: { colorPrimary: seed } } : {}),
+      }}
     >
       <style>{`
-        .hp { display: grid; gap: 20px; align-content: start; min-height: 100dvh; margin: -24px; padding: 24px 20px; }
-        .hp[data-chrome="phone"] { padding-top: 68px; }
-        @media (min-width: 576px) {
-          .hp { grid-template-columns: 1fr 1fr; column-gap: 16px; max-width: 680px; margin: -24px auto; padding: 36px 32px; }
-          .hp-wide { grid-column: 1 / -1; }
+        .hp-shell {
+          display: grid;
+          gap: 18px;
+          align-content: start;
+          min-height: 100dvh;
+          margin: -24px;
+          padding: 24px 20px 28px;
+          box-sizing: border-box;
+        }
+        .hp-header {
+          display: grid;
+          gap: 4px;
+          padding-bottom: 12px;
+          border-bottom: 1px solid var(--tao-color-border-secondary);
+        }
+        .hp-sub {
+          font-size: 12px;
+          color: var(--tao-color-text-secondary);
+        }
+        .hp-title {
+          font-size: 20px;
+          font-weight: 600;
+          letter-spacing: -0.02em;
+          line-height: 1.25;
+        }
+        .hp-switch-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          min-height: 44px;
+          font-size: 14px;
         }
       `}</style>
-      <div className="hp" data-chrome={chrome}>
-        <header
-          className="hp-wide"
-          style={{ display: 'grid', gap: 2, paddingBottom: 4 }}
-        >
-          <span style={{ opacity: 0.6, fontSize: 13 }}>{t.sub}</span>
-          <strong
-            style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.02em' }}
-          >
-            {t.title}
-          </strong>
+      <div className="hp-shell">
+        <header className="hp-header">
+          <span className="hp-sub">{t.sub}</span>
+          <strong className="hp-title">{t.heading}</strong>
         </header>
-        <FormField label={t.city}>
+        <FormField label={t.channel}>
           <Select
-            {...openProps('select')}
-            value={city}
-            onChange={(value) => setCity(value as string)}
+            value={channel}
+            onChange={(value) => setChannel(value as string)}
             showSearch
             style={{ width: '100%' }}
-            options={t.cities.map((value) => ({ label: value, value }))}
+            options={t.channels.map((value) => ({ label: value, value }))}
+          />
+        </FormField>
+        <FormField label={t.scopes}>
+          <Select
+            mode="multiple"
+            value={scopes}
+            placeholder={t.scopesHolder}
+            onChange={(value) => setScopes(value as string[])}
+            style={{ width: '100%' }}
+            options={t.tags.map((value) => ({ label: value, value }))}
           />
         </FormField>
         <FormField label={t.date}>
-          <DatePicker
-            {...openProps('date')}
-            allowClear
-            style={{ width: '100%' }}
-          />
+          <DatePicker allowClear style={{ width: '100%' }} />
         </FormField>
-        <div className="hp-wide">
-          <FormField label={t.tags}>
-            <Select
-              {...openProps('multi')}
-              mode="multiple"
-              value={topics}
-              placeholder={t.tagsHolder}
-              onChange={(value) => setTopics(value as string[])}
-              style={{ width: '100%' }}
-              options={t.topics.map((value) => ({ label: value, value }))}
-            />
-          </FormField>
+        <div className="hp-switch-row">
+          <span>{t.notify}</span>
+          <Switch checked={notify} onChange={setNotify} aria-label={t.notify} />
         </div>
-        <div
-          className="hp-wide"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            minHeight: 44,
-          }}
+        <Button
+          size="large"
+          style={{ width: '100%', marginTop: 4 }}
+          onClick={() => setSaved(true)}
         >
-          {t.remind}
-          <Switch checked={remind} onChange={setRemind} aria-label={t.remind} />
-        </div>
-        <div className="hp-wide">
-          <Button size="large" style={{ width: '100%', marginTop: 8 }}>
-            {t.save}
-          </Button>
-        </div>
+          {saved ? t.saved : t.save}
+        </Button>
       </div>
     </TaoProvider>
   );

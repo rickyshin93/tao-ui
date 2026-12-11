@@ -175,7 +175,7 @@ export interface AppModalConfig
   prefixCls?: string;
   style?: CSSProperties;
   wrapClassName?: string;
-  okType?: ButtonProps['variant'] | 'default' | 'dashed' | 'link';
+  okType?: ButtonProps['variant'] | 'default';
   bodyStyle?: CSSProperties;
   maskStyle?: CSSProperties;
   direction?: 'ltr' | 'rtl';

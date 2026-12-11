@@ -16,7 +16,7 @@ import Preview from '../../_components/demo-preview';
 
 ### 变体
 
-每个视图或决策区域只保留一个主操作。Secondary、ghost 与 destructive 变体用于降低或明确操作层级。Bare 保留按钮行为，同时把视觉样式交给消费方的 class 或 style。
+每个视图或决策区域只保留一个主操作。Outlined、secondary、dashed、filled、text、link、ghost 与 destructive 变体用于区分或降低操作层级。Bare 保留按钮行为，同时把视觉样式交给消费方的 class 或 style。
 
 ```tsx preview
 import { Button } from '@rockshin/tao-ui';
@@ -25,7 +25,12 @@ function ButtonVariants() {
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
       <Button>Primary</Button>
+      <Button variant="outlined">Outlined</Button>
       <Button variant="secondary">Secondary</Button>
+      <Button variant="dashed">Dashed</Button>
+      <Button variant="filled">Filled</Button>
+      <Button variant="text">Text</Button>
+      <Button variant="link">Link</Button>
       <Button variant="ghost">Ghost</Button>
       <Button variant="bare">Bare</Button>
       <Button variant="destructive">Delete</Button>
@@ -34,6 +39,95 @@ function ButtonVariants() {
 }
 
 export default ButtonVariants;
+```
+
+</section>
+
+<section className="tao-example" id="button-danger">
+
+### 危险按钮
+
+`danger` 可与任意视觉变体组合，用于删除或不可逆操作的警示。
+
+```tsx preview
+import { Button } from '@rockshin/tao-ui';
+
+function ButtonDanger() {
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+      <Button danger>Primary</Button>
+      <Button variant="outlined" danger>
+        Outlined
+      </Button>
+      <Button variant="secondary" danger>
+        Secondary
+      </Button>
+      <Button variant="dashed" danger>
+        Dashed
+      </Button>
+      <Button variant="filled" danger>
+        Filled
+      </Button>
+      <Button variant="text" danger>
+        Text
+      </Button>
+      <Button variant="link" danger>
+        Link
+      </Button>
+    </div>
+  );
+}
+
+export default ButtonDanger;
+```
+
+</section>
+
+<section className="tao-example" id="button-shape-block">
+
+### 形状与块级按钮
+
+使用 `shape` 切换胶囊（`round`）或圆形图标按钮（`circle`），使用 `block` 让按钮撑满父容器宽度。
+
+```tsx preview
+import { Button, Stack } from '@rockshin/tao-ui';
+
+function ButtonShapeBlock() {
+  return (
+    <Stack direction="vertical" gap="md">
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: 12,
+        }}
+      >
+        <Button shape="round">Round</Button>
+        <Button variant="outlined" shape="round">
+          Outlined
+        </Button>
+        <Button shape="circle" aria-label="Add">
+          +
+        </Button>
+        <Button variant="dashed" shape="circle" aria-label="More">
+          …
+        </Button>
+      </div>
+      <div style={{ display: 'grid', gap: 8, maxWidth: 280 }}>
+        <Button block>Primary block</Button>
+        <Button variant="outlined" block>
+          Outlined block
+        </Button>
+        <Button variant="dashed" block>
+          Dashed block
+        </Button>
+      </div>
+    </Stack>
+  );
+}
+
+export default ButtonShapeBlock;
 ```
 
 </section>

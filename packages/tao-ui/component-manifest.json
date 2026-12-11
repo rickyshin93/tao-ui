@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "packageName": "@rockshin/tao-ui",
-  "generatedAt": "2026-12-04T16:48:59.390Z",
+  "generatedAt": "2026-12-11T02:28:00.473Z",
   "components": [
     {
       "name": "affix",
@@ -388,7 +388,7 @@
       "props": [
         {
           "name": "variant",
-          "type": "'primary' | 'secondary' | 'ghost' | 'destructive' | 'bare'",
+          "type": "'primary' | 'secondary' | 'outlined' | 'dashed' | 'filled' | 'text' | 'link' | 'ghost' | 'destructive' | 'bare'",
           "description": "Visual emphasis.",
           "defaultValue": "'primary'"
         },
@@ -396,6 +396,22 @@
           "name": "size",
           "type": "TaoSize",
           "description": "Control size, falling back to TaoProvider."
+        },
+        {
+          "name": "danger",
+          "type": "boolean",
+          "description": "Applies error semantics to any visual variant."
+        },
+        {
+          "name": "shape",
+          "type": "'default' | 'circle' | 'round'",
+          "description": "Button corner shape.",
+          "defaultValue": "'default'"
+        },
+        {
+          "name": "block",
+          "type": "boolean",
+          "description": "Expands the button to the full width of its container."
         },
         {
           "name": "loading",

@@ -892,3 +892,42 @@ test('destroying all messages preserves replacements opened by a close callback'
   expect(replacementClosed).not.toHaveBeenCalled();
   expect(await screen.findByText('Replacement')).toBeVisible();
 });
+
+test.each([
+  ['default', 'secondary'],
+  ['outlined', 'outlined'],
+  ['dashed', 'dashed'],
+  ['link', 'link'],
+] as const)(
+  'App modal confirm forwards okType=%s as Button variant=%s',
+  async (okType, expectedVariant) => {
+    let api!: AppInstance;
+    render(
+      <App>
+        <Capture
+          capture={(value) => {
+            api = value;
+          }}
+        />
+      </App>,
+    );
+    let handle!: ReturnType<AppInstance['modal']['confirm']>;
+    act(() => {
+      handle = api.modal.confirm({
+        title: `Confirm ${okType}`,
+        okText: `Proceed ${okType}`,
+        okType,
+      });
+    });
+    const okButton = await screen.findByRole('button', {
+      name: `Proceed ${okType}`,
+    });
+    expect(okButton).toHaveAttribute('data-tao-variant', expectedVariant);
+    act(() => handle.destroy());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: `Proceed ${okType}` }),
+      ).toBeNull(),
+    );
+  },
+);

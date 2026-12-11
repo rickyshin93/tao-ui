@@ -7,6 +7,16 @@ description: Version history for @rockshin/tao-ui, including CSS imports, browse
 
 User-facing changes for `@rockshin/tao-ui`, listed by release. Dates use UTC+8.
 
+## 0.3.0
+
+2026-12-11
+
+- [Button](/components/button) adds `outlined`, `dashed`, `filled`, `text`, and `link` variants, plus `danger`, `shape`, and `block` props. The main entry and the Button subpath export `ButtonVariant` and `ButtonShape`.
+- [App](/components/app) confirmation dialogs use Button variants for `okType`. Existing `dashed` and `link` buttons now use their matching styles. `default` still uses `secondary`.
+- The English and Chinese documentation homepages now include an interactive workbench, a theme token explorer, and a browsable component index.
+
+[Compare changes](https://github.com/rickyshin93/tao-ui/compare/v0.2.5...v0.3.0)
+
 ## 0.2.5
 
 2026-12-10

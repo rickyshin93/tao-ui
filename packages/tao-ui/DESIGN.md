@@ -1036,10 +1036,16 @@ box-shadow: 0 0 0 var(--tao-ring-width) var(--tao-control-outline);
 
 变体:
   primary:     bg=primary, fg=primary-fg, shadow=xs
-  secondary:   bg=transparent, border=color-border, fg=color-text, shadow=xs
+  outlined:    bg=transparent, border=primary, fg=primary, shadow=xs, hover:bg=primary-bg
+  secondary:   bg=transparent, border=color-border, fg=color-text, shadow=xs (antd default)
+  dashed:      bg=transparent, border=dashed color-border, fg=color-text, shadow=xs
+  filled:      bg=fill-tertiary, fg=color-text, hover:bg=fill-secondary, active:bg=fill
+  text:        bg=transparent, fg=color-text, hover:bg=bg-text-hover
+  link:        bg=transparent, fg=primary, hover:fg=primary-hover, shadow=none
   ghost:       bg=transparent, fg=color-text-secondary, hover:bg=fill-tertiary
   bare:        保留语义/focus/disabled/loading，视觉由消费方 classNames/styles 控制
   destructive: bg=error, fg=error-fg, shadow=xs
+  modifier:    danger (适配所有变体并切换 error focus ring), shape (default/round/circle), block
 
 状态:
   hover:    bg=primary-hover (或 error-hover)

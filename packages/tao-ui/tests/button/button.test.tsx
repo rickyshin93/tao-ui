@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, rstest, test } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { Button } from '../../src/components/button/button';
+import { Button, type ButtonVariant } from '../../src/components/button/button';
 import { TaoProvider } from '../../src/provider/tao-provider';
 
 test('renders children text', () => {
@@ -198,4 +198,53 @@ test('conditional icons leave no empty icon slot while a zero icon renders', () 
   expect(
     view.container.querySelector('[data-tao-button-icon-idle]'),
   ).toHaveTextContent('0');
+});
+
+test('supports all antd-aligned button variants with zero-specificity rules', () => {
+  const variants: ButtonVariant[] = [
+    'primary',
+    'secondary',
+    'outlined',
+    'dashed',
+    'filled',
+    'text',
+    'link',
+    'ghost',
+    'destructive',
+    'bare',
+  ];
+  const css = readFileSync('src/components/button/button.css', 'utf8');
+
+  for (const variant of variants) {
+    const view = render(<Button variant={variant}>{variant}</Button>);
+    expect(screen.getByRole('button', { name: variant })).toHaveAttribute(
+      'data-tao-variant',
+      variant,
+    );
+    expect(css).toContain(
+      `:where(button[data-tao-button][data-tao-variant="${variant}"]) {`,
+    );
+    view.unmount();
+  }
+});
+
+test('danger, shape, and block props emit matching data attributes', () => {
+  const view = render(
+    <Button variant="outlined" danger shape="round" block>
+      Action
+    </Button>,
+  );
+  const button = screen.getByRole('button', { name: 'Action' });
+  expect(button).toHaveAttribute('data-tao-variant', 'outlined');
+  expect(button).toHaveAttribute('data-tao-danger', 'true');
+  expect(button).toHaveAttribute('data-tao-shape', 'round');
+  expect(button).toHaveAttribute('data-tao-block', 'true');
+
+  view.rerender(<Button shape="circle" aria-label="Search" />);
+  expect(button).toHaveAttribute('data-tao-shape', 'circle');
+  expect(button).not.toHaveAttribute('data-tao-danger');
+  expect(button).not.toHaveAttribute('data-tao-block');
+
+  view.rerender(<Button shape="default">Default</Button>);
+  expect(button).not.toHaveAttribute('data-tao-shape');
 });

@@ -1,6 +1,8 @@
 import { createRef } from 'react';
 import {
   Button,
+  type ButtonShape,
+  type ButtonVariant,
   Checkbox,
   DatePicker,
   Drawer,
@@ -71,7 +73,17 @@ const switchRef = createRef<HTMLButtonElement>();
 const selectRef = createRef<SelectRef>();
 const pickerRef = createRef<PickerRef>();
 
-<Button ref={buttonRef}>Save</Button>;
+const buttonVariant: ButtonVariant = 'outlined';
+const buttonShape: ButtonShape = 'round';
+<Button
+  ref={buttonRef}
+  variant={buttonVariant}
+  shape={buttonShape}
+  danger
+  block
+>
+  Save
+</Button>;
 <Checkbox ref={inputRef} required>
   Accept
 </Checkbox>;
