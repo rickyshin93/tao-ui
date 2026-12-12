@@ -1643,9 +1643,10 @@ test('uncontrolled local pagination clamps after data shrinks without reviving t
     key: i + 1,
     name: `Row ${i + 1}`,
   }));
-  const cols = [{ dataIndex: 'name', title: 'Name' }];
+  const cols = [{ dataIndex: 'name' as const, title: 'Name' }];
   const { rerender } = render(
     <Table
+      rowKey="key"
       columns={cols}
       dataSource={rows}
       pagination={{ defaultCurrent: 2 }}
@@ -1654,6 +1655,7 @@ test('uncontrolled local pagination clamps after data shrinks without reviving t
   expect(screen.getByText('Row 11')).toBeTruthy();
   rerender(
     <Table
+      rowKey="key"
       columns={cols}
       dataSource={rows.slice(0, 10)}
       pagination={{ defaultCurrent: 2 }}
@@ -1666,6 +1668,7 @@ test('uncontrolled local pagination clamps after data shrinks without reviving t
   );
   rerender(
     <Table
+      rowKey="key"
       columns={cols}
       dataSource={rows}
       pagination={{ defaultCurrent: 2 }}
@@ -1690,10 +1693,11 @@ test('a total that matches the local data still paginates locally', () => {
 });
 
 test('remote pagination clamps by total rather than the current page row count', () => {
-  const cols = [{ dataIndex: 'name', title: 'Name' }];
+  const cols = [{ dataIndex: 'name' as const, title: 'Name' }];
   const rows = [{ key: 1, name: 'Remote row' }];
   const { rerender } = render(
     <Table
+      rowKey="key"
       columns={cols}
       dataSource={rows}
       pagination={{ defaultCurrent: 3, total: 30 }}
@@ -1706,6 +1710,7 @@ test('remote pagination clamps by total rather than the current page row count',
   expect(screen.getByText('Remote row')).toBeTruthy();
   rerender(
     <Table
+      rowKey="key"
       columns={cols}
       dataSource={rows}
       pagination={{ defaultCurrent: 3, total: 20 }}
@@ -1719,16 +1724,22 @@ test('remote pagination clamps by total rather than the current page row count',
 });
 
 test('controlled local pagination retains the page requested by its parent', () => {
-  const cols = [{ dataIndex: 'name', title: 'Name' }];
+  const cols = [{ dataIndex: 'name' as const, title: 'Name' }];
   const rows = Array.from({ length: 11 }, (_, i) => ({
     key: i + 1,
     name: `Controlled ${i + 1}`,
   }));
   const { rerender } = render(
-    <Table columns={cols} dataSource={rows} pagination={{ current: 2 }} />,
+    <Table
+      rowKey="key"
+      columns={cols}
+      dataSource={rows}
+      pagination={{ current: 2 }}
+    />,
   );
   rerender(
     <Table
+      rowKey="key"
       columns={cols}
       dataSource={rows.slice(0, 10)}
       pagination={{ current: 2 }}
@@ -1736,7 +1747,12 @@ test('controlled local pagination retains the page requested by its parent', () 
   );
   expect(screen.queryByText('Controlled 1')).toBeNull();
   rerender(
-    <Table columns={cols} dataSource={rows} pagination={{ current: 2 }} />,
+    <Table
+      rowKey="key"
+      columns={cols}
+      dataSource={rows}
+      pagination={{ current: 2 }}
+    />,
   );
   expect(screen.getByText('Controlled 11')).toBeTruthy();
 });
@@ -2104,4 +2120,50 @@ test('mutating expanded-row callback keys does not collapse the opened row', () 
   fireEvent.click(screen.getByRole('button', { name: 'Expand row' }));
   expect(onExpandedRowsChange).toHaveBeenCalledTimes(1);
   expect(screen.getByText('Details')).toBeInTheDocument();
+});
+
+test('invalid pagination defaults report the invalid argument before table state updates', () => {
+  expect(() =>
+    render(
+      <Table
+        dataSource={data}
+        rowKey="id"
+        columns={columns}
+        pagination={{ defaultCurrent: NaN }}
+      />,
+    ),
+  ).toThrow('Pagination current page must be a safe integer');
+});
+
+test('local filtering with an explicit full total keeps page slicing and counts in sync', () => {
+  const onChange = rstest.fn();
+  render(
+    <Table
+      columns={[
+        ...columns.slice(0, 2),
+        {
+          ...columns[2],
+          filters: [{ text: 'User', value: 'user' }],
+          filteredValue: ['user'],
+          onFilter: (value, record) => record.role === value,
+        },
+      ]}
+      dataSource={data}
+      rowKey="id"
+      pagination={{ total: data.length, pageSize: 2 }}
+      onChange={onChange}
+      rowSelection={{}}
+    />,
+  );
+  expect(screen.getAllByRole('row')).toHaveLength(3);
+  expect(screen.queryByText('Eve')).toBeNull();
+  expect(screen.queryByLabelText('Page 3')).toBeNull();
+  fireEvent.click(screen.getByLabelText('Page 2'));
+  expect(screen.getByText('Eve')).toBeInTheDocument();
+  expect(screen.queryByText('Bob')).toBeNull();
+  expect(onChange).toHaveBeenCalledWith(
+    { current: 2, pageSize: 2 },
+    { role: ['user'] },
+    { order: null },
+  );
 });

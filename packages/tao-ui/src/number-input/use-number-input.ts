@@ -17,9 +17,9 @@ import {
   reposition,
 } from './cursor';
 import { format, padOnBlur, parse, truncateDecimals } from './format';
-import { resolveNumberFormat } from './locale';
+import { normalizeDigits, resolveNumberFormat } from './locale';
 import { fromPercent, toPercent } from './percentage';
-import type { PadDecimalsOnBlur } from './types';
+import type { FormatOptions, PadDecimalsOnBlur } from './types';
 import {
   clampToRange,
   isValidCanonical,
@@ -27,15 +27,13 @@ import {
   toCanonical,
 } from './validate';
 
-export interface UseNumberInputOptions {
+export interface UseNumberInputOptions extends Partial<FormatOptions> {
   /** BCP 47 locale. Defaults to the provider's number locale. */
   locale?: string;
   value?: string;
   defaultValue?: string;
   onChange?: (value: string) => void;
   onBlur?: (value: string) => void;
-  decimalSeparator?: '.' | ',';
-  thousandsSeparator?: ',' | '.' | "'" | ' ' | '';
   decimalPlaces?: number;
   padDecimalsOnBlur?: PadDecimalsOnBlur;
   isPercentage?: boolean;
@@ -48,6 +46,7 @@ export interface UseNumberInputOptions {
 export interface UseNumberInputReturn {
   inputProps: {
     value: string;
+    disabled?: boolean;
     onChange: (e: ChangeEvent<HTMLInputElement>) => void;
     onBlur: (e: FocusEvent<HTMLInputElement>) => void;
     onFocus: (e: FocusEvent<HTMLInputElement>) => void;
@@ -88,14 +87,23 @@ export function useNumberInput(
   const config = useTaoConfig();
   const disabled = disabledProp ?? config.disabled;
   const locale = localeProp ?? config.locale.numberLocale;
-  const fmtOpts = useMemo(
-    () =>
-      resolveNumberFormat(locale, {
-        decimalSeparator,
-        thousandsSeparator: thousandsSeparatorProp,
-      }),
-    [locale, decimalSeparator, thousandsSeparatorProp],
-  );
+  const fmtOpts = useMemo(() => {
+    const options = resolveNumberFormat(locale, {
+      decimalSeparator,
+      thousandsSeparator: thousandsSeparatorProp,
+    });
+    const group = options.thousandsSeparator;
+    if (
+      thousandsSeparatorProp &&
+      (/\p{Nd}/u.test(normalizeDigits(group, options)) ||
+        group.includes(options.decimalSeparator))
+    ) {
+      throw new RangeError(
+        'Grouping text cannot contain digits or the decimal separator',
+      );
+    }
+    return options;
+  }, [locale, decimalSeparator, thousandsSeparatorProp]);
   const thousandsSeparator = fmtOpts.thousandsSeparator;
 
   const canonicalToDisplay = (actual: string): string => {
@@ -307,6 +315,7 @@ export function useNumberInput(
   return {
     inputProps: {
       value: displayBuffer,
+      disabled,
       onChange: handleChange,
       onBlur: handleBlur,
       onFocus: handleFocus,

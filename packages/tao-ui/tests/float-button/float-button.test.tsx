@@ -9,7 +9,9 @@ import {
 } from '../../src/components/float-button/float-button';
 import { TaoProvider } from '../../src/provider/tao-provider';
 
-afterEach(() => rstest.restoreAllMocks());
+afterEach(() => {
+  rstest.restoreAllMocks();
+});
 
 test('preserves custom tab order for enabled buttons and links', () => {
   render(

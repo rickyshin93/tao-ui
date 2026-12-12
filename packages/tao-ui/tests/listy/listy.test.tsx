@@ -1,5 +1,5 @@
 import { expect, rs, test } from '@rstest/core';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { Listy, type ListyRef } from '../../src/components/listy/listy';
 import { TaoProvider } from '../../src/provider/tao-provider';
@@ -91,6 +91,45 @@ test('item and group scroll resolve stable keys and alignment', () => {
   });
   scrollIntoView.mockRestore();
 });
+test('a bounded list aligns measured rows and groups without scrolling the page', () => {
+  const ref = createRef<ListyRef>();
+  const { container } = render(
+    <Listy
+      ref={ref}
+      items={items}
+      rowKey="id"
+      height={100}
+      sticky
+      group={{ key: (item) => item.group }}
+      itemRender={(item) => item.name}
+    />,
+  );
+  const holder = container.querySelector<HTMLElement>(
+    '[data-tao-listy] > div',
+  )!;
+  Object.defineProperties(holder, {
+    clientHeight: { value: 100 },
+    scrollHeight: { value: 300 },
+  });
+  const heading = screen.getByText('B');
+  Object.defineProperties(heading, {
+    offsetTop: { value: 160 },
+    offsetHeight: { value: 32 },
+  });
+  Object.defineProperties(screen.getByText('Ben'), {
+    offsetTop: { value: 192 },
+    offsetHeight: { value: 48 },
+  });
+  const scrollPage = rs.spyOn(HTMLElement.prototype, 'scrollIntoView');
+  ref.current?.scrollTo({ key: 'b', align: 'top', offset: 5 });
+  expect(holder.scrollTop).toBe(155);
+  ref.current?.scrollTo({ key: 'b', align: 'bottom', offset: 8 });
+  expect(holder.scrollTop).toBe(148);
+  ref.current?.scrollTo({ groupKey: 'B', align: 'top', offset: 10 });
+  expect(holder.scrollTop).toBe(150);
+  expect(scrollPage).not.toHaveBeenCalled();
+  scrollPage.mockRestore();
+});
 test('virtual rendering limits mounted items and preserves horizontal width', () => {
   const { container } = render(
     <Listy
@@ -123,6 +162,71 @@ test('a nonvirtual list reserves the requested horizontal scroll width', () => {
   const holder = container.querySelector('[data-tao-listy] > div');
   expect(holder).toHaveStyle({ overflowX: 'auto' });
   expect(screen.getByText('Ada')).toHaveStyle({ minWidth: '700px' });
+});
+
+function renderVirtual(sticky = false) {
+  const ref = createRef<ListyRef>();
+  const list = (length: number) => (
+    <Listy
+      ref={ref}
+      virtual
+      height={138}
+      direction="rtl"
+      scrollWidth={700}
+      items={Array.from({ length }, (_, id) => ({ id }))}
+      rowKey="id"
+      sticky={sticky}
+      group={sticky ? { key: ({ id }) => (id < 50 ? 'A' : 'B') } : undefined}
+      itemRender={({ id }) => `Row ${id}`}
+    />
+  );
+  const view = render(list(100));
+  const holder = view.container.querySelector<HTMLElement>(
+    '[data-tao-listy] > div',
+  )!;
+  return {
+    holder,
+    scroll: (to: Parameters<ListyRef['scrollTo']>[0]) =>
+      act(() => ref.current?.scrollTo(to)),
+    shrink: () => view.rerender(list(3)),
+  };
+}
+
+test('a scrolled virtual list renders the remaining records immediately after shrinking', () => {
+  const { scroll, shrink } = renderVirtual();
+  scroll(4000);
+  shrink();
+  expect(screen.getByText('Row 0')).toBeTruthy();
+  expect(screen.getByText('Row 2')).toBeTruthy();
+});
+
+test('virtual coordinate scrolling handles RTL and oversized positions', () => {
+  const { scroll, holder } = renderVirtual();
+  scroll({ left: 35, top: 10000 });
+  expect(holder.scrollLeft).toBe(-35);
+  expect(screen.getByText('Row 99')).toBeTruthy();
+});
+
+test('virtual alignment and offsets apply both outside and inside the mounted window', () => {
+  const { scroll, holder } = renderVirtual();
+  scroll({ key: 40, align: 'bottom', offset: 8 });
+  expect(holder.scrollTop).toBe(41 * 46 - 138 + 8);
+  scroll({ key: 40, align: 'top', offset: 5 });
+  expect(holder.scrollTop).toBe(40 * 46 - 5);
+  scroll({ key: 41, align: 'auto' });
+  expect(holder.scrollTop).toBe(40 * 46 - 5);
+});
+
+test('virtual grouping keeps the current heading mounted without obscuring the target', () => {
+  const { scroll, holder } = renderVirtual(true);
+  scroll({ key: 30, align: 'top' });
+  expect(screen.getByText('A')).toBeTruthy();
+  expect(holder.scrollTop).toBe(30 * 46);
+  scroll({ groupKey: 'B', align: 'bottom' });
+  expect(holder.scrollTop).toBe(52 * 46 - 138);
+  scroll({ key: 80, align: 'top' });
+  expect(screen.getByText('B')).toBeTruthy();
+  expect(screen.queryByText('A')).toBeNull();
 });
 
 test('a nonvirtual Listy heading spans the same horizontal width as its rows', () => {

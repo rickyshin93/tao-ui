@@ -25,6 +25,7 @@ import {
 } from '../../provider/tao-context';
 import { TaoPortalScope } from '../../provider/tao-provider';
 import { useIsMobile } from '../../utils/breakpoint';
+import { fieldBlur } from '../../utils/field-blur';
 import { useMobileTitle } from '../../utils/field-label';
 import { mergeRefs } from '../../utils/refs';
 import {
@@ -32,12 +33,14 @@ import {
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
+import { useNativeFormReset } from '../../utils/use-native-form-reset';
 import { Button } from '../button/button';
 import { Drawer } from '../drawer/drawer';
+import { getTimeColumns } from '../time-picker/time-units';
 import { CalendarGrid } from './calendar/calendar-grid';
 import { CalendarHeader } from './calendar/calendar-header';
 import { MonthGrid } from './calendar/month-grid';
-import { getTimeUnits, TimePanel } from './calendar/time-panel';
+import { TimePanel } from './calendar/time-panel';
 import { YearGrid } from './calendar/year-grid';
 import '../../theme/control.css';
 import './date-picker.css';
@@ -50,6 +53,7 @@ import {
   type PresetItem,
   type TimeConfig,
 } from './types';
+import { usePickerInput } from './use-picker-input';
 
 export type { PickerRef } from './types';
 
@@ -73,6 +77,7 @@ export interface DatePickerProps
   > {
   direction?: 'ltr' | 'rtl';
   id?: string;
+  onBlur?: React.FocusEventHandler<HTMLElement>;
   value?: Dayjs | null;
   defaultValue?: Dayjs | null;
   onChange?: (date: Dayjs | null, dateString: string) => void;
@@ -200,7 +205,10 @@ export const DatePicker = forwardRef(function DatePicker(
   );
   const resolvedValue = isValueControlled ? (value ?? null) : internalValue;
   const displayValue = formatValue(resolvedValue);
-  const [inputValue, setInputValue] = useState(displayValue);
+  const [inputValue, setInputValue] = usePickerInput(
+    displayValue,
+    resolvedDisabled,
+  );
   const emitChange = useCallback(
     (next: Dayjs | null, dateString: string) => {
       if (resolvedDisabled) return;
@@ -208,7 +216,13 @@ export const DatePicker = forwardRef(function DatePicker(
       if (!isValueControlled) setInternalValue(next);
       onChange?.(next, dateString);
     },
-    [displayValue, isValueControlled, onChange, resolvedDisabled],
+    [
+      displayValue,
+      isValueControlled,
+      onChange,
+      resolvedDisabled,
+      setInputValue,
+    ],
   );
 
   const [internalOpen, setInternalOpen] = useState(false);
@@ -223,17 +237,22 @@ export const DatePicker = forwardRef(function DatePicker(
     [isOpen, onOpenChange],
   );
 
-  useEffect(() => {
-    setInputValue(displayValue);
-  }, [displayValue]);
-
   const [viewDate, setViewDate] = useState<Dayjs>(
     () => resolvedValue ?? dayjs(),
   );
-  const [panelMode, setPanelMode] = useState<PanelMode>(
-    picker === 'year' ? 'year' : picker === 'month' ? 'month' : 'date',
-  );
+  const [panelMode, setPanelMode] = useState<PanelMode>(picker);
   const [timeScrollKey, setTimeScrollKey] = useState(0);
+  useNativeFormReset(
+    () => (isMobile ? mobileTriggerRef.current : inputRef.current)?.form,
+    () => {
+      const next = isValueControlled ? resolvedValue : (defaultValue ?? null);
+      if (!isValueControlled) setInternalValue(next);
+      setInputValue(formatValue(next));
+      setInternalOpen(false);
+      setPanelMode(picker);
+      setViewDate(next ?? dayjs());
+    },
+  );
   const typedValue = useMemo(() => {
     if (inputValue === displayValue || !inputValue.trim()) return null;
     const parsed = parsePickerDate(
@@ -246,25 +265,29 @@ export const DatePicker = forwardRef(function DatePicker(
   }, [inputValue, displayValue, fmt, dayjsLocale, numberLocale, isDateBlocked]);
   const panelValue = typedValue ?? resolvedValue;
 
-  // Reset panel state when opening, not on value updates while open.
-  const wasOpenRef = useRef(false);
+  const viewKey = isOpen
+    ? `${picker}:${resolvedValue?.format('YYYY-MM-DD') ?? ''}`
+    : null;
+  const openPicker = useRef<string | null>(null);
+  const browsing = useRef<PanelMode | null>(null);
+  const navigate = (date: Dayjs) => {
+    browsing.current = picker;
+    setViewDate(date);
+  };
   useEffect(() => {
-    if (isOpen && !wasOpenRef.current) {
-      setViewDate(resolvedValue ?? dayjs());
-      setPanelMode(
-        picker === 'year' ? 'year' : picker === 'month' ? 'month' : 'date',
-      );
+    if (!viewKey || browsing.current !== picker) browsing.current = null;
+    if (viewKey && openPicker.current !== viewKey && !browsing.current) {
+      setViewDate(panelValue ?? dayjs());
+      setPanelMode(picker);
       setTimeScrollKey((k) => k + 1);
     }
-    wasOpenRef.current = isOpen;
-  }, [isOpen, picker, resolvedValue]);
+    openPicker.current = viewKey;
+  }, [viewKey, picker, panelValue]);
 
   useEffect(() => {
     if (!typedValue) return;
     setViewDate(typedValue);
-    setPanelMode(
-      picker === 'year' ? 'year' : picker === 'month' ? 'month' : 'date',
-    );
+    setPanelMode(picker);
     setTimeScrollKey((k) => k + 1);
   }, [typedValue, picker]);
 
@@ -327,7 +350,7 @@ export const DatePicker = forwardRef(function DatePicker(
 
   const handleTimeChange = useCallback(
     (h: number, m: number, s: number) => {
-      const base = panelValue ?? dayjs();
+      const base = panelValue ?? dayjs().startOf('day');
       const result = base.hour(h).minute(m).second(s);
       if (resolvedDisabled || isDateBlocked(result)) return;
       emitChange(result, formatValue(result));
@@ -392,6 +415,7 @@ export const DatePicker = forwardRef(function DatePicker(
     numberLocale,
     formatValue,
     inputValue,
+    setInputValue,
     isValueControlled,
     isDateBlocked,
     emitChange,
@@ -399,7 +423,8 @@ export const DatePicker = forwardRef(function DatePicker(
   ]);
 
   const showTimePanel = !!(showTime && panelMode === 'date');
-  const timeUnits = getTimeUnits(fmt);
+  const timeUnits =
+    showTimePanel && getTimeColumns(fmt, dayjsLocale, undefined);
   const today = isOpen && showTimePanel ? dayjs() : null;
   const nowBlocked = today != null && isDateBlocked(today);
   const timeBlocked =
@@ -424,8 +449,11 @@ export const DatePicker = forwardRef(function DatePicker(
       <CalendarHeader
         viewDate={viewDate}
         panelMode={panelMode}
-        onViewDateChange={setViewDate}
-        onPanelModeChange={setPanelMode}
+        onViewDateChange={navigate}
+        onPanelModeChange={(mode) => {
+          browsing.current = picker;
+          setPanelMode(mode);
+        }}
       />
       <div data-tao-picker-body="">
         {panelMode === 'date' && (
@@ -433,7 +461,7 @@ export const DatePicker = forwardRef(function DatePicker(
             viewDate={viewDate}
             value={panelValue}
             onSelect={handleDateSelect}
-            onViewDateChange={setViewDate}
+            onViewDateChange={navigate}
             disabledDate={isPanelDateDisabled}
             minDate={minDate}
             maxDate={maxDate}
@@ -483,7 +511,7 @@ export const DatePicker = forwardRef(function DatePicker(
       className={isMobile ? classNames?.popup : undefined}
       style={isMobile ? styles?.popup : undefined}
     >
-      {showTimePanel ? (
+      {timeUnits ? (
         <div data-tao-picker-datetime="">
           <div data-tao-picker-date-side="">{datePanel}</div>
           <div data-tao-picker-time="">
@@ -593,10 +621,13 @@ export const DatePicker = forwardRef(function DatePicker(
     const popup = popupRef.current;
     const target =
       popup?.querySelector<HTMLButtonElement>(
+        '[data-tao-calendar-date][data-tao-selected]:not(:disabled)',
+      ) ??
+      popup?.querySelector<HTMLButtonElement>(
         '[data-tao-calendar-cell-button][tabindex="0"]:not(:disabled)',
       ) ??
       popup?.querySelector<HTMLButtonElement>(
-        'button[aria-pressed="true"]:not(:disabled)',
+        '[data-tao-calendar-date]:not(:disabled)',
       ) ??
       popup?.querySelector<HTMLButtonElement>('button:not(:disabled)');
     target?.focus();
@@ -614,6 +645,7 @@ export const DatePicker = forwardRef(function DatePicker(
   const mobileTrigger = (
     <button
       ref={mergedMobileRef}
+      onBlur={isOpen ? undefined : props.onBlur}
       dir={direction}
       id={props.id}
       {...controlAria}
@@ -648,6 +680,7 @@ export const DatePicker = forwardRef(function DatePicker(
     // biome-ignore lint/a11y/useKeyWithClickEvents: the inputs handle keyboard interaction.
     <div
       ref={directionRef}
+      onBlur={fieldBlur(props.onBlur, () => popupRef.current)}
       dir={direction}
       data-tao-control=""
       data-tao-picker-trigger=""
@@ -680,7 +713,7 @@ export const DatePicker = forwardRef(function DatePicker(
         onBlur={(event) => {
           if (
             event.relatedTarget instanceof HTMLElement &&
-            event.relatedTarget.closest('[data-tao-picker-dropdown]')
+            popupRef.current?.contains(event.relatedTarget)
           ) {
             return;
           }
@@ -731,6 +764,10 @@ export const DatePicker = forwardRef(function DatePicker(
           <Popover.Content
             id={popupId}
             ref={popupRef}
+            onBlur={fieldBlur(
+              props.onBlur,
+              () => inputRef.current?.parentElement,
+            )}
             aria-label={
               props['aria-label'] ??
               (showTime ? ctx.locale.dateTime : defaultPlaceholder)

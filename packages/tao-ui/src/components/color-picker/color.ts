@@ -80,7 +80,10 @@ const NAMED: Record<string, string> = Object.fromEntries(
 
 const clamp = (value: number, max: number) =>
   Math.min(max, Math.max(0, Number.isFinite(value) ? value : 0));
-const num = (value: unknown) => Number(value) || 0;
+const num = (value: unknown, scale = 1) =>
+  typeof value === 'string' && value.endsWith('%')
+    ? (Number(value.slice(0, -1)) / 100) * scale
+    : Number(value) || 0;
 const alphaOf = (value: unknown) => (value === undefined ? 1 : num(value));
 
 function fromRgb(r: number, g: number, b: number, a: number): Channels {
@@ -142,32 +145,33 @@ function fromHex(hex: string) {
 
 function parseString(input: string): Channels {
   const text = input.trim().toLowerCase();
-  if (/^#?[\da-f]{3,8}$/.test(text)) return fromHex(text.replace('#', ''));
+  if (/^#?(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/.test(text))
+    return fromHex(text.replace('#', ''));
   if (text === 'transparent') return fromRgb(0, 0, 0, 0);
   if (NAMED[text])
     return fromHex(
       Number.parseInt(NAMED[text], 36).toString(16).padStart(6, '0'),
     );
-  const isRgb = text.startsWith('rgb');
-  const tokens =
-    text
-      .replace(/^[^(]*\((.*)/, '$1')
-      .replace(/\).*/, '')
-      .match(/\d*\.?\d+%?/g) ?? [];
-  const [x, y, z] = [0, 1, 2].map((index) => {
-    const token = tokens[index] ?? '0';
-    const value = Number.parseFloat(token);
-    if (isRgb) return token.endsWith('%') ? (value / 100) * 255 : value;
-    return index === 0 ? value : value / 100;
-  });
-  const a = tokens[3]
-    ? Number.parseFloat(tokens[3]) / (tokens[3].endsWith('%') ? 100 : 1)
-    : 1;
-  if (isRgb) return fromRgb(x, y, z, a);
-  if (text.startsWith('hsl')) return fromHsl(x, y, z, a);
-  if (text.startsWith('hsb') || text.startsWith('hsv'))
-    return fromHsv(x, y, z, a);
-  return fromRgb(0, 0, 0, 1);
+  const match = /^(rgb|hsl|hsb|hsv)a?\(([^)]*)\)$/.exec(text);
+  if (!match) return fromRgb(0, 0, 0, 1);
+  const [x, y, z, alpha] = match[2].trim().split(/[\s,/]+/);
+  const a = alphaOf(alpha);
+  if (match[1] === 'rgb')
+    return fromRgb(num(x, 255), num(y, 255), num(z, 255), a);
+  const degrees = x.endsWith('turn')
+    ? 360
+    : x.endsWith('grad')
+      ? 0.9
+      : x.endsWith('rad')
+        ? 180 / Math.PI
+        : 1;
+  const convert = match[1] === 'hsl' ? fromHsl : fromHsv;
+  return convert(
+    Number.parseFloat(x) * degrees,
+    Number.parseFloat(y) / 100,
+    Number.parseFloat(z) / 100,
+    a,
+  );
 }
 
 function parse(input: unknown): Channels {
@@ -177,7 +181,8 @@ function parse(input: unknown): Channels {
   const value = (input ?? {}) as Record<string, unknown>;
   const has = (keys: string) => [...keys].every((key) => key in value);
   const a = alphaOf(value.a);
-  if (has('rgb')) return fromRgb(num(value.r), num(value.g), num(value.b), a);
+  if (has('rgb'))
+    return fromRgb(num(value.r, 255), num(value.g, 255), num(value.b, 255), a);
   if (has('hsl')) return fromHsl(num(value.h), num(value.s), num(value.l), a);
   if (has('hsb')) return fromHsv(num(value.h), num(value.s), num(value.b), a);
   if (has('hsv')) return fromHsv(num(value.h), num(value.s), num(value.v), a);
@@ -212,8 +217,8 @@ export class Color {
       base = first ? { rgb: first.rgb, hsv: first.hsv } : parse('transparent');
       this.cleared = value.length === 0;
     } else {
-      base = parse(value || 'transparent');
-      this.cleared = !value;
+      this.cleared = value == null || value === '';
+      base = parse(this.cleared ? 'transparent' : value);
     }
     this.rgb = { ...base.rgb };
     this.hsv = { ...base.hsv };

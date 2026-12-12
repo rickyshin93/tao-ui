@@ -30,7 +30,7 @@ test.each(['OK', 'Cancel'] as const)(
         <button type="button">Trigger</button>
       </Popconfirm>,
     );
-    fireEvent.click(screen.getByRole('button', { name: action, exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: action }));
     expect(events).toEqual([
       'click',
       action === 'OK' ? 'confirm' : 'cancel',
@@ -68,7 +68,7 @@ test.each(['OK', 'Cancel'] as const)(
         <button type="button">Trigger</button>
       </Popconfirm>,
     );
-    fireEvent.click(screen.getByRole('button', { name: action, exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: action }));
     expect(onAction).not.toHaveBeenCalled();
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(document.querySelector('[data-tao-popover]')).toHaveAttribute(
@@ -100,7 +100,7 @@ test('Popconfirm inherits disabled and a local false override enables its action
     </TaoProvider>,
   );
   fireEvent.click(screen.getByRole('button', { name: 'Trigger' }));
-  const ok = screen.getByRole('button', { name: 'OK', exact: true });
+  const ok = screen.getByRole('button', { name: 'OK' });
   expect(ok).not.toBeDisabled();
   fireEvent.click(ok);
   expect(onConfirm).toHaveBeenCalledTimes(1);

@@ -103,7 +103,6 @@ export const InputNumber = forwardRef(function InputNumber(
       variant={variant}
       error={error}
       status={status}
-      disabled={disabled}
       placeholder={placeholder}
       id={id}
       name={name}

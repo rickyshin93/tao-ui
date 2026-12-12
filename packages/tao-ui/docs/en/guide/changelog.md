@@ -7,6 +7,18 @@ description: Version history for @rockshin/tao-ui, including CSS imports, browse
 
 User-facing changes for `@rockshin/tao-ui`, listed by release. Dates use UTC+8.
 
+## 0.3.1
+
+2026-12-13
+
+- Fix Form async validation, dynamic lists, field subscriptions and native form resets, and reduce the cost of reading form values while typing.
+- Fix date and time picker drafts, blur validation and disabled times, as well as numeric input grouping and precision.
+- Fix selection state, mobile drafts and locked-option interactions in Select, TreeSelect, Cascader and Transfer.
+- Fix pagination bounds, table selection and list positioning, plus editing and interaction issues in Slider, Upload, AutoComplete, Mentions and other components.
+- Fix state, layout and keyboard interactions in Calendar, Carousel, ColorPicker, Image, Rate and Tour.
+
+[Compare changes](https://github.com/rickyshin93/tao-ui/compare/v0.3.0...v0.3.1)
+
 ## 0.3.0
 
 2026-12-11

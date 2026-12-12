@@ -1,9 +1,11 @@
 import { type MouseEvent, useState } from 'react';
 import { useTaoConfig } from '../../provider/tao-provider';
+import { typedKey } from '../../utils/typed-key';
 import { Checkbox } from '../checkbox/checkbox';
 import { DropdownCore as Dropdown } from '../dropdown/dropdown-core';
 import { Empty } from '../empty/empty';
 import { ListPaginationControl } from '../list/list-pagination';
+import { getPageBounds } from '../pagination/page-bounds';
 import { ChevronDownIcon } from '../select/select-icons';
 import { TransferSearch } from './transfer-parts';
 import type {
@@ -101,9 +103,10 @@ export function TransferList<T extends TransferItem>(
           : renderedText.includes(search)),
     );
   const filteredItems = renderedItems.map(({ item }) => item);
-  const current = Math.max(
-    1,
-    Math.min(page, Math.ceil(renderedItems.length / pageSize)),
+  const { boundedCurrent: current } = getPageBounds(
+    renderedItems.length,
+    pageSize,
+    page,
   );
   if (pagination && page !== current) setPage(current);
   const pageItems = pagination
@@ -260,7 +263,7 @@ export function TransferList<T extends TransferItem>(
             {pageItems.length ? (
               pageItems.map(({ item, renderedEl, renderedText, labelText }) => (
                 <li
-                  key={item.key}
+                  key={typedKey(item.key!)}
                   data-tao-transfer-item=""
                   data-tao-disabled={disabled || item.disabled ? '' : undefined}
                   data-tao-checked={

@@ -77,6 +77,7 @@ import type {
   TreeNodeProps,
   UseTreeConfig,
 } from './tree-types';
+import { scrollToRow } from './scroll-to-row';
 import { getScrollTopForIndex, getVirtualRange } from './virtual-list';
 import './tree.css';
 
@@ -302,6 +303,20 @@ function isLeafNode(
   );
 }
 
+function isTitleControl(event: MouseEvent<HTMLElement>) {
+  if (
+    event.defaultPrevented ||
+    !event.currentTarget.contains(event.target as Node)
+  )
+    return true;
+  const control =
+    event.target instanceof Element &&
+    event.target.closest(
+      'button, a[href], input, textarea, select, label, summary, [contenteditable="true"], [role="button"]',
+    );
+  return !!control && event.currentTarget.contains(control);
+}
+
 function sameKeys(a: readonly Key[], b: readonly Key[]) {
   return a.length === b.length && a.every((key, i) => key === b[i]);
 }
@@ -416,20 +431,25 @@ export const TreeView = forwardRef(function TreeView(
         : props.defaultExpandedKeys;
     return [];
   });
+  const expandEntities =
+    autoExpandParent && props.expandedKeys ? entities : undefined;
   const [expandedSync, setExpandedSync] = useState(() => ({
     source: props.expandedKeys,
     auto: autoExpandParent,
+    expandEntities,
     value: innerExpanded,
   }));
   let syncedExpanded = expandedSync;
   if (
     props.expandedKeys !== undefined &&
     (expandedSync.source !== props.expandedKeys ||
-      expandedSync.auto !== autoExpandParent)
+      expandedSync.auto !== autoExpandParent ||
+      expandedSync.expandEntities !== expandEntities)
   ) {
     syncedExpanded = {
       source: props.expandedKeys,
       auto: autoExpandParent,
+      expandEntities,
       value: autoExpandParent
         ? conductExpandParent(props.expandedKeys, entities)
         : props.expandedKeys,
@@ -594,6 +614,7 @@ export const TreeView = forwardRef(function TreeView(
     entity: TreeEntity<AnyNode>,
     nativeEvent?: MouseEvent | KeyboardEvent,
   ) => {
+    if (disabled) return;
     const key = entity.key;
     const target = !hasKey(expandedKeys, key);
     const next = target ? arrAdd(expandedKeys, key) : arrDel(expandedKeys, key);
@@ -830,9 +851,13 @@ export const TreeView = forwardRef(function TreeView(
     const row = list.querySelector<HTMLElement>(
       `[data-tao-tree-index="${index}"]`,
     );
-    row?.scrollIntoView?.({
-      block: align === 'top' ? 'start' : align === 'bottom' ? 'end' : 'nearest',
-    });
+    if (!row) return;
+    if (height) scrollToRow(list, row, align, offset);
+    else
+      row.scrollIntoView?.({
+        block:
+          align === 'top' ? 'start' : align === 'bottom' ? 'end' : 'nearest',
+      });
   };
   const scrollToKey = (
     key: Key,
@@ -1155,7 +1180,9 @@ export const TreeView = forwardRef(function TreeView(
     const lastLeaf = !!state.isLeaf && row.isEnd[row.isEnd.length - 1];
 
     const onContentClick = (event: MouseEvent<HTMLSpanElement>) => {
+      if (isTitleControl(event)) return;
       props.onClick?.(event, eventNode(entity));
+      if (event.defaultPrevented) return;
       if (
         expandAction === 'click' &&
         !state.isLeaf &&
@@ -1253,8 +1280,13 @@ export const TreeView = forwardRef(function TreeView(
           title={typeof title === 'string' ? title : undefined}
           onClick={onContentClick}
           onDoubleClick={(event) => {
+            if (isTitleControl(event)) return;
             props.onDoubleClick?.(event, eventNode(entity));
-            if (expandAction === 'doubleClick' && !state.isLeaf)
+            if (
+              !event.defaultPrevented &&
+              expandAction === 'doubleClick' &&
+              !state.isLeaf
+            )
               toggleExpand(entity, event);
           }}
           onContextMenu={(event) => {
@@ -1307,10 +1339,13 @@ export const TreeView = forwardRef(function TreeView(
           count: flattenNodes.length,
         })
       : null;
+  const renderedRows = range
+    ? flattenNodes.slice(range.start, range.end)
+    : flattenNodes;
   const activeRow =
     activeKey === null
       ? undefined
-      : flattenNodes.find((row) => String(row.key) === String(activeKey));
+      : renderedRows.find((row) => String(row.key) === String(activeKey));
 
   const rootMergedRef = useMemo(
     () => mergeRefs(rootRef, directionRef),
@@ -1340,6 +1375,7 @@ export const TreeView = forwardRef(function TreeView(
       <div
         ref={listRef}
         role="tree"
+        id={internals?.itemIdPrefix}
         {...ariaProps}
         aria-multiselectable={multiple || undefined}
         aria-activedescendant={
@@ -1363,7 +1399,11 @@ export const TreeView = forwardRef(function TreeView(
           if (isVirtual) setScrollTop(event.currentTarget.scrollTop);
           props.onScroll?.(event);
         }}
-        onKeyDown={handleKeyDown}
+        onKeyDown={(event) => {
+          if (event.defaultPrevented || event.target !== event.currentTarget)
+            props.onKeyDown?.(event);
+          else handleKeyDown(event);
+        }}
         onMouseDown={(event) => {
           mouseFocus.current = true;
           props.onMouseDown?.(event);
@@ -1400,9 +1440,9 @@ export const TreeView = forwardRef(function TreeView(
                 transform: `translateY(${range.offsetTop}px)`,
               }}
             >
-              {flattenNodes
-                .slice(range.start, range.end)
-                .map((row, offset) => renderRow(row, range.start + offset))}
+              {renderedRows.map((row, offset) =>
+                renderRow(row, range.start + offset),
+              )}
             </div>
           </div>
         ) : (

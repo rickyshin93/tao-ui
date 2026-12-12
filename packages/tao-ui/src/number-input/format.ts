@@ -40,10 +40,12 @@ export function parse(display: string, opts: NumberFormatOptions): string {
 
   let cleaned = '';
   let seenDecimal = false;
-  const { decimalSeparator } = opts;
+  const { decimalSeparator, thousandsSeparator } = opts;
   for (let index = 0; index < body.length; index++) {
     const ch = body[index];
-    if (decimalSeparator && body.startsWith(decimalSeparator, index)) {
+    if (thousandsSeparator && body.startsWith(thousandsSeparator, index)) {
+      index += thousandsSeparator.length - 1;
+    } else if (decimalSeparator && body.startsWith(decimalSeparator, index)) {
       if (!seenDecimal) cleaned += '.';
       seenDecimal = true;
       index += decimalSeparator.length - 1;
@@ -53,7 +55,7 @@ export function parse(display: string, opts: NumberFormatOptions): string {
       !seenDecimal &&
       opts.allowAsciiDecimal &&
       ch === '.' &&
-      opts.thousandsSeparator !== '.'
+      thousandsSeparator !== '.'
     ) {
       cleaned += '.';
       seenDecimal = true;

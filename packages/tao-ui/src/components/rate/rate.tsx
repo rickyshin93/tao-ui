@@ -26,6 +26,7 @@ import {
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
+import { useNativeFormReset } from '../../utils/use-native-form-reset';
 import { Tooltip, type TooltipProps } from '../tooltip/tooltip';
 import './rate.css';
 
@@ -137,8 +138,18 @@ export const Rate = forwardRef<RateRef, RateProps>((props, ref) => {
   const controlled = 'value' in props;
   const [internalValue, setInternalValue] = useState(defaultValue ?? 0);
   const [hoverValue, setHoverValue] = useState<number | null>(null);
+  if (hoverValue !== null && (locked || hoverValue > count))
+    setHoverValue(null);
   const [focused, setFocused] = useState(false);
   const listRef = useRef<HTMLUListElement>(null);
+
+  useNativeFormReset(
+    () => listRef.current?.closest('form'),
+    () => {
+      setHoverValue(null);
+      if (!controlled) setInternalValue(defaultValue ?? 0);
+    },
+  );
 
   const selectedValue = Math.min(
     count,
@@ -162,6 +173,7 @@ export const Rate = forwardRef<RateRef, RateProps>((props, ref) => {
   );
 
   const commitValue = (next: number) => {
+    setHoverValue(null);
     const bounded = Math.min(count, Math.max(0, next));
     if (!controlled) setInternalValue(bounded);
     onChange?.(bounded);
@@ -182,7 +194,6 @@ export const Rate = forwardRef<RateRef, RateProps>((props, ref) => {
     if (locked) return;
     const starVal = getStarValue(index, event);
     const shouldClear = allowClear && starVal === selectedValue;
-    setHoverValue(null);
     commitValue(shouldClear ? 0 : starVal);
   };
 
@@ -197,7 +208,7 @@ export const Rate = forwardRef<RateRef, RateProps>((props, ref) => {
 
   const handleListKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
     onKeyDown?.(event);
-    if (locked || !keyboard) return;
+    if (locked || !keyboard || event.defaultPrevented) return;
     const isRtl = direction === 'rtl';
     const step = allowHalf ? 0.5 : 1;
     const increase = isRtl
@@ -208,10 +219,10 @@ export const Rate = forwardRef<RateRef, RateProps>((props, ref) => {
       : event.key === 'ArrowLeft';
     if (increase) {
       event.preventDefault();
-      commitValue(selectedValue + step);
+      if (selectedValue < count) commitValue(selectedValue + step);
     } else if (decrease) {
       event.preventDefault();
-      commitValue(selectedValue - step);
+      if (selectedValue > 0) commitValue(selectedValue - step);
     }
   };
 

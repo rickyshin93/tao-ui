@@ -95,9 +95,10 @@ test('List settles uncontrolled pagination when its data shrinks and later grows
     <List dataSource={data} pagination={pagination} renderItem={renderItem} />,
   );
   expect(screen.getByText('Item 1')).toBeInTheDocument();
-  expect(
-    screen.getByRole('button', { name: 'Page 1', exact: true }),
-  ).toHaveAttribute('aria-current', 'page');
+  expect(screen.getByRole('button', { name: 'Page 1' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
   expect(onChange).not.toHaveBeenCalled();
 });
 
@@ -116,4 +117,40 @@ test('controlled List pagination preserves the requested page when data is resto
     <List dataSource={data} pagination={pagination} renderItem={renderItem} />,
   );
   expect(screen.getByText('Item 11')).toBeInTheDocument();
+});
+
+test('List fails before slicing data with invalid page numbers or sizes', () => {
+  const view = (pagination: {
+    pageSize?: number;
+    defaultCurrent?: number;
+    total?: number;
+  }) => <List dataSource={['one']} pagination={pagination} />;
+  expect(() => render(view({ pageSize: 0 }))).toThrow(
+    'Pagination pageSize must be a positive integer',
+  );
+  expect(() => render(view({ defaultCurrent: NaN }))).toThrow(
+    'Pagination current page must be a safe integer',
+  );
+  expect(() => render(view({ total: 1.5 }))).toThrow(
+    'Pagination total must be a non-negative safe integer',
+  );
+});
+
+test('page-local indexes do not transfer an unkeyed editor to a different record', () => {
+  render(
+    <List
+      dataSource={['Alice', 'Bob']}
+      pagination={{ pageSize: 1 }}
+      renderItem={(name) => (
+        <List.Item>
+          <input aria-label={name} defaultValue="" />
+        </List.Item>
+      )}
+    />,
+  );
+  fireEvent.change(screen.getByLabelText('Alice'), {
+    target: { value: 'Alice draft' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Page 2' }));
+  expect(screen.getByLabelText('Bob')).toHaveValue('');
 });

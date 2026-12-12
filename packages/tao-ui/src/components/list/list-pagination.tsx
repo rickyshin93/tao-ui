@@ -11,6 +11,7 @@ import {
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
+import { isValidPageSize } from '../pagination/page-bounds';
 import { Select, type SelectProps } from '../select/select';
 import './list-pagination.css';
 
@@ -99,6 +100,20 @@ export interface ListPagination {
     | ((info: { props: ListPagination }) => SemanticStyles<'root' | 'item'>);
 }
 
+function parsePage(text: string) {
+  const trimmed = text.trim();
+  const page = Number(trimmed);
+  return /^\d+$/.test(trimmed) && Number.isSafeInteger(page) ? page : undefined;
+}
+
+function isEnter(event: KeyboardEvent<HTMLInputElement>) {
+  return (
+    event.key === 'Enter' &&
+    !event.nativeEvent.isComposing &&
+    event.keyCode !== 229
+  );
+}
+
 function buildPageList(
   current: number,
   totalPages: number,
@@ -172,6 +187,15 @@ export function ListPaginationControl(props: ListPagination) {
 
   const [jumpText, setJumpText] = useState('');
   const [simpleInput, setSimpleInput] = useState<string | null>(null);
+  const [previous, setPrevious] = useState({ current, resolvedPageSize });
+  if (
+    previous.current !== current ||
+    previous.resolvedPageSize !== resolvedPageSize
+  ) {
+    setPrevious({ current, resolvedPageSize });
+    setJumpText('');
+    setSimpleInput(null);
+  }
 
   if (hideOnSinglePage && totalPages <= 1) return null;
 
@@ -188,25 +212,33 @@ export function ListPaginationControl(props: ListPagination) {
     jump_to: contextLocale.messages.jumpTo,
     jump_to_confirm: contextLocale.messages.jumpToConfirm,
     page: contextLocale.messages.pageUnit,
-    prev_page: contextLocale.messages.previousPage,
-    next_page: contextLocale.messages.nextPage,
+    prev_page: contextLocale.previous,
+    next_page: contextLocale.next,
     page_size: contextLocale.messages.pageSize,
     prev_5: contextLocale.messages.previousPages,
     next_5: contextLocale.messages.nextPages,
+    prev_3: contextLocale.messages.previousPages,
+    next_3: contextLocale.messages.nextPages,
     ...locale,
   };
 
   const goToPage = (nextPage: number, nextSize = resolvedPageSize) => {
-    if (isDisabled) return;
+    if (isDisabled || !Number.isSafeInteger(nextPage)) return;
     const maxPages = Math.max(1, Math.ceil(total / nextSize));
     const bounded = Math.min(maxPages, Math.max(1, nextPage));
-    if (props.current === undefined) setInnerCurrent(bounded);
     setSimpleInput(null);
+    if (bounded === current && nextSize === resolvedPageSize) return;
+    if (props.current === undefined) setInnerCurrent(bounded);
     onChange?.(bounded, nextSize);
   };
 
   const handleSizeChange = (nextSize: number) => {
-    if (isDisabled || !Number.isFinite(nextSize) || nextSize < 1) return;
+    if (
+      isDisabled ||
+      !isValidPageSize(nextSize) ||
+      nextSize === resolvedPageSize
+    )
+      return;
     const maxPages = Math.max(1, Math.ceil(total / nextSize));
     const bounded = Math.min(maxPages, Math.max(1, current));
     if (props.pageSize === undefined) setInnerPageSize(nextSize);
@@ -228,12 +260,12 @@ export function ListPaginationControl(props: ListPagination) {
           type === 'page'
             ? contextLocale.messages.page(page)
             : type === 'prev'
-              ? contextLocale.previous
+              ? mergedLocale.prev_page
               : type === 'next'
-                ? contextLocale.next
+                ? mergedLocale.next_page
                 : type === 'jump-prev'
-                  ? contextLocale.messages.previousPages
-                  : contextLocale.messages.nextPages
+                  ? mergedLocale[showLessItems ? 'prev_3' : 'prev_5']
+                  : mergedLocale[showLessItems ? 'next_3' : 'next_5']
         }
         aria-current={type === 'page' && page === current ? 'page' : undefined}
         disabled={disabledButton}
@@ -253,13 +285,12 @@ export function ListPaginationControl(props: ListPagination) {
     return itemRender ? itemRender(page, type, defaultEl) : defaultEl;
   };
 
-  const parsedSizeOptions = pageSizeOptions.map((opt) => {
-    const num = Number(opt);
-    return {
-      value: num,
-      label: `${num} ${mergedLocale.items_per_page}`,
-    };
-  });
+  const sizes = pageSizeOptions.map(Number);
+  if (!sizes.includes(resolvedPageSize)) sizes.push(resolvedPageSize);
+  const parsedSizeOptions = sizes.map((value) => ({
+    value,
+    label: `${value} ${mergedLocale.items_per_page}`,
+  }));
 
   const shouldShowSizeChanger =
     showSizeChanger === undefined
@@ -268,14 +299,12 @@ export function ListPaginationControl(props: ListPagination) {
         ? true
         : showSizeChanger;
 
+  const goButton =
+    typeof showQuickJumper === 'object' && showQuickJumper.goButton;
   const commitQuickJump = () => {
-    const parsed = Number.parseInt(jumpText.trim(), 10);
+    const parsed = parsePage(jumpText);
     setJumpText('');
-    if (!Number.isNaN(parsed)) goToPage(parsed);
-  };
-
-  const handleQuickJumpKey = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter') commitQuickJump();
+    if (parsed !== undefined) goToPage(parsed);
   };
 
   const isSimpleReadOnly = typeof simple === 'object' && !!simple.readOnly;
@@ -288,7 +317,7 @@ export function ListPaginationControl(props: ListPagination) {
   const renderSizeChanger = () => {
     if (!shouldShowSizeChanger) return null;
     const info: ListPaginationSizeChangerInfo = {
-      disabled: isDisabled,
+      disabled: isDisabled || !!selectProps.disabled,
       size: resolvedPageSize,
       quickGo: goToPage,
       onSizeChange: handleSizeChange,
@@ -375,12 +404,10 @@ export function ListPaginationControl(props: ListPagination) {
                 value={simpleInput ?? String(current)}
                 onChange={(event) => setSimpleInput(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    const parsed = Number.parseInt(
-                      (simpleInput ?? '').trim(),
-                      10,
-                    );
-                    if (!Number.isNaN(parsed)) goToPage(parsed);
+                  if (isEnter(event)) {
+                    event.preventDefault();
+                    const parsed = parsePage(simpleInput ?? '');
+                    if (parsed !== undefined) goToPage(parsed);
                     else setSimpleInput(null);
                   }
                 }}
@@ -447,26 +474,45 @@ export function ListPaginationControl(props: ListPagination) {
                 {mergedLocale.jump_to}
                 <input
                   type="text"
+                  aria-label={mergedLocale.jump_to}
                   disabled={isDisabled}
                   value={jumpText}
                   onChange={(event) => setJumpText(event.target.value)}
-                  onKeyUp={handleQuickJumpKey}
-                  onBlur={commitQuickJump}
+                  onKeyDown={(event) => {
+                    if (isEnter(event)) event.preventDefault();
+                  }}
+                  onKeyUp={(event) => {
+                    if (isEnter(event)) commitQuickJump();
+                  }}
+                  onBlur={(event) => {
+                    if (goButton) return;
+                    const next = event.relatedTarget;
+                    if (
+                      next instanceof Element &&
+                      next.matches('[data-tao-list-page-button]') &&
+                      event.currentTarget
+                        .closest('[data-tao-list-pages]')
+                        ?.contains(next)
+                    ) {
+                      setJumpText('');
+                      return;
+                    }
+                    commitQuickJump();
+                  }}
                 />
                 {mergedLocale.page}
-                {typeof showQuickJumper === 'object' &&
-                  showQuickJumper.goButton && (
-                    <button
-                      type="button"
-                      className={`${prefixCls}-options-quick-jumper-button`}
-                      disabled={isDisabled}
-                      onClick={commitQuickJump}
-                    >
-                      {showQuickJumper.goButton === true
-                        ? mergedLocale.jump_to_confirm
-                        : showQuickJumper.goButton}
-                    </button>
-                  )}
+                {goButton && (
+                  <button
+                    type="button"
+                    className={`${prefixCls}-options-quick-jumper-button`}
+                    disabled={isDisabled}
+                    onClick={commitQuickJump}
+                  >
+                    {goButton === true
+                      ? mergedLocale.jump_to_confirm
+                      : goButton}
+                  </button>
+                )}
               </div>
             )}
           </li>

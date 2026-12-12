@@ -50,7 +50,7 @@ test('a custom preview handler replaces URL navigation', () => {
 test('local picture-card files open an image preview without an uploaded URL', async () => {
   const file = Object.assign(
     new File([new Uint8Array([1, 2, 3])], 'local.png', { type: 'image/png' }),
-    { uid: 'local' },
+    { uid: 'local', lastModifiedDate: new Date() },
   );
   render(
     <Upload

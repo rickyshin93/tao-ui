@@ -25,6 +25,7 @@ import {
 } from '../../provider/tao-context';
 import { TaoPortalScope } from '../../provider/tao-provider';
 import { useIsMobile } from '../../utils/breakpoint';
+import { fieldBlur } from '../../utils/field-blur';
 import { useMobileTitle } from '../../utils/field-label';
 import { mergeRefs } from '../../utils/refs';
 import {
@@ -32,6 +33,7 @@ import {
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
+import { useNativeFormReset } from '../../utils/use-native-form-reset';
 import { Button } from '../button/button';
 import { Drawer } from '../drawer/drawer';
 import { CalendarGrid } from './calendar/calendar-grid';
@@ -47,6 +49,7 @@ import {
   type PickerRef,
   type RangePresetItem,
 } from './types';
+import { usePickerInput } from './use-picker-input';
 
 type RangeValue = [Dayjs | null, Dayjs | null] | null;
 type RangeInteraction =
@@ -83,6 +86,7 @@ export interface RangePickerProps
   > {
   direction?: 'ltr' | 'rtl';
   id?: string;
+  onBlur?: React.FocusEventHandler<HTMLElement>;
   value?: RangeValue;
   defaultValue?: [Dayjs | null, Dayjs | null];
   onChange?: (dates: RangeValue, dateStrings: [string, string]) => void;
@@ -270,7 +274,13 @@ export const RangePicker = forwardRef(function RangePicker(
     phase: 'idle',
     activeInput: defaultActiveInput,
   });
-  if (interaction.phase !== 'idle' && (startDisabled || endDisabled)) {
+  const mode = withTime ? 'datetime' : picker;
+  const [draftMode, setDraftMode] = useState(mode);
+  if (
+    draftMode !== mode ||
+    (interaction.phase !== 'idle' && (startDisabled || endDisabled))
+  ) {
+    setDraftMode(mode);
     setInteraction({ phase: 'idle', activeInput: defaultActiveInput });
     setTimeDraft(undefined);
   }
@@ -304,9 +314,18 @@ export const RangePicker = forwardRef(function RangePicker(
   const [viewDateStart, setViewDateStart] = useState<Dayjs>(
     () => resolvedValue?.[0] ?? resolvedValue?.[1] ?? dayjs(),
   );
-  const wasOpenRef = useRef(false);
+  const viewKey = isOpen
+    ? `${picker}:${resolvedValue?.[0]?.format('YYYY-MM-DD') ?? ''}:${resolvedValue?.[1]?.format('YYYY-MM-DD') ?? ''}`
+    : null;
+  const openView = useRef<string | null>(null);
+  const browsing = useRef<typeof picker | null>(null);
+  const navigate = (date: Dayjs) => {
+    browsing.current = picker;
+    setViewDateStart(date);
+  };
   useEffect(() => {
-    if (isOpen && !wasOpenRef.current) {
+    if (!viewKey || browsing.current !== picker) browsing.current = null;
+    if (viewKey && openView.current !== viewKey && !browsing.current) {
       const openAtEnd =
         !endDisabled && (startDisabled || interaction.activeInput === 'end');
       setViewDateStart(
@@ -316,9 +335,10 @@ export const RangePicker = forwardRef(function RangePicker(
           dayjs(),
       );
     }
-    wasOpenRef.current = isOpen;
+    openView.current = viewKey;
   }, [
-    isOpen,
+    viewKey,
+    picker,
     resolvedValue,
     interaction.activeInput,
     startDisabled,
@@ -487,11 +507,26 @@ export const RangePicker = forwardRef(function RangePicker(
 
   const displayStart = formatValue(rangeStart);
   const displayEnd = formatValue(rangeEnd);
-  const [inputStart, setInputStart] = useState(displayStart);
-  const [inputEnd, setInputEnd] = useState(displayEnd);
+  const [inputStart, setInputStart] = usePickerInput(
+    displayStart,
+    startDisabled,
+  );
+  const [inputEnd, setInputEnd] = usePickerInput(displayEnd, endDisabled);
 
-  useEffect(() => setInputStart(displayStart), [displayStart]);
-  useEffect(() => setInputEnd(displayEnd), [displayEnd]);
+  useNativeFormReset(
+    () => (isMobile ? mobileTriggerRef.current : startInputRef.current)?.form,
+    () => {
+      const next = isValueControlled ? resolvedValue : (defaultValue ?? null);
+      if (!isValueControlled) setInternalValue(next);
+      setTimeDraft(undefined);
+      setInteraction({ phase: 'idle', activeInput: defaultActiveInput });
+      setInputStart(formatValue(next?.[0]));
+      setInputEnd(formatValue(next?.[1]));
+      setInternalOpen(false);
+      setKeyboardFocusRequested(false);
+      setViewDateStart(next?.[0] ?? next?.[1] ?? dayjs());
+    },
+  );
 
   const editingStart = interaction.activeInput === 'start';
   const typedText = (editingStart ? inputStart : inputEnd).trim();
@@ -608,6 +643,8 @@ export const RangePicker = forwardRef(function RangePicker(
       formatValue,
       inputEnd,
       inputStart,
+      setInputStart,
+      setInputEnd,
       isValueControlled,
       rangeEnd,
       rangeStart,
@@ -681,9 +718,7 @@ export const RangePicker = forwardRef(function RangePicker(
             <button
               type="button"
               data-tao-calendar-nav-btn=""
-              onClick={() =>
-                setViewDateStart(viewDateStart.subtract(1, 'year'))
-              }
+              onClick={() => navigate(viewDateStart.subtract(1, 'year'))}
               aria-label={ctx.locale.previousYear}
             >
               <DoubleLeftIcon />
@@ -693,7 +728,7 @@ export const RangePicker = forwardRef(function RangePicker(
             type="button"
             data-tao-calendar-nav-btn=""
             onClick={() =>
-              setViewDateStart(viewDateStart.subtract(panelStep, panelUnit))
+              navigate(viewDateStart.subtract(panelStep, panelUnit))
             }
             aria-label={
               picker === 'date'
@@ -714,9 +749,7 @@ export const RangePicker = forwardRef(function RangePicker(
           <button
             type="button"
             data-tao-calendar-nav-btn=""
-            onClick={() =>
-              setViewDateStart(viewDateStart.add(panelStep, panelUnit))
-            }
+            onClick={() => navigate(viewDateStart.add(panelStep, panelUnit))}
             aria-label={
               picker === 'date'
                 ? ctx.locale.nextMonth
@@ -731,7 +764,7 @@ export const RangePicker = forwardRef(function RangePicker(
             <button
               type="button"
               data-tao-calendar-nav-btn=""
-              onClick={() => setViewDateStart(viewDateStart.add(1, 'year'))}
+              onClick={() => navigate(viewDateStart.add(1, 'year'))}
               aria-label={ctx.locale.nextYear}
             >
               <DoubleRightIcon />
@@ -769,7 +802,7 @@ export const RangePicker = forwardRef(function RangePicker(
                     {...shared}
                     hoverDate={hoverDate}
                     onViewDateChange={(next) =>
-                      setViewDateStart(
+                      navigate(
                         index === 0
                           ? next
                           : next.subtract(panelStep, panelUnit),
@@ -938,6 +971,7 @@ export const RangePicker = forwardRef(function RangePicker(
   const mobileTrigger = (
     <button
       ref={mergedMobileRef}
+      onBlur={isOpen ? undefined : props.onBlur}
       dir={direction}
       id={props.id}
       {...controlAria}
@@ -993,6 +1027,7 @@ export const RangePicker = forwardRef(function RangePicker(
     // biome-ignore lint/a11y/useKeyWithClickEvents: the inputs handle keyboard interaction.
     <div
       ref={directionRef}
+      onBlur={fieldBlur(props.onBlur, () => popupRef.current)}
       dir={direction}
       data-tao-control=""
       data-tao-range-trigger=""
@@ -1183,6 +1218,10 @@ export const RangePicker = forwardRef(function RangePicker(
           <Popover.Content
             id={popupId}
             ref={popupRef}
+            onBlur={fieldBlur(
+              props.onBlur,
+              () => startInputRef.current?.parentElement,
+            )}
             aria-label={props['aria-label'] ?? ctx.locale.dateRange}
             data-tao-picker-dropdown=""
             sideOffset={4}

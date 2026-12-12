@@ -300,6 +300,20 @@ interface NoticeOpenInput {
   onClick?: (event: MouseEvent<HTMLDivElement>) => void;
 }
 
+function closeAll<T>(entries: T[], close: (entry: T) => void) {
+  const failures: unknown[] = [];
+  for (const entry of entries) {
+    try {
+      close(entry);
+    } catch (error) {
+      failures.push(error);
+    }
+  }
+  if (failures.length === 1) throw failures[0];
+  if (failures.length > 1)
+    throw new AggregateError(failures, 'Message cleanup failed');
+}
+
 function useNoticeHolder(
   kind: 'message' | 'notification',
   config: AppMessageConfig | AppNotificationConfig,
@@ -327,7 +341,7 @@ function useNoticeHolder(
       const existing = [...entriesRef.current];
       entriesRef.current = [];
       setEntries([]);
-      for (const item of existing) item.onClose?.();
+      closeAll(existing, (item) => item.onClose?.());
     };
 
     const open = (input: NoticeOpenInput) => {
@@ -351,7 +365,7 @@ function useNoticeHolder(
       }
       entriesRef.current = next;
       setEntries(next);
-      for (const removed of evicted) removed.onClose?.();
+      if (evicted.length) closeAll(evicted, (item) => item.onClose?.());
     };
 
     return { open, close, destroy };
@@ -450,7 +464,7 @@ function messageResult(promise: Promise<boolean>, close: () => void) {
   });
 }
 
-function explicitMessageKey(key: Key) {
+function explicitNoticeKey(key: Key) {
   return `tao-app-explicit:${typeof key}:${key}`;
 }
 
@@ -491,7 +505,7 @@ export function useAppMessages(config: AppMessageConfig = {}) {
       const key =
         args.key == null
           ? `tao-app-message-${sequence.current++}`
-          : explicitMessageKey(args.key);
+          : explicitNoticeKey(args.key);
       const merged = { ...defaults, ...args };
       const classNames = noticeClasses(
         resolveAppSemantic(defaults.classNames, merged),
@@ -556,20 +570,10 @@ export function useAppMessages(config: AppMessageConfig = {}) {
       loading: typed('loading'),
       destroy: (key) => {
         if (key !== undefined) {
-          close(explicitMessageKey(key));
+          close(explicitNoticeKey(key));
           return;
         }
-        const failures: unknown[] = [];
-        for (const [k, life] of [...active.current]) {
-          try {
-            close(k, life);
-          } catch (error) {
-            failures.push(error);
-          }
-        }
-        if (failures.length === 1) throw failures[0];
-        if (failures.length > 1)
-          throw new AggregateError(failures, 'Message cleanup failed');
+        closeAll([...active.current], ([k, life]) => close(k, life));
       },
     };
   }, [latest, notices]);
@@ -611,7 +615,10 @@ export function useAppNotifications(config: AppNotificationConfig = {}) {
         resolveAppSemantic(defaults.styles, merged),
         resolveAppSemantic(args.styles, merged),
       );
-      const key = args.key ?? `tao-app-notification-${sequence.current++}`;
+      const key =
+        args.key == null
+          ? `tao-app-notification-${sequence.current++}`
+          : explicitNoticeKey(args.key);
       notices.open({
         key,
         title: args.title ?? args.message,
@@ -640,7 +647,9 @@ export function useAppNotifications(config: AppNotificationConfig = {}) {
       error: (args) => open({ ...args, type: 'error' }),
       warning: (args) => open({ ...args, type: 'warning' }),
       destroy: (key) =>
-        key === undefined ? notices.destroy() : notices.close(key),
+        key === undefined
+          ? notices.destroy()
+          : notices.close(explicitNoticeKey(key)),
     };
   }, [closeLabel, latest, notices]);
   return [api, holder] as const;

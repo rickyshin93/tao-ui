@@ -831,8 +831,11 @@ test('undefined validation message overrides preserve inherited templates at eve
     const { locale } = useTaoConfig();
     return (
       <span>
-        {locale.form?.required}|{locale.form?.string?.min}|
-        {locale.form?.string?.max}
+        {[
+          locale.form?.required,
+          locale.form?.string?.min,
+          locale.form?.string?.max,
+        ].join('|')}
       </span>
     );
   }

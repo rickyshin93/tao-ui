@@ -12,6 +12,14 @@
 - none
 
 ## Done
+- 2026-12-13 修复日期与时间输入、弹层和移动抽屉失焦校验、锁定时间限制、分页越界与重复跳页、表格选择残留。React 18／19 定向回归、构建与无头 Chrome 复测通过，未发布。
+- 2026-12-13 修复复合表单项提前校验、输入法中断、自动补全与提及文本超长、异步树选项、锁定选项误删和移动端选择草稿重置。React 18／19 定向回归、构建与无头 Chrome 复测通过，未发布。
+- 2026-12-13 修复原生表单重置、金额分组解析、时间与自动补全草稿、受控滑块、分栏编辑状态和列表定位，修正表单与组件类型。React 18／19 定向回归、测试项目类型检查、构建及无头 Chrome 复测通过，未发布。
+- 2026-12-13 修复表单异步校验与重置、动态列表丢字段和错行、文件监听、验证码输入、表格筛选分页及通知冲突。React 18／19 定向回归、构建与无头 Chrome 复测通过，未发布。
+- 2026-12-13 修复数字输入金额失真、Select 选值与表单重置、翻页后输入内容串到其他行、列表滚动定位、树节点交互和日期切换。React 18／19 定向回归、构建与无头 Chrome 复测通过，未发布。
+- 2026-12-12 修复 Slider 拖动与步长、TimePicker 错误提交、Cascader 和 TreeSelect 选值、ColorPicker 解析与 Tour 定位及键盘交互。React 18／19 定向回归、构建与无头 Chrome 复测通过，未发布。
+- 2026-12-12 修复 Upload 超限发送、取消与乱序回调，Mentions／AutoComplete 建议交互和文本框高度，Calendar 禁选日期、Rate 悬停残留、图库与轮播越界及轮播布局。React 18／19 定向回归、构建与无头 Chrome 复测通过，未发布。
+- 2026-12-12 优化 Form 连续输入时的整表取值，复用已挂载字段的路径，增删字段时重建。React 18／19 组件回归和生产模式浏览器实测通过，未发布。
 - 2026-12-11 发布 `@rockshin/tao-ui@0.3.0`，扩展 Button 和 App 确认框样式，更新双语文档首页。项目门禁、浏览器验收、发布 CI、线上文档和 npm 官方包完整性检查通过。华为云 npm 镜像的 `latest` 仍为 `0.2.5`。
 - 2026-12-10 发布 `@rockshin/tao-ui@0.2.5`，修复 Select 多选搜索焦点和响应式标签布局。项目门禁、浏览器交互、发布 CI 与 npm 官方注册表回查通过，华为云 npm 镜像尚未同步。
 - 2026-12-10 合并 Form `getFieldsValue` 的路径检查与取值，保留缺失值语义和重叠路径顺序。React 18／19 检查通过，`onValuesChange` 的 store 耗时下降，浏览器结果有波动。
@@ -102,15 +110,6 @@
 - 2026-11-06 Fixed seven component review defects in Cascader, RangePicker, ColorPicker, Upload and App modal; scoped time-column scrolling to prevent mobile drawer jumps. Required gates, React 18/19 regressions and Chrome desktop/mobile RTL acceptance passed; released in 0.0.49. See `.logs/component-fixes-20261106/verification.md`.
 - 2026-11-06 Fixed valid manual date input previewing the calendar, range highlight and DatePicker time panel before commit. Required gates passed; latest date regression suite passed after concurrent range updates. Browser inspection blocked by connection timeouts; released in 0.0.49. See `.logs/date-input-sync-20261106/verification.md`.
 - 2026-11-06 Released `@rockshin/tao-ui@0.0.48`: 24px Form feedback spacing with stable single-line validation and unchanged font size. Project gates, Release/CI/Pages, npm integrity and local ai-portal desktop/mobile/RTL acceptance passed; generated release outputs cleaned. See `.logs/release-0.0.48/verification.md`.
-- 2026-11-06 Released `@rockshin/tao-ui@0.0.47`: Form feedback colors/compact spacing, Cascader mobile improvements and docs styling, integrated with RTL/locales from 0.0.45–46. Project gates, Release/CI/Pages, npm tarball integrity and local ai-portal acceptance passed. See `.logs/release-0.0.47/verification.md`.
-- 2026-11-06 Fixed Form subpath error/required styles and compacted feedback spacing; fields without validation/messages no longer reserve an empty line. Required gates and local Chrome desktop/mobile/RTL/dark/horizontal consumer checks passed; released in 0.0.47. See `.logs/form-feedback-20261106/verification.md`.
-- 2026-11-06 Released `@rockshin/tao-ui@0.0.46`: 17 locale packs, localized dates/numbers and component messages, plus vector logo and bilingual website update. Project/CI/release/Pages gates, live browser checks and fresh-cache npm React 18/19 consumer checks passed.
-- 2026-11-06 Released `@rockshin/tao-ui@0.0.45` with complete RTL direction/interaction fixes and the React 18 Segmented crash fix. Review, project gates, Release/CI/Pages and real npm React 18/19 consumer/browser checks passed; bilingual docs deployed. Icons unchanged. See `.logs/rtl-0.0.45/verification.md`.
-- 2026-11-05 Released `@rockshin/tao-ui@0.0.44` (Form.scrollToField, optional focus, nested/List/noStyle fields and bilingual examples) to npm latest and deployed docs. Release/CI/Pages and real npm React 18/19 consumer/browser checks passed. See `.logs/release-0.0.44/verification.md`.
-- 2026-11-05 Aligned Cascader with Select: hover clear/suffix switching and mobile bottom Drawer with search, single commit, multiple Done/cancel and keyboard navigation. React 18/19, package/docs gates and local Chrome touch/docs previews passed; released in 0.0.47. See `.logs/cascader-mobile-20261105/verification.md`.
-- 2026-11-05 Centered Cascader expansion arrows in popup and inline panel rows. Required package gates and local Chrome desktop/390px LTR/RTL alignment and selection checks passed; released in 0.0.47. See `.logs/cascader-alignment-20261105/verification.md`.
-- 2026-11-05 Unified docs styling with the home specimen: site-wide paper/ink tokens (guide no longer teal), jade accent (hue 170, clear of success green) on navigation/links, numbered examples on dotted jade specimen paper, borderless neutral inline code, two-column examples whose card tops align per pair (subgrid, natural card heights); home seed rotation now starts with jade (replacing teal). Lint, typecheck, docs build/check and local Chrome desktop/390px/dark checks passed; deployed with 0.0.47.
-- 2026-11-05 Fixed the Chinese Agent top-nav duplicate locale prefix (with generated-page link validation) and added GitHub About description/topics; deployed. See `.logs/agent-nav-20261105/verification.md`.
 - 较早的已完成事项见 [STATUS-archive.md](STATUS-archive.md) 。
 
 ## Known issues

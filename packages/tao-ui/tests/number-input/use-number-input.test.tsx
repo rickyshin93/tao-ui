@@ -465,9 +465,10 @@ test.each(['', '-', '12.'])(
 );
 
 test('format changes keep the hook canonical value stable before blur', () => {
+  const initialProps: UseNumberInputOptions = { defaultValue: '1234.5' };
   const { result, rerender } = renderHook(
     (opts: UseNumberInputOptions) => useNumberInput(opts),
-    { initialProps: { defaultValue: '1234.5' } },
+    { initialProps },
   );
   rerender({
     defaultValue: '1234.5',
@@ -507,7 +508,7 @@ test('Backspace skips the entire multi-character grouping separator', () => {
   const { getByRole } = render(
     <Harness opts={{ defaultValue: '1234', thousandsSeparator: '::' }} />,
   );
-  const input = getByRole<HTMLInputElement>('textbox');
+  const input = getByRole('textbox') as HTMLInputElement;
   expect(input).toHaveValue('1::234');
   input.setSelectionRange(3, 3);
   fireEvent.keyDown(input, { key: 'Backspace' });

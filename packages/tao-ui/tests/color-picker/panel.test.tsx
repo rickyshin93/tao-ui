@@ -154,3 +154,33 @@ test('gradient stops are edited through the palette', () => {
     '#ff0000',
   ]);
 });
+
+test('a second pointer cannot update or finish the first hue drag', () => {
+  const { onChange, onChangeComplete } = renderPicker();
+  const track = screen.getByRole('slider', { name: 'Hue' }).parentElement!;
+  track.getBoundingClientRect = () => ({ ...rect }) as DOMRect;
+  fireEvent.pointerDown(track, { pointerId: 1, button: 0, clientX: 110 });
+  fireEvent.pointerMove(track, { pointerId: 2, clientX: 210 });
+  fireEvent.pointerUp(track, { pointerId: 2 });
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect(onChangeComplete).not.toHaveBeenCalled();
+  fireEvent.pointerUp(track, { pointerId: 1 });
+  expect(onChangeComplete).toHaveBeenCalledTimes(1);
+});
+
+test('lost capture finishes a palette drag and subsequent motion is ignored', () => {
+  const { onChange, onChangeComplete } = renderPicker();
+  const track = screen.getByRole('slider', { name: 'Saturation / Brightness' })
+    .parentElement!;
+  track.getBoundingClientRect = () => ({ ...rect }) as DOMRect;
+  fireEvent.pointerDown(track, {
+    pointerId: 1,
+    button: 0,
+    clientX: 110,
+    clientY: 70,
+  });
+  fireEvent.lostPointerCapture(track, { pointerId: 1 });
+  fireEvent.pointerMove(track, { pointerId: 1, clientX: 210, clientY: 70 });
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect(onChangeComplete).toHaveBeenCalledTimes(1);
+});

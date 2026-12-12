@@ -1,6 +1,6 @@
 import { expect, rstest, test } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import dayjs from 'dayjs';
+import dayjs, { type Dayjs } from 'dayjs';
 import { RangePicker } from '../../src/components/date-picker/range-picker';
 
 test.each([
@@ -29,23 +29,23 @@ test.each([
         onChange={onChange}
       />,
     );
-    fireEvent.click(
-      screen.getAllByRole('button', { name: start, exact: true })[0],
-    );
+    fireEvent.click(screen.getAllByRole('button', { name: start })[0]);
     expect(onChange).not.toHaveBeenCalled();
-    fireEvent.click(
-      screen.getAllByRole('button', { name: end, exact: true })[0],
-    );
+    fireEvent.click(screen.getAllByRole('button', { name: end })[0]);
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(
-      onChange.mock.calls[0][0]?.map((date) => date?.format('YYYY-MM-DD')),
+      onChange.mock.calls[0][0]?.map((date: Dayjs | null) =>
+        date?.format('YYYY-MM-DD'),
+      ),
     ).toEqual(dates);
-    expect(
-      screen.getAllByRole('button', { name: start, exact: true })[0],
-    ).toHaveAttribute('aria-pressed', 'true');
-    expect(
-      screen.getAllByRole('button', { name: end, exact: true })[0],
-    ).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getAllByRole('button', { name: start })[0]).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getAllByRole('button', { name: end })[0]).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   },
 );
 

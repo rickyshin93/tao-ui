@@ -46,3 +46,66 @@ test('tags Enter creates typed text that prefixes an option; ArrowDown picks the
     [{ value: 'food', label: 'Food' }],
   );
 });
+
+test.each(['custom', 'Alpha', 'a'])(
+  'creating the same tag again (%s) does not remove it',
+  async (text) => {
+    const onChange = rs.fn();
+    const onDeselect = rs.fn();
+    render(
+      <Select
+        mobile={false}
+        mode="tags"
+        showSearch
+        hideSelected
+        options={[{ value: 'a', label: 'Alpha' }]}
+        defaultValue={['a', 'custom']}
+        onChange={onChange}
+        onDeselect={onDeselect}
+      />,
+    );
+    await userEvent.type(screen.getByRole('combobox'), `${text}{Enter}`);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onDeselect).not.toHaveBeenCalled();
+  },
+);
+
+test('the token separator path also respects autoClearSearchValue=false', async () => {
+  const onChange = rs.fn();
+  render(
+    <Select
+      mode="tags"
+      showSearch
+      mobile={false}
+      options={[]}
+      autoClearSearchValue={false}
+      onChange={onChange}
+      tokenSeparators={[',']}
+    />,
+  );
+  const input = screen.getByRole('combobox');
+  await userEvent.type(input, 'blue,');
+  expect(onChange).toHaveBeenCalledExactlyOnceWith(['blue'], []);
+  expect(input).toHaveValue('blue');
+});
+
+test('Enter with no enabled suggestion does not submit a surrounding form', async () => {
+  const submit = rs.fn();
+  render(
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <Select
+        mobile={false}
+        showSearch
+        options={[{ value: 'a', label: 'Alpha', disabled: true }]}
+      />
+      <button type="submit">Save</button>
+    </form>,
+  );
+  await userEvent.type(screen.getByRole('combobox'), 'Alpha{Enter}');
+  expect(submit).not.toHaveBeenCalled();
+});

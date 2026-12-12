@@ -76,7 +76,7 @@ function renderScrollableArea(axis: 'x' | 'y', container?: HTMLElement) {
   rstest
     .spyOn(thumb, 'getBoundingClientRect')
     .mockReturnValue(new DOMRect(0, 0, 20, 20));
-  return { ...view, viewport, thumb, track, write, scrollKey };
+  return { ...view, viewport, thumb, track, write, scrollKey } as const;
 }
 
 test('removing a scrollbar interrupts its active thumb drag', () => {

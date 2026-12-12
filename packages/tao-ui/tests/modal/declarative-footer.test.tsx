@@ -21,8 +21,8 @@ test.each([false, true])(
         Before
       </Modal>,
     );
-    const ok = screen.getByRole('button', { name: 'OK', exact: true });
-    const cancel = screen.getByRole('button', { name: 'Cancel', exact: true });
+    const ok = screen.getByRole('button', { name: 'OK' });
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
     act(() => ok.focus());
     view.rerender(
       <Modal open title="Save" footer={footer} okText="Retry" onOk={nextAction}>
@@ -30,9 +30,7 @@ test.each([false, true])(
       </Modal>,
     );
     expect(screen.getByRole('button', { name: 'Retry' })).toBe(ok);
-    expect(screen.getByRole('button', { name: 'Cancel', exact: true })).toBe(
-      cancel,
-    );
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBe(cancel);
     expect(ok).toHaveFocus();
     fireEvent.click(ok);
     expect(firstAction).not.toHaveBeenCalled();
@@ -55,7 +53,7 @@ test.each(['OK', 'Cancel'] as const)(
             cancelButtonProps: { onClick: () => events.push('click') },
           };
     render(<Modal open title="Save" {...props} />);
-    fireEvent.click(screen.getByRole('button', { name, exact: true }));
+    fireEvent.click(screen.getByRole('button', { name }));
     expect(events).toEqual(['click', 'action']);
   },
 );
@@ -71,7 +69,7 @@ test.each(['OK', 'Cancel'] as const)(
         ? { onOk: action, okButtonProps: { onClick } }
         : { onClose: action, cancelButtonProps: { onClick } };
     render(<Modal open title="Save" {...props} />);
-    fireEvent.click(screen.getByRole('button', { name, exact: true }));
+    fireEvent.click(screen.getByRole('button', { name }));
     expect(action).not.toHaveBeenCalled();
   },
 );
@@ -87,7 +85,7 @@ test('confirmLoading cannot be disabled by okButtonProps.loading=false', () => {
       onOk={onOk}
     />,
   );
-  const ok = screen.getByRole('button', { name: 'OK', exact: true });
+  const ok = screen.getByRole('button', { name: 'OK' });
   expect(ok).toBeDisabled();
   expect(ok).toHaveAttribute('aria-busy', 'true');
   fireEvent.click(ok);

@@ -11,6 +11,12 @@ export type DeepNamePath<
   // biome-ignore lint/suspicious/noExplicitAny: match upstream NamePath default generic
   Store = any,
   ParentNamePath extends unknown[] = [],
+> = Store extends unknown ? MemberNamePath<Store, ParentNamePath> : never;
+
+// A scalar alternative must not hide fields on the other members of a union.
+type MemberNamePath<
+  Store,
+  ParentNamePath extends unknown[],
 > = ParentNamePath['length'] extends 5
   ? never
   : true extends (Store extends BaseNamePath ? true : false)
@@ -330,7 +336,7 @@ export interface ListOperations {
 // biome-ignore lint/suspicious/noExplicitAny: preserve default generic
 export interface ListProps<Values = any> {
   name: NamePath<Values>;
-  rules?: ValidatorRule[];
+  rules?: Rule[];
   validateTrigger?: string | string[] | false;
   initialValue?: StoreValue[];
   children?: (

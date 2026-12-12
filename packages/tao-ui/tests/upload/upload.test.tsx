@@ -587,8 +587,12 @@ test('late request updates do not overwrite a replacement with the same uid', as
   const view = render(<Upload {...props} fileList={[]} />);
   pick(view.container, ['old.txt']);
   await waitFor(() => expect(request).toBeDefined());
+  const original = request!.file;
+  if (typeof original !== 'object' || !('uid' in original))
+    throw new Error('Expected an upload file with a uid');
   const replacementFile = Object.assign(new File(['new'], 'new.txt'), {
-    uid: request!.file.uid,
+    uid: original.uid,
+    lastModifiedDate: new Date(),
   });
   view.rerender(
     <Upload

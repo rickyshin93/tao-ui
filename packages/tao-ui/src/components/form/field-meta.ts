@@ -7,6 +7,7 @@ interface InternalFieldMeta {
   errors: string[];
   warnings: string[];
   validateSeq: number;
+  list?: { nextKey: number; keys: number[] };
 }
 
 function createEmptyMeta(): InternalFieldMeta {
@@ -58,10 +59,45 @@ export class FieldMetaMap {
     this.root = new MetaNode();
   }
 
-  delete(path: InternalNamePath) {
+  invalidate(path: InternalNamePath) {
+    const cleared: InternalNamePath[] = [];
+    const clear = (node: MetaNode, current: InternalNamePath) => {
+      const meta = node.value;
+      if (
+        !meta ||
+        !(meta.validating || meta.errors.length || meta.warnings.length)
+      )
+        return;
+      meta.validateSeq++;
+      meta.validating = false;
+      meta.errors = [];
+      meta.warnings = [];
+      cleared.push(current);
+    };
+    const visit = (node: MetaNode, current: InternalNamePath) => {
+      clear(node, current);
+      if (node.children) {
+        for (const [key, child] of node.children)
+          visit(child, [...current, key]);
+      }
+    };
+    let node = this.root;
+    for (let i = 0; i < path.length; i++) {
+      if (node.value) clear(node, path.slice(0, i));
+      const child = node.children?.get(path[i]);
+      if (!child) return cleared;
+      node = child;
+    }
+    visit(node, path);
+    return cleared;
+  }
+
+  delete(path: InternalNamePath, subtree = false) {
     const remove = (node: MetaNode, depth: number): boolean => {
-      if (depth === path.length) node.value = undefined;
-      else {
+      if (depth === path.length) {
+        node.value = undefined;
+        if (subtree) node.children = undefined;
+      } else {
         const key = path[depth];
         const child = node.children?.get(key);
         if (child && remove(child, depth + 1)) node.children?.delete(key);

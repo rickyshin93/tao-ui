@@ -417,7 +417,11 @@ export default function InputNumberClampedRange() {
 
 ## 地区格式
 
-地区分组、小数符号和数字字符继承 `TaoProvider.locale.numberLocale`，也可用组件 `locale="fr-FR"` 覆盖。显式分隔符优先；数字输入在本地化显示的同时保留规范 ASCII 字符串及精度。
+地区分组、小数符号和数字字符继承 `TaoProvider.locale.numberLocale`，也可用组件 `locale="fr-FR"` 覆盖。本地化显示保留原始精度，输出仍为规范的 ASCII 数字字符串。
+
+只设置一个分隔符时，组件会自动避开冲突。例如在 `en-US` 下设置 `decimalSeparator=","`，`1234.56` 会显示为 `1.234,56`。如果显式将 `decimalSeparator` 和 `thousandsSeparator` 设为相同的非空字符，组件会抛出 `RangeError`。
+
+分组符可以包含多个字符。在 `en-US` 下，设置 `thousandsSeparator="::"` 会将 `1234.50` 显示为 `1::234.50`。分组符不能包含数字或当前小数点，传入空字符串可以关闭分组。
 
 支持键入和粘贴全角数字。失焦时，只有截断、补零或限幅等校正改变了值，`onChange` 才返回新的规范字符串。监听失焦使用 `onBlur`，表单失焦校验在 Form.Item 上配置 `validateTrigger="onBlur"`。
 

@@ -14,6 +14,7 @@ import { useTaoConfig } from '../../provider/tao-provider';
 import { useBreakpoint } from '../../utils/breakpoint';
 import { getScrollLeft } from '../../utils/scroll-left';
 import { cx } from '../../utils/semantic';
+import { typedKey } from '../../utils/typed-key';
 import { Checkbox } from '../checkbox/checkbox';
 import { Pagination } from '../pagination/pagination';
 import { Radio } from '../radio/radio';
@@ -185,6 +186,11 @@ export function Table<T extends TableRecord = Record<string, unknown>>({
   const [internalSelectedKeys, setInternalSelectedKeys] = useState<React.Key[]>(
     [],
   );
+  if (!rowSelection && internalSelectedKeys.length) {
+    setInternalSelectedKeys([]);
+  } else if (selectionType === 'radio' && internalSelectedKeys.length > 1) {
+    setInternalSelectedKeys(internalSelectedKeys.slice(0, 1));
+  }
   const selectedKeys = isSelectionControlled
     ? (rowSelection.selectedRowKeys ?? [])
     : internalSelectedKeys;
@@ -619,7 +625,7 @@ export function Table<T extends TableRecord = Record<string, unknown>>({
                 const isExpanded = rowExpandable && expandedKeySet.has(key);
 
                 return (
-                  <Fragment key={key}>
+                  <Fragment key={key == null ? undefined : typedKey(key)}>
                     <tr
                       {...rowProps}
                       data-tao-table-row=""

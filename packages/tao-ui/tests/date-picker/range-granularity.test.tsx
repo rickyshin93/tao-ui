@@ -30,7 +30,6 @@ for (const input of ['calendar', 'keyboard', 'preset'] as const) {
       if (input === 'calendar') {
         const button = screen.getAllByRole('button', {
           name: label,
-          exact: true,
         })[0];
         expect(button).not.toBeDisabled();
         fireEvent.click(button);

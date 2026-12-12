@@ -1,17 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTaoConfig } from '../../../provider/tao-provider';
+import { getTimeColumns } from '../../time-picker/time-units';
 import type { TimeConfig } from '../types';
-
-/** Time units displayed by a format; formats without time tokens show all. */
-export function getTimeUnits(format = '') {
-  const tokens = format.replace(/\[[^\]]*]/g, '');
-  const any = /[Hhms]/.test(tokens);
-  return {
-    hour: !any || /[Hh]/.test(tokens),
-    minute: !any || tokens.includes('m'),
-    second: !any || tokens.includes('s'),
-  };
-}
 
 interface TimePanelProps {
   hour: number;
@@ -36,7 +26,7 @@ export function TimePanel({
   scrollKey,
 }: TimePanelProps) {
   const { locale } = useTaoConfig();
-  const units = getTimeUnits(format);
+  const units = getTimeColumns(format ?? '', locale.dayjsLocale, undefined);
   const normalizeStep = (step: number | undefined) =>
     step && Number.isFinite(step) && step > 0
       ? Math.max(1, Math.trunc(step))

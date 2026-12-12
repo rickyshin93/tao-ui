@@ -294,3 +294,141 @@ test('preventDefault in a custom tour action keeps the current step', async () =
   expect(onChange).not.toHaveBeenCalled();
   expect(screen.getByRole('dialog', { name: 'First' })).toBeInTheDocument();
 });
+
+test('spotlight honors custom horizontal and vertical offsets and radius', () => {
+  const target = document.createElement('button');
+  target.getBoundingClientRect = () => new DOMRect(50, 80, 100, 40);
+  render(
+    <Tour
+      open
+      gap={{ offset: [10, 4], radius: 0 }}
+      steps={[{ title: 'Target', target }]}
+    />,
+  );
+  const cutout = document.querySelector('mask rect[fill="black"]');
+  expect(cutout).toHaveAttribute('x', '40');
+  expect(cutout).toHaveAttribute('y', '76');
+  expect(cutout).toHaveAttribute('width', '120');
+  expect(cutout).toHaveAttribute('height', '48');
+  expect(cutout).toHaveAttribute('rx', '0');
+});
+
+test('spotlight follows a nested scroll and subsequent window resize', () => {
+  let top = 120;
+  let target: HTMLButtonElement | null = null;
+  render(
+    <div>
+      <button
+        type="button"
+        ref={(node) => {
+          target = node;
+          if (node)
+            node.getBoundingClientRect = () => new DOMRect(80, top, 100, 40);
+        }}
+      >
+        Target
+      </button>
+      <Tour open steps={[{ title: 'Help', target: () => target }]} />
+    </div>,
+  );
+  const cutout = document.querySelector('mask rect[fill="black"]');
+  expect(cutout).toHaveAttribute('y', '114');
+  top = 60;
+  fireEvent.scroll(screen.getByText('Target').parentElement!);
+  expect(cutout).toHaveAttribute('y', '54');
+  top = 95;
+  fireEvent.resize(window);
+  expect(cutout).toHaveAttribute('y', '89');
+});
+
+test('Tour leaves editing keys to inputs and ignores composition and prevented shortcuts', () => {
+  const change = rstest.fn();
+  const close = rstest.fn();
+  render(
+    <Tour
+      open
+      onChange={change}
+      onClose={close}
+      steps={[
+        { title: 'Edit', description: <input aria-label="Name" /> },
+        { title: 'Next step' },
+      ]}
+    />,
+  );
+  fireEvent.keyDown(screen.getByRole('textbox'), { key: 'ArrowRight' });
+  fireEvent.keyDown(window, { key: 'Escape', isComposing: true });
+  const event = new KeyboardEvent('keydown', {
+    key: 'ArrowRight',
+    cancelable: true,
+  });
+  event.preventDefault();
+  fireEvent(window, event);
+  expect(change).not.toHaveBeenCalled();
+  expect(close).not.toHaveBeenCalled();
+});
+
+test('Tour keyboard navigation calls the same step callbacks as buttons', () => {
+  const next = rstest.fn();
+  const prev = rstest.fn();
+  const close = rstest.fn();
+  render(
+    <Tour
+      defaultOpen
+      steps={[
+        { title: 'A', onNext: next, onClose: close },
+        { title: 'B', onPrev: prev },
+      ]}
+    />,
+  );
+  fireEvent.keyDown(window, { key: 'ArrowRight' });
+  fireEvent.keyDown(window, { key: 'ArrowLeft' });
+  fireEvent.keyDown(window, { key: 'Escape' });
+  expect(next).toHaveBeenCalledTimes(1);
+  expect(prev).toHaveBeenCalledTimes(1);
+  expect(close).toHaveBeenCalledTimes(1);
+});
+
+test('an open tour with no available step installs no Escape handler', () => {
+  const close = rstest.fn();
+  render(<Tour open steps={[]} onClose={close} />);
+  fireEvent.keyDown(window, { key: 'Escape' });
+  expect(close).not.toHaveBeenCalled();
+});
+
+test('the panel flips away from a bottom edge and keeps its arrow inside the viewport', () => {
+  const target = document.createElement('button');
+  target.getBoundingClientRect = () =>
+    new DOMRect(4, window.innerHeight - 42, 40, 30);
+  render(
+    <Tour open arrow placement="bottom" steps={[{ title: 'Edge', target }]} />,
+  );
+  const popup = document.querySelector<HTMLElement>('[data-tao-tour-popup]')!;
+  popup.getBoundingClientRect = () => new DOMRect(0, 0, 320, 130);
+  fireEvent.resize(window);
+  expect(Number.parseFloat(popup.style.left)).toBeGreaterThanOrEqual(12);
+  expect(Number.parseFloat(popup.style.top) + 130).toBeLessThan(
+    window.innerHeight - 42,
+  );
+  expect(popup.querySelector('.tao-tour-arrow')).toBeInTheDocument();
+});
+
+test('a target mounted later updates both the mask and panel without changing steps', () => {
+  const steps = [
+    { title: 'Late', target: () => document.getElementById('late-target') },
+  ];
+  const view = (visible: boolean) => (
+    <>
+      {visible && (
+        <button type="button" id="late-target">
+          Anchor
+        </button>
+      )}
+      <Tour open steps={steps} />
+    </>
+  );
+  const { rerender } = render(view(false));
+  rerender(view(true));
+  expect(document.querySelector('mask rect[fill="black"]')).not.toBeNull();
+  rerender(view(false));
+  expect(document.querySelector('mask rect[fill="black"]')).toBeNull();
+});

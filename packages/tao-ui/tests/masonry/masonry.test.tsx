@@ -24,7 +24,7 @@ beforeEach(() => {
   } as unknown as typeof ResizeObserver;
   rstest
     .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-    .mockImplementation(function () {
+    .mockImplementation(function (this: HTMLElement) {
       const height = Number.parseFloat(
         this.style.height ||
           this.firstElementChild?.getAttribute('data-height') ||
@@ -184,8 +184,8 @@ test('Masonry positions subsequent items using the configured semantic item heig
       columns={1}
       styles={{ item: { height: 40 } }}
       items={[
-        { key: 1, children: 'First' },
-        { key: 2, children: 'Second' },
+        { key: 1, data: null, children: 'First' },
+        { key: 2, data: null, children: 'Second' },
       ]}
     />,
   );

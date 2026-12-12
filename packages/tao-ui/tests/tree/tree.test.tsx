@@ -255,6 +255,7 @@ test('supports custom data fields and preserves original node data in callbacks'
   const data = [
     {
       id: 'root',
+      isLeaf: false,
       label: 'Root',
       childrenList: [
         { id: 'leaf', label: 'Leaf', isLeaf: true, detail: 'kept' },

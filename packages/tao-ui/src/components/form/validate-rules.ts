@@ -82,9 +82,9 @@ export function formatMessage(
   });
 }
 
-function isEmptyForRule(value: unknown, type?: RuleType | 'array'): boolean {
+function isEmptyForRule(value: unknown): boolean {
   if (value === undefined || value === null) return true;
-  if (type === 'array' && Array.isArray(value)) return value.length === 0;
+  if (Array.isArray(value)) return value.length === 0;
   if (typeof value === 'string' && value.length === 0) return true;
   return false;
 }
@@ -270,7 +270,7 @@ export async function validateSingleRule(
 
   // 1. Custom validator takes full ownership when provided (matching async-validator).
   if (rule.validator) {
-    if (rule.required && isEmptyForRule(value, rule.type)) {
+    if (rule.required && isEmptyForRule(value)) {
       return [
         pickMessage(messages.required, DEFAULT_VALIDATE_MESSAGES.required),
       ];
@@ -283,7 +283,7 @@ export async function validateSingleRule(
   }
 
   // 2. Required check
-  if (rule.required && isEmptyForRule(value, rule.type)) {
+  if (rule.required && isEmptyForRule(value)) {
     return [pickMessage(messages.required, DEFAULT_VALIDATE_MESSAGES.required)];
   }
 

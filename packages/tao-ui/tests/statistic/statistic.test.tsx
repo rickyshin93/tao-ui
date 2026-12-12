@@ -6,7 +6,9 @@ import {
   type StatisticRef,
 } from '../../src/components/statistic/statistic';
 
-afterEach(() => rstest.useRealTimers());
+afterEach(() => {
+  rstest.useRealTimers();
+});
 
 test('formatter false displays the original metric without numeric formatting', () => {
   render(<Statistic formatter={false} value="0001234.50" precision={0} />);

@@ -125,7 +125,7 @@ test('loading sets aria-busy and disables', () => {
 
 test('loading renders built-in spinner in a mounted icon slot', () => {
   render(<Button loading>Save</Button>);
-  const slot = document.querySelector('[data-tao-button-icon]');
+  const slot = document.querySelector<HTMLElement>('[data-tao-button-icon]');
   expect(slot).toBeTruthy();
   expect(slot?.closest('button')?.dataset.taoHasIcon).toBe('true');
   expect(slot?.dataset.taoLoading).toBe('true');
@@ -134,7 +134,7 @@ test('loading renders built-in spinner in a mounted icon slot', () => {
 
 test('icon prop renders an idle icon, hidden layer absent when no loading', () => {
   render(<Button icon={<svg data-testid="my-icon" />}>Save</Button>);
-  const slot = document.querySelector('[data-tao-button-icon]');
+  const slot = document.querySelector<HTMLElement>('[data-tao-button-icon]');
   expect(slot?.dataset.taoLoading).toBeUndefined();
   expect(slot?.closest('button')?.dataset.taoHasIcon).toBe('true');
   expect(screen.getByTestId('my-icon')).toBeTruthy();
@@ -147,7 +147,7 @@ test('loading with icon keeps both layers mounted (no DOM add/remove)', () => {
       Save
     </Button>,
   );
-  const slot = document.querySelector('[data-tao-button-icon]');
+  const slot = document.querySelector<HTMLElement>('[data-tao-button-icon]');
   expect(slot?.dataset.taoLoading).toBe('true');
   // idle icon layer still mounted (just opacity:0), spinner present
   expect(slot?.querySelector('[data-tao-button-icon-idle]')).toBeTruthy();

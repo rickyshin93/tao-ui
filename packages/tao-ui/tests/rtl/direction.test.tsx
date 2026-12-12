@@ -191,16 +191,22 @@ test('fixed table columns follow direction on the component root', async () => {
   const columns = [
     {
       key: 'name',
-      dataIndex: 'name',
+      dataIndex: 'name' as const,
       title: 'Name',
       width: 100,
       fixed: 'left' as const,
     },
-    { key: 'detail', dataIndex: 'detail', title: 'Detail', width: 700 },
+    {
+      key: 'detail',
+      dataIndex: 'detail' as const,
+      title: 'Detail',
+      width: 700,
+    },
   ];
   const { container, rerender } = render(
     <Table
       style={{ direction: 'rtl' }}
+      rowKey="key"
       columns={columns}
       dataSource={[{ key: '1', name: 'One', detail: 'Detail' }]}
       scroll={{ x: 800 }}
@@ -212,6 +218,7 @@ test('fixed table columns follow direction on the component root', async () => {
   rerender(
     <Table
       style={{ direction: 'ltr' }}
+      rowKey="key"
       columns={columns}
       dataSource={[{ key: '1', name: 'One', detail: 'Detail' }]}
       scroll={{ x: 800 }}

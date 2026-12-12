@@ -289,3 +289,34 @@ test('localized Korean time periods preserve the selected hour', async () => {
   expect(change.mock.calls[0][0].format('HH:mm')).toBe('13:30');
   expect(change.mock.calls[0][1]).toBe('오후 1:30');
 });
+
+test.each(['L LT', 'LLL', 'LLLL'])(
+  'localized %s shows only the time columns present in its format',
+  (format) => {
+    const date = dayjs('2026-06-10T09:15:33');
+    const { unmount } = render(
+      <DatePicker
+        mobile={false}
+        open
+        showTime
+        defaultValue={date}
+        format={format}
+      />,
+    );
+    expect(document.querySelector('[data-tao-time-header]')?.textContent).toBe(
+      '09:15',
+    );
+    expect(document.querySelectorAll('[data-tao-time-column]')).toHaveLength(2);
+    unmount();
+    render(
+      <RangePicker
+        mobile={false}
+        open
+        showTime
+        defaultValue={[date, date]}
+        format={format}
+      />,
+    );
+    expect(document.querySelectorAll('[data-tao-time-column]')).toHaveLength(4);
+  },
+);

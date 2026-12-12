@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { getPageBounds } from '../pagination/page-bounds';
 import { getColKey, nextSortOrder } from './table-model';
 import type {
   SortOrder,
@@ -122,9 +123,16 @@ export function useTableData<T extends TableRecord>({
     return data;
   }, [dataSource, columnStates]);
 
-  const total = paginationConfig?.total ?? processedData.length;
-  const lastPage = Math.max(1, Math.ceil(total / pageSize));
-  const boundedPage = Math.min(Math.max(1, internalPage), lastPage);
+  const configuredTotal = paginationConfig?.total;
+  const total =
+    configuredTotal === undefined || configuredTotal === dataSource.length
+      ? processedData.length
+      : configuredTotal;
+  const { boundedCurrent: boundedPage } = getPageBounds(
+    total,
+    pageSize,
+    paginationConfig?.current ?? internalPage,
+  );
   if (
     paginationProp !== false &&
     paginationConfig?.current === undefined &&
@@ -135,11 +143,19 @@ export function useTableData<T extends TableRecord>({
   const currentPage = paginationConfig?.current ?? internalPage;
   const rows = useMemo(() => {
     // A total beyond the local rows means the data source holds one remote page.
-    if (paginationProp === false || processedData.length < total)
+    if (paginationProp === false || dataSource.length < total)
       return processedData;
     const start = (currentPage - 1) * pageSize;
-    return processedData.slice(start, start + pageSize);
-  }, [processedData, paginationProp, total, currentPage, pageSize]);
+    if (start < 0) return [];
+    return processedData.slice(start, Math.min(total, start + pageSize));
+  }, [
+    processedData,
+    paginationProp,
+    dataSource.length,
+    total,
+    currentPage,
+    pageSize,
+  ]);
 
   function notifyChange(
     page: number,

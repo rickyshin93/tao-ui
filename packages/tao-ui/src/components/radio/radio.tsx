@@ -11,12 +11,14 @@ import {
   useContext,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import { useTaoConfig } from '../../provider/tao-context';
 import type { TaoSize } from '../../provider/tao-provider';
 import { useIsomorphicLayoutEffect as useLayoutEffect } from '../../utils/rc-compat';
+import { mergeRefs } from '../../utils/refs';
 import {
   cx,
   type SemanticClassNames,
@@ -67,7 +69,10 @@ export interface RadioProps
 }
 
 export const Radio = forwardRef(function Radio(
-  {
+  props: RadioProps,
+  ref: ForwardedRef<HTMLInputElement>,
+) {
+  const {
     value,
     checked,
     defaultChecked,
@@ -80,9 +85,7 @@ export const Radio = forwardRef(function Radio(
     classNames,
     styles,
     ...ariaProps
-  }: RadioProps,
-  ref: ForwardedRef<HTMLInputElement>,
-) {
+  } = props;
   const ctx = useTaoConfig();
   const groupCtx = useContext(RadioGroupContext);
   // A tao Form validates on submit itself; native required would block it.
@@ -91,7 +94,19 @@ export const Radio = forwardRef(function Radio(
   const resolvedDisabled =
     disabled ?? groupCtx?.disabled ?? ctx.disabled ?? false;
   const grouped = groupCtx != null && value != null;
-  const resolvedChecked = grouped ? groupCtx.value === value : checked;
+  const resolvedChecked = grouped
+    ? groupCtx.value === value
+    : 'checked' in props
+      ? (checked ?? false)
+      : undefined;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const mergedRef = useMemo(() => mergeRefs(inputRef, ref), [ref]);
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (!grouped && input?.form && resolvedChecked !== undefined) {
+      input.defaultChecked = resolvedChecked;
+    }
+  }, [grouped, resolvedChecked]);
   const resolvedName = grouped ? (groupCtx.name ?? name) : name;
 
   const handleChange = useCallback(
@@ -120,12 +135,14 @@ export const Radio = forwardRef(function Radio(
                 ? grouped && groupCtx.required
                 : ariaRequired === true || ariaRequired === 'true'))
           }
-          ref={ref}
+          ref={mergedRef}
           type="radio"
           name={resolvedName}
           value={value}
           checked={resolvedChecked}
-          defaultChecked={defaultChecked}
+          defaultChecked={
+            resolvedChecked === undefined ? defaultChecked : undefined
+          }
           disabled={resolvedDisabled}
           onChange={handleChange}
           data-tao-radio-input=""

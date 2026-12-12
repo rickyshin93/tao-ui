@@ -32,18 +32,18 @@ export function useSelectSelection(props: SelectionProps, disabled: boolean) {
   } = props;
   const multiple = mode === 'multiple' || mode === 'tags';
   const controlled = 'value' in props;
-  const [internalValue, setInternalValue] = useState<
-    string | string[] | undefined
-  >(
-    multiple
-      ? ((defaultValue as string[] | undefined) ?? [])
-      : (defaultValue as string | undefined),
-  );
-  const value = controlled ? valueProp : internalValue;
+  const [internalValue, setInternalValue] = useState(defaultValue);
+  const raw = controlled ? valueProp : internalValue;
   const valueArray = useMemo<string[]>(() => {
-    if (multiple) return (value as string[]) ?? [];
-    return value ? [value as string] : [];
-  }, [multiple, value]);
+    if (Array.isArray(raw)) return multiple ? raw : raw.slice(0, 1);
+    return raw ? [raw] : [];
+  }, [multiple, raw]);
+  const value = multiple ? valueArray : valueArray[0];
+  if (!controlled && !multiple && Array.isArray(internalValue))
+    setInternalValue(value);
+  const reset = useCallback(() => {
+    if (!controlled) setInternalValue(defaultValue);
+  }, [controlled, defaultValue]);
   const selectedValueSet = useMemo(() => new Set(valueArray), [valueArray]);
   const { optionByValue, optionByToken } = useMemo(
     () => buildSelectIndex(options),
@@ -232,6 +232,8 @@ export function useSelectSelection(props: SelectionProps, disabled: boolean) {
   return {
     value,
     valueArray,
+    optionByValue,
+    optionByToken,
     selectedValueSet,
     selectedOption,
     selectedOptions,
@@ -240,5 +242,6 @@ export function useSelectSelection(props: SelectionProps, disabled: boolean) {
     remove,
     commit,
     clear,
+    reset,
   };
 }

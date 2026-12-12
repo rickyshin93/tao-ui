@@ -1,13 +1,10 @@
 import {
   createContext,
-  useCallback,
   useContext,
-  useEffect,
   useMemo,
   useRef,
-  useState,
+  useSyncExternalStore,
 } from 'react';
-import { isEqual } from '../../utils/rc-compat';
 import { FormStore } from './form-store';
 import type {
   FieldRegistry,
@@ -18,7 +15,12 @@ import type {
   Store,
   WatchOptions,
 } from './form-types';
-import { matchNamePath, namePathKey, toNamePath } from './path-utils';
+import {
+  matchNamePath,
+  namePathKey,
+  sameFieldValue,
+  toNamePath,
+} from './path-utils';
 
 import { selectorValues } from './watch-selector';
 
@@ -86,70 +88,61 @@ export function useWatch<Value = any, Values = any>(
   const watchPath = useNamePath(
     typeof dependencies === 'function' ? undefined : (dependencies as NamePath),
   );
-  const selectorRef = useRef(dependencies);
-  selectorRef.current = dependencies;
+  const selector =
+    typeof dependencies === 'function'
+      ? (dependencies as (values: Values) => Value)
+      : undefined;
+  const watch = useMemo(() => {
+    let revision: number | undefined;
+    let value: Value;
+    let previous: { keys: Set<string>; reads: Set<string> } | undefined;
 
-  const last = useRef<{
-    selector: typeof dependencies;
-    keys: Set<string>;
-    reads: Set<string>;
-    selected: Value;
-  } | null>(null);
-
-  const computeValue = useCallback(
-    (paths?: InternalNamePath[]): Value => {
+    const read = (paths?: InternalNamePath[]): Value => {
       if (!store) return undefined as Value;
-      const selector = selectorRef.current;
-      if (typeof selector === 'function') {
-        const previous = last.current;
-        if (
-          previous?.selector === selector &&
-          previous.reads.size > 0 &&
-          paths?.length &&
-          paths.every(
-            (path) =>
-              path.length &&
-              !previous.reads.has(String(path[0])) &&
-              previous.keys.has(String(path[0])) ===
-                store.hasFieldValue([path[0]]),
-          )
+      if (!selector) return store.readValue(watchPath) as Value;
+      const last = previous;
+      if (
+        last?.reads.size &&
+        paths?.length &&
+        paths.every(
+          (path) =>
+            path.length &&
+            !last.reads.has(String(path[0])) &&
+            last.keys.has(String(path[0])) === store.hasFieldValue([path[0]]),
         )
-          return previous.selected;
+      )
+        return value;
 
-        const source = store.getWatchSource();
-        const reads = new Set<string>();
-        const selected = (selector as (values: Values) => Value)(
-          selectorValues(source, reads) as Values,
-        );
-        // A selector may return the argument itself or retain it inside an object.
-        last.current =
-          selected === null ||
-          (typeof selected !== 'object' && typeof selected !== 'function')
-            ? { selector, keys: source.keys, reads, selected }
-            : null;
-        return selected;
-      }
-      return store.readValue(watchPath) as Value;
-    },
-    [store, watchPath],
-  );
-
-  const [value, setValue] = useState<Value>(() => computeValue());
-  const valueRef = useRef(value);
-  valueRef.current = value;
-
-  useEffect(() => {
-    if (!store) return;
-    const sync = (paths?: InternalNamePath[]) => {
-      const next = computeValue(paths);
-      if (!isEqual(valueRef.current, next)) {
-        valueRef.current = next;
-        setValue(() => next);
-      }
+      const source = store.getWatchSource();
+      const reads = new Set<string>();
+      const selected = selector(selectorValues(source, reads) as Values);
+      // A selector may return the argument itself or retain it inside an object.
+      previous =
+        selected === null ||
+        (typeof selected !== 'object' && typeof selected !== 'function')
+          ? { keys: source.keys, reads }
+          : undefined;
+      return selected;
     };
-    sync();
-    return store.registerWatch(watchPath, sync);
-  }, [store, watchPath, computeValue]);
 
-  return value;
+    const snapshot = (paths?: InternalNamePath[]) => {
+      const current = store?.getValueRevision();
+      if (revision !== current) {
+        const next = read(paths);
+        if (!sameFieldValue(value, next)) value = next;
+        revision = current;
+      }
+      return value;
+    };
+    const subscribe = (notify: () => void) => {
+      if (!store) return () => {};
+      return store.registerWatch(watchPath, (paths) => {
+        const before = value;
+        if (!Object.is(before, snapshot(paths))) notify();
+      });
+    };
+    return { subscribe, snapshot };
+  }, [store, selector, watchPath]);
+
+  return useSyncExternalStore(watch.subscribe, watch.snapshot, watch.snapshot);
 }

@@ -17,7 +17,7 @@ import { TaoProvider, useTaoConfig } from '../../src/provider/tao-provider';
 test('provider language reaches empty states, upload and accessible component names', () => {
   render(
     <TaoProvider locale={zhCN}>
-      <Table columns={[]} dataSource={[]} pagination={false} />
+      <Table rowKey="key" columns={[]} dataSource={[]} pagination={false} />
       <Pagination total={100} />
       <Upload />
       <Alert title="Notice" closable />

@@ -5,7 +5,9 @@ import { Dropdown } from '../src/components/dropdown/dropdown';
 import { Popover } from '../src/components/popover/popover';
 import { Tooltip } from '../src/components/tooltip/tooltip';
 
-afterEach(() => rs.useRealTimers());
+afterEach(() => {
+  rs.useRealTimers();
+});
 
 test('hovering out of a focused Popover trigger inside a shadow root keeps it open', () => {
   const host = document.createElement('div');

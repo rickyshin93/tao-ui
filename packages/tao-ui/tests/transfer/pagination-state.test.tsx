@@ -38,7 +38,7 @@ test('Transfer keeps its bounded page after records shrink and grow', () => {
     <Transfer dataSource={data} pagination={pagination} onChange={onChange} />,
   );
   const source = within(screen.getByRole('region', { name: 'Source' }));
-  fireEvent.click(source.getByRole('button', { name: 'Page 3', exact: true }));
+  fireEvent.click(source.getByRole('button', { name: 'Page 3' }));
   expect(source.getByRole('checkbox', { name: 'Item 11' })).toBeInTheDocument();
   view.rerender(
     <Transfer
@@ -52,8 +52,15 @@ test('Transfer keeps its bounded page after records shrink and grow', () => {
     <Transfer dataSource={data} pagination={pagination} onChange={onChange} />,
   );
   expect(source.getByRole('checkbox', { name: 'Item 1' })).toBeInTheDocument();
-  expect(
-    source.getByRole('button', { name: 'Page 1', exact: true }),
-  ).toHaveAttribute('aria-current', 'page');
+  expect(source.getByRole('button', { name: 'Page 1' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
   expect(onChange).not.toHaveBeenCalled();
+});
+
+test('Transfer rejects invalid section sizes before calculating the page slice', () => {
+  expect(() =>
+    render(<Transfer dataSource={[]} pagination={{ pageSize: 0 }} />),
+  ).toThrow('Pagination pageSize must be a positive integer');
 });

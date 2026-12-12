@@ -20,6 +20,7 @@ export interface HeadlessInputNumberProps
 }
 
 const HOOK_KEYS = [
+  'disabled',
   'locale',
   'value',
   'defaultValue',
@@ -40,7 +41,16 @@ const HOOK_KEYS = [
 // batteries-included version use `InputNumber`; for full control use the
 // `useNumberInput` hook directly.
 export function HeadlessInputNumber(props: HeadlessInputNumberProps) {
-  const { prefix, suffix, containerClassName, className, ...rest } = props;
+  const {
+    prefix,
+    suffix,
+    containerClassName,
+    className,
+    onFocus,
+    onKeyDown,
+    inputMode,
+    ...rest
+  } = props;
 
   const hookOpts: UseNumberInputOptions = {};
   const nativeAttrs: Record<string, unknown> = {};
@@ -57,7 +67,20 @@ export function HeadlessInputNumber(props: HeadlessInputNumberProps) {
   return (
     <span className={containerClassName} data-tao-number-input="">
       {prefix !== undefined && <span data-tao-prefix="">{prefix}</span>}
-      <input {...nativeAttrs} {...inputProps} className={className} />
+      <input
+        {...nativeAttrs}
+        {...inputProps}
+        className={className}
+        inputMode={inputMode ?? inputProps.inputMode}
+        onFocus={(event) => {
+          inputProps.onFocus(event);
+          onFocus?.(event);
+        }}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (!event.defaultPrevented) inputProps.onKeyDown(event);
+        }}
+      />
       {suffix !== undefined && <span data-tao-suffix="">{suffix}</span>}
     </span>
   );

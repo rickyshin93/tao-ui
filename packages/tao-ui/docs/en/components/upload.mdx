@@ -116,7 +116,7 @@ export default function Demo() {
 
 ### Multiple files and limits
 
-maxCount caps the list length; one replaces the current file.
+Files beyond maxCount are not uploaded. With maxCount set to 1, only the last accepted file is kept and the previous request is canceled. A custom request must return an `abort` method to stop the underlying transfer.
 
 ```tsx preview
 import { Upload, Button, Stack } from '@rockshin/tao-ui';

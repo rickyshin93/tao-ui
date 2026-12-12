@@ -2,6 +2,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
+  type UIEventHandler,
   useEffect,
   useRef,
   useState,
@@ -39,6 +40,7 @@ export interface CascaderMenusOptions {
   disabled?: boolean;
   notFoundContent?: ReactNode;
   optionRender?: (option: never) => ReactNode;
+  onScroll?: UIEventHandler<HTMLDivElement>;
   listClassName?: string;
   listStyle?: CSSProperties;
   itemClassName?: string;
@@ -96,7 +98,11 @@ export function useCascaderMenus(props: CascaderMenusOptions) {
     if (!loading.length) return;
     const settled = loading.filter((path) => {
       const last = toPathOptions(path, options, fields).at(-1)?.option;
-      return !last || !!last[fields.children] || isLeafOption(last, fields);
+      return (
+        !last ||
+        !!(last[fields.children] as Option[] | undefined)?.length ||
+        isLeafOption(last, fields)
+      );
     });
     if (settled.length)
       setLoading((keys) => keys.filter((key) => !settled.includes(key)));
@@ -124,7 +130,7 @@ export function useCascaderMenus(props: CascaderMenusOptions) {
   let lastIndex = -1;
   for (const cell of activeCells) {
     const index = current.findIndex((option) => cellOf(option) === cell);
-    if (index === -1) break;
+    if (index === -1 || current[index].disabled) break;
     validCells = [...validCells, cell];
     lastOptions = current;
     lastIndex = index;
@@ -140,6 +146,7 @@ export function useCascaderMenus(props: CascaderMenusOptions) {
   const isSelectable = (option: Option) =>
     !disabled &&
     !option.disabled &&
+    !(multiple && option.disableCheckbox) &&
     (isLeafOption(option, fields) || !!changeOnSelect || multiple);
 
   const openPath = (path: (string | number)[]) => {
@@ -149,7 +156,12 @@ export function useCascaderMenus(props: CascaderMenusOptions) {
       (item) => item.option,
     );
     const last = pathOptions.at(-1);
-    if (last && !isLeafOption(last, fields)) {
+    if (
+      last &&
+      !isLeafOption(last, fields) &&
+      !(last[fields.children] as Option[] | undefined)?.length &&
+      !loading.some((pending) => toPathKey(pending) === toPathKey(path))
+    ) {
       setLoading((keys) => [...keys, path as SingleValueType]);
       loadData(pathOptions as never[]);
     }
@@ -189,6 +201,12 @@ export function useCascaderMenus(props: CascaderMenusOptions) {
     const next = children.find((option) => !option.disabled);
     if (next)
       setActiveCells([...validCells, next[fields.value] as string | number]);
+    else if (
+      validCells.length &&
+      !children.length &&
+      !lastOptions[lastIndex].disabled
+    )
+      openPath(validCells);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -217,7 +235,7 @@ export function useCascaderMenus(props: CascaderMenusOptions) {
         const path = searchPath
           ? searchPath.map((item) => item[fields.value] as string | number)
           : validCells;
-        if (target && isSelectable(target))
+        if (target && !option.disabled && isSelectable(target))
           selectPath(path, isLeafOption(target, fields), true);
         break;
       }
@@ -226,12 +244,11 @@ export function useCascaderMenus(props: CascaderMenusOptions) {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll follows the active path.
   useEffect(() => {
-    if (searchValue) return;
     for (const element of containerRef.current?.querySelectorAll<HTMLElement>(
       '[data-tao-active]',
     ) ?? [])
       scrollIntoParent(element);
-  }, [activeCells.join(), searchValue]);
+  }, [toPathKey(activeCells), searchValue]);
 
   const idOf = (key: string) => `${props.idPrefix}-${encodeURIComponent(key)}`;
   const isEmpty = !columns[0].length;
@@ -259,8 +276,8 @@ export function useCascaderMenus(props: CascaderMenusOptions) {
     const checked = checkedKeys.has(key);
     const halfChecked = halfKeys.has(key);
     const optionDisabled = disabled || !!option.disabled;
-    const disableCheckbox = !!option.disableCheckbox;
-    const active = activeValue === value || activeValue === key;
+    const disableCheckbox = multiple && !!option.disableCheckbox;
+    const active = activeValue === cellOf(option);
     const title =
       typeof option.title === 'string'
         ? option.title
@@ -269,7 +286,8 @@ export function useCascaderMenus(props: CascaderMenusOptions) {
           : undefined;
     const openThis = () => {
       if (optionDisabled) return;
-      openPath(hoverOpen && leaf ? fullPath.slice(0, -1) : fullPath);
+      if (searchValue) setActiveCells([key]);
+      else openPath(hoverOpen && leaf ? fullPath.slice(0, -1) : fullPath);
     };
     const selectThis = () => {
       if (isSelectable(option) && !optionDisabled) selectPath(fullPath, leaf);
@@ -281,7 +299,7 @@ export function useCascaderMenus(props: CascaderMenusOptions) {
         id={idOf(key)}
         role="menuitemcheckbox"
         aria-checked={checked}
-        aria-disabled={optionDisabled || undefined}
+        aria-disabled={optionDisabled || (leaf && disableCheckbox) || undefined}
         tabIndex={-1}
         title={title}
         data-tao-cascader-option=""
@@ -293,7 +311,6 @@ export function useCascaderMenus(props: CascaderMenusOptions) {
         style={{ ...props.columnStyle, ...props.itemStyle }}
         onClick={() => {
           openThis();
-          if (disableCheckbox) return;
           if (!showCheckbox || leaf) selectThis();
         }}
         onDoubleClick={() => {
@@ -350,6 +367,7 @@ export function useCascaderMenus(props: CascaderMenusOptions) {
             // biome-ignore lint/suspicious/noArrayIndexKey: columns are positional.
             key={index}
             role="menu"
+            onScroll={props.onScroll}
             data-tao-cascader-menu=""
             className={cx(props.listClassName)}
             style={props.listStyle}

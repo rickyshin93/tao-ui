@@ -1,6 +1,7 @@
 /* biome-ignore-all lint/a11y/noNoninteractiveElementToInteractiveRole: menu/menuitem semantics on ul/li match WAI-ARIA and existing CSS selectors */
 /* biome-ignore-all lint/a11y/useKeyWithClickEvents: keyboard navigation is handled on the controlling textarea */
 /* biome-ignore-all lint/a11y/useFocusableInteractive: focus stays on the textarea while arrow keys track active menuitem */
+import * as Popover from '@radix-ui/react-popover';
 import {
   Children,
   type CSSProperties,
@@ -9,12 +10,13 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type TextareaHTMLAttributes,
+  useId,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
-import { createPortal } from 'react-dom';
 import {
   type TaoSize,
   type TaoStatus,
@@ -22,13 +24,17 @@ import {
   useTaoInternalConfig,
 } from '../../provider/tao-context';
 import { TaoPortalScope } from '../../provider/tao-portal-scope';
+import { mergeRefs } from '../../utils/refs';
+import { scrollIntoView } from '../../utils/scroll-into-view';
 import {
   cx,
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
+import { useNativeFormReset } from '../../utils/use-native-form-reset';
 import { CloseIcon } from '../select/select-icons';
 import { Spinner } from '../spinner/spinner';
+import { useTextareaAutoSize } from '../textarea/use-textarea-auto-size';
 import type { SelectEngineVariant } from '../tree-select/select-engine';
 import '../../theme/control.css';
 import './mentions.css';
@@ -132,7 +138,9 @@ function getMentions(
     .filter(Boolean)
     .sort((a, b) => b.length - a.length);
   if (!prefixes.length) return [];
-  const tokens = split === ' ' ? value.split(/\s+/u) : value.split(split);
+  const tokens = (
+    split && split !== ' ' ? value.split(split) : [value]
+  ).flatMap((part) => part.split(/\s+/u));
   return tokens.flatMap((text) => {
     const match = prefixes.find((candidate) => text.startsWith(candidate));
     return match !== undefined && text.length > match.length
@@ -155,11 +163,8 @@ function findActiveTrigger(
     if (idx === -1) continue;
     // Must be at start or preceded by whitespace / split
     if (idx > 0) {
-      const prevChar = before[idx - 1]!;
       const validBoundary =
-        split === ' '
-          ? /\s/.test(prevChar)
-          : prevChar === split || /\s/.test(prevChar);
+        /\s/.test(before[idx - 1]!) || (split && before.endsWith(split, idx));
       if (!validBoundary) continue;
     }
     const query = before.slice(idx + p.length);
@@ -174,6 +179,41 @@ function findActiveTrigger(
     }
   }
   return best;
+}
+
+interface MentionMatch {
+  text: string;
+  prefix: string;
+  location: number;
+  query: string;
+}
+
+function completeMention(
+  { text, prefix, location, query }: MentionMatch,
+  value: string,
+  split: string,
+  maxLength?: number,
+) {
+  const start = location + prefix.length;
+  const name = text.slice(0, start) + value;
+  let after = text.slice(start + query.length);
+  // A completion from the middle of a name can already include its suffix.
+  const suffix = after.split(/\s/u, 1)[0];
+  const remainder = split ? suffix.split(split, 1)[0] : suffix;
+  if (
+    remainder &&
+    value.toLowerCase().startsWith((query + remainder).toLowerCase())
+  )
+    after = after.slice(remainder.length);
+  const separator = after.startsWith(split) ? '' : split;
+  if (
+    maxLength != null &&
+    name.length + after.length + separator.length > maxLength
+  ) {
+    if (after || name.length > maxLength) return;
+    return { text: name, caret: name.length };
+  }
+  return { text: name + separator + after, caret: name.length + split.length };
 }
 
 function defaultFilterOption(
@@ -227,8 +267,8 @@ const MentionsComponent = forwardRef<MentionsRef, MentionsProps>(
       onBlur,
       readOnly,
       direction: directionProp,
-      autoSize: _autoSize,
-      placement: _placement,
+      autoSize,
+      placement = 'bottom',
       ...textareaRest
     } = props;
 
@@ -246,15 +286,38 @@ const MentionsComponent = forwardRef<MentionsRef, MentionsProps>(
     const [innerValue, setInnerValue] = useState(defaultValue);
     const currentValue = controlled ? (value ?? '') : innerValue;
 
-    const [measuring, setMeasuring] = useState<{
-      prefix: string;
-      location: number;
-      query: string;
-    } | null>(null);
+    const [measuring, setMeasuring] = useState<MentionMatch | null>(null);
     const [activeIndex, setActiveIndex] = useState(0);
     const composingRef = useRef(false);
     const rootRef = useRef<HTMLDivElement | null>(null);
+    const mergedRef = useMemo(
+      () => mergeRefs<HTMLDivElement>(rootRef, directionRef),
+      [directionRef],
+    );
     const textareaRef = useRef<HTMLTextAreaElement>(null);
+    useNativeFormReset(
+      () => textareaRef.current?.form,
+      () => {
+        composingRef.current = false;
+        setMeasuring(null);
+        if (!controlled) setInnerValue(defaultValue);
+      },
+    );
+    const measureRef = useRef<HTMLDivElement>(null);
+    const menuRef = useRef<HTMLUListElement>(null);
+    const menuId = useId();
+    const measuredStyle = useTextareaAutoSize(
+      textareaRef,
+      autoSize,
+      currentValue,
+    );
+    const syncScroll = () => {
+      if (measureRef.current && textareaRef.current) {
+        measureRef.current.scrollTop = textareaRef.current.scrollTop;
+        measureRef.current.scrollLeft = textareaRef.current.scrollLeft;
+      }
+    };
+    useLayoutEffect(syncScroll);
 
     useImperativeHandle(
       ref,
@@ -275,6 +338,14 @@ const MentionsComponent = forwardRef<MentionsRef, MentionsProps>(
       () => (Array.isArray(prefix) ? prefix : [prefix]).filter(Boolean),
       [prefix],
     );
+    if (
+      measuring &&
+      (disabled ||
+        readOnly ||
+        measuring.text !== currentValue ||
+        !prefixes.includes(measuring.prefix))
+    )
+      setMeasuring(null);
 
     const mergedOptions = useMemo<MentionsOptionProps[]>(() => {
       if (loading) {
@@ -305,11 +376,25 @@ const MentionsComponent = forwardRef<MentionsRef, MentionsProps>(
     const visibleOptions = useMemo(() => {
       if (!measuring) return [];
       if (loading) return mergedOptions;
-      if (filterOption === false) return mergedOptions;
-      const fn =
-        typeof filterOption === 'function' ? filterOption : defaultFilterOption;
-      return mergedOptions.filter((opt) => fn(measuring.query, opt));
-    }, [filterOption, loading, measuring, mergedOptions]);
+      const filter = filterOption ?? defaultFilterOption;
+      const matches = filter
+        ? mergedOptions.filter((opt) => filter(measuring.query, opt))
+        : mergedOptions;
+      if (props.maxLength == null) return matches;
+      return matches.map((option) =>
+        option.disabled ||
+        completeMention(measuring, option.value, split, props.maxLength)
+          ? option
+          : { ...option, disabled: true },
+      );
+    }, [
+      filterOption,
+      loading,
+      measuring,
+      mergedOptions,
+      props.maxLength,
+      split,
+    ]);
 
     const firstEnabledIndex = useMemo(
       () => visibleOptions.findIndex((o) => !o.disabled),
@@ -329,9 +414,17 @@ const MentionsComponent = forwardRef<MentionsRef, MentionsProps>(
     };
 
     const syncMeasure = (text: string, caret: number) => {
+      if (disabled || readOnly) return;
       const hit = findActiveTrigger(text, caret, prefixes, split);
       if (hit && (!validateSearch || validateSearch(hit.query, props))) {
-        setMeasuring(hit);
+        if (
+          measuring?.text === text &&
+          measuring.prefix === hit.prefix &&
+          measuring.location === hit.location &&
+          measuring.query === hit.query
+        )
+          return;
+        setMeasuring({ ...hit, text });
         setActiveIndex(0);
         onSearch?.(hit.query, hit.prefix);
       } else {
@@ -341,18 +434,18 @@ const MentionsComponent = forwardRef<MentionsRef, MentionsProps>(
 
     const selectOption = (option: MentionsOptionProps) => {
       if (!measuring || option.disabled || loading) return;
-      const before = currentValue.slice(0, measuring.location);
-      const afterStart =
-        measuring.location + measuring.prefix.length + measuring.query.length;
-      const after = currentValue.slice(afterStart);
-      const inserted = `${measuring.prefix}${option.value}${split}`;
-      const next = `${before}${inserted}${after}`;
-      const nextCaret = before.length + inserted.length;
-      commitValue(next);
+      const edit = completeMention(
+        measuring,
+        option.value,
+        split,
+        props.maxLength,
+      );
+      if (!edit) return;
+      commitValue(edit.text);
       onSelect?.(option, measuring.prefix);
       setMeasuring(null);
       requestAnimationFrame(() => {
-        textareaRef.current?.setSelectionRange(nextCaret, nextCaret);
+        textareaRef.current?.setSelectionRange(edit.caret, edit.caret);
       });
     };
 
@@ -364,12 +457,17 @@ const MentionsComponent = forwardRef<MentionsRef, MentionsProps>(
         next = (next + delta + len) % len;
         if (!visibleOptions[next]?.disabled) {
           setActiveIndex(next);
+          const menu = menuRef.current;
+          const item = menu?.children[next];
+          if (item) scrollIntoView(item, { block: 'nearest', boundary: menu });
           return;
         }
       }
     };
 
     const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+      onKeyDown?.(event);
+      if (event.defaultPrevented) return;
       const isComposing =
         composingRef.current ||
         event.nativeEvent.isComposing ||
@@ -378,13 +476,11 @@ const MentionsComponent = forwardRef<MentionsRef, MentionsProps>(
         if (event.key === 'ArrowDown' || event.keyCode === 40) {
           event.preventDefault();
           moveActive(1);
-          onKeyDown?.(event);
           return;
         }
         if (event.key === 'ArrowUp' || event.keyCode === 38) {
           event.preventDefault();
           moveActive(-1);
-          onKeyDown?.(event);
           return;
         }
         if (event.key === 'Enter' || event.keyCode === 13) {
@@ -393,17 +489,13 @@ const MentionsComponent = forwardRef<MentionsRef, MentionsProps>(
             event.preventDefault();
             selectOption(chosen);
           }
-          onKeyDown?.(event);
           return;
         }
         if (event.key === 'Escape' || event.keyCode === 27) {
           event.preventDefault();
           setMeasuring(null);
-          onKeyDown?.(event);
-          return;
         }
       }
-      onKeyDown?.(event);
     };
 
     const showClear = Boolean(allowClear) && !readOnly && !disabled;
@@ -415,13 +507,14 @@ const MentionsComponent = forwardRef<MentionsRef, MentionsProps>(
       );
 
     const menuNode = (
-      <ul role="menu" className={`${prefixCls}-menu`}>
+      <ul ref={menuRef} id={menuId} role="menu" className={`${prefixCls}-menu`}>
         {visibleOptions.length > 0 ? (
           visibleOptions.map((option, index) => {
             const active = index === effectiveActiveIndex && !option.disabled;
             return (
               <li
                 key={option.key ?? option.value}
+                id={`${menuId}-${index}`}
                 role="menuitem"
                 aria-disabled={option.disabled || undefined}
                 className={cx(
@@ -432,7 +525,7 @@ const MentionsComponent = forwardRef<MentionsRef, MentionsProps>(
                 )}
                 style={option.style}
                 onMouseDown={(event) => event.preventDefault()}
-                onMouseEnter={() => {
+                onMouseMove={() => {
                   if (!option.disabled) setActiveIndex(index);
                 }}
                 onClick={() => selectOption(option)}
@@ -453,17 +546,13 @@ const MentionsComponent = forwardRef<MentionsRef, MentionsProps>(
       </ul>
     );
 
-    const popupHost =
-      typeof document !== 'undefined'
-        ? (getPopupContainer?.() ?? document.body)
-        : null;
+    const caret = measuring
+      ? measuring.location + measuring.prefix.length + measuring.query.length
+      : 0;
 
     return (
       <div
-        ref={(el) => {
-          rootRef.current = el;
-          directionRef(el);
-        }}
+        ref={mergedRef}
         data-tao-mentions=""
         data-tao-control=""
         data-tao-size={size}
@@ -479,13 +568,32 @@ const MentionsComponent = forwardRef<MentionsRef, MentionsProps>(
           <textarea
             {...textareaRest}
             ref={textareaRef}
+            aria-controls={measuring ? menuId : textareaRest['aria-controls']}
+            aria-activedescendant={
+              measuring && effectiveActiveIndex >= 0
+                ? `${menuId}-${effectiveActiveIndex}`
+                : textareaRest['aria-activedescendant']
+            }
             dir={direction}
             disabled={disabled}
             readOnly={readOnly}
             aria-invalid={status === 'error' ? true : props['aria-invalid']}
             value={currentValue}
             className={cx(classes?.textarea)}
-            style={{ resize: style?.resize, ...semanticStyles?.textarea }}
+            style={{
+              resize: autoSize ? 'none' : style?.resize,
+              ...semanticStyles?.textarea,
+              ...measuredStyle,
+            }}
+            onScroll={(event) => {
+              syncScroll();
+              props.onScroll?.(event);
+            }}
+            onClick={(event) => {
+              props.onClick?.(event);
+              if (measuring && !event.defaultPrevented)
+                syncMeasure(currentValue, event.currentTarget.selectionStart);
+            }}
             onCompositionStart={(event) => {
               composingRef.current = true;
               props.onCompositionStart?.(event);
@@ -519,10 +627,64 @@ const MentionsComponent = forwardRef<MentionsRef, MentionsProps>(
               );
             }}
             onBlur={(event) => {
+              composingRef.current = false;
               setMeasuring(null);
               onBlur?.(event);
             }}
           />
+          {measuring && (
+            <Popover.Root
+              open
+              onOpenChange={(open) => {
+                if (!open) setMeasuring(null);
+              }}
+            >
+              <div
+                ref={measureRef}
+                aria-hidden="true"
+                className={`${prefixCls}-measure`}
+              >
+                {currentValue.slice(0, caret)}
+                <Popover.Anchor asChild>
+                  <span>{'\u200b'}</span>
+                </Popover.Anchor>
+                {currentValue.slice(caret)}
+              </div>
+              <Popover.Portal container={getPopupContainer?.()}>
+                <TaoPortalScope asChild direction={direction}>
+                  <Popover.Content
+                    role="presentation"
+                    data-tao-mentions-popup=""
+                    data-tao-size={size}
+                    className={cx(
+                      classes?.popup,
+                      popupClassName,
+                      rootClassName,
+                    )}
+                    style={{
+                      zIndex: 'var(--tao-z-index-popup)',
+                      ...semanticStyles?.popup,
+                    }}
+                    side={placement}
+                    align="start"
+                    sideOffset={4}
+                    collisionPadding={8}
+                    onOpenAutoFocus={(event) => event.preventDefault()}
+                    onCloseAutoFocus={(event) => event.preventDefault()}
+                    onEscapeKeyDown={(event) => {
+                      if (composingRef.current) event.preventDefault();
+                    }}
+                    onInteractOutside={(event) => {
+                      if (rootRef.current?.contains(event.target as Node))
+                        event.preventDefault();
+                    }}
+                  >
+                    {popupRender ? popupRender(menuNode) : menuNode}
+                  </Popover.Content>
+                </TaoPortalScope>
+              </Popover.Portal>
+            </Popover.Root>
+          )}
           {showClear && (
             <span
               className={cx(`${prefixCls}-suffix`, classes?.suffix)}
@@ -547,27 +709,6 @@ const MentionsComponent = forwardRef<MentionsRef, MentionsProps>(
             </span>
           )}
         </div>
-        {measuring &&
-          popupHost &&
-          createPortal(
-            <TaoPortalScope asChild direction={direction}>
-              <div
-                data-tao-mentions-popup=""
-                data-tao-size={size}
-                className={cx(classes?.popup, popupClassName, rootClassName)}
-                style={{
-                  ...config.tokenStyle,
-                  position: 'absolute',
-                  maxWidth: 'calc(100vw - 16px)',
-                  zIndex: 'var(--tao-z-index-popup)' as CSSProperties['zIndex'],
-                  ...semanticStyles?.popup,
-                }}
-              >
-                {popupRender ? popupRender(menuNode) : menuNode}
-              </div>
-            </TaoPortalScope>,
-            popupHost,
-          )}
       </div>
     );
   },

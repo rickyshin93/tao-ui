@@ -1,15 +1,11 @@
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { useTaoConfig } from '../../provider/tao-provider';
 import { useMobileTitle } from '../../utils/field-label';
+import { useNativeFormReset } from '../../utils/use-native-form-reset';
 import { Button } from '../button/button';
 import { Drawer } from '../drawer/drawer';
 import { SearchIcon } from './select-icons';
-import {
-  countLeafOptions,
-  defaultFilter,
-  filterTree,
-  flattenLeafOptions,
-} from './select-model';
+import { countLeafOptions, defaultFilter, filterTree } from './select-model';
 import type { SelectOption, SelectProps } from './select-types';
 import { useSelectSelection } from './use-select-selection';
 import './mobile-select.css';
@@ -30,6 +26,7 @@ interface MobileSelectContentProps
   notFoundContent?: ReactNode;
   optionRender?: (option: SelectOption, info: { index: number }) => ReactNode;
   optionLabelWrap?: boolean;
+  getForm: () => HTMLFormElement | null | undefined;
   onClose: () => void;
   /** Enable multi-select checkboxes + Done button flow. */
   multiple?: boolean;
@@ -53,6 +50,7 @@ function MobileSelectContentInner({
   optionRender,
   optionLabelWrap,
   onClose,
+  getForm,
   multiple,
   hideSelected,
   maxCount,
@@ -73,16 +71,9 @@ function MobileSelectContentInner({
 
   const [draft, setDraft] = useState(valueArray);
   const [previousValue, setPreviousValue] = useState(valueArray);
-  // External value changes supersede pending edits; equal arrays keep the draft.
-  if (
-    previousValue.length !== valueArray.length ||
-    previousValue.some((item, index) => item !== valueArray[index])
-  ) {
-    setPreviousValue(valueArray);
-    setDraft(valueArray);
-  }
-
   const {
+    optionByValue,
+    optionByToken,
     selectedValueSet: draftSet,
     selectedOptions,
     select,
@@ -98,22 +89,49 @@ function MobileSelectContentInner({
     },
     !!disabled,
   );
+  // External value changes supersede pending edits; equal arrays keep the draft.
+  if (
+    previousValue.length !== valueArray.length ||
+    previousValue.some((item, index) => item !== valueArray[index])
+  ) {
+    setPreviousValue(valueArray);
+    setDraft(valueArray);
+  } else if (multiple && draft !== previousValue) {
+    const committed = new Set(valueArray);
+    const available = draft.filter((item) => {
+      if (committed.has(item)) return true;
+      const option = optionByValue.get(item);
+      return option ? !option.disabled : mode === 'tags';
+    });
+    // A committed selection can become locked while the drawer is open.
+    let restored = available.length !== draft.length ? available : undefined;
+    valueArray.forEach((item, index) => {
+      if (optionByValue.get(item)?.disabled && !draftSet.has(item)) {
+        restored ??= [...draft];
+        restored.splice(index, 0, item);
+      }
+    });
+    if (restored) setDraft(restored);
+  }
+
   const composingRef = useRef(false);
+  useNativeFormReset(getForm, () => {
+    composingRef.current = false;
+    setDraft(valueArray);
+  });
   const createTag = () => {
     const added = addTokens(search);
     if (added) onSearchClear();
     return added;
   };
 
-  const knownOptions = useMemo(() => flattenLeafOptions(options), [options]);
   const filteredOptions = useMemo(() => {
-    const knownValues = new Set(knownOptions.map((option) => option.value));
     const available =
       mode === 'tags'
         ? [
             ...options,
             ...selectedOptions.filter(
-              (option) => !knownValues.has(option.value),
+              (option) => !optionByValue.has(option.value),
             ),
           ]
         : options;
@@ -132,7 +150,7 @@ function MobileSelectContentInner({
     );
   }, [
     options,
-    knownOptions,
+    optionByValue,
     selectedOptions,
     mode,
     multiple,
@@ -275,6 +293,9 @@ function MobileSelectContentInner({
             onCompositionStart={() => {
               composingRef.current = true;
             }}
+            onBlur={() => {
+              composingRef.current = false;
+            }}
             onCompositionEnd={() => {
               composingRef.current = false;
             }}
@@ -302,13 +323,7 @@ function MobileSelectContentInner({
         {mode === 'tags' &&
           search.trim() &&
           !draftSet.has(search.trim()) &&
-          !knownOptions.some(
-            (option) =>
-              option.value === search.trim() ||
-              ((typeof option.label === 'string' ||
-                typeof option.label === 'number') &&
-                String(option.label) === search.trim()),
-          ) && (
+          !optionByToken.has(search.trim()) && (
             <button
               type="button"
               data-tao-sheet-item=""

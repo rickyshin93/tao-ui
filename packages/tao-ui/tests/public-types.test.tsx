@@ -36,6 +36,7 @@ import type {
 interface ClaimValues {
   claimant: { email: string };
   documents: { title: string }[];
+  attachments: (string | { pages: number[] })[];
 }
 const formRef = createRef<FormInstance<ClaimValues>>();
 <Form<ClaimValues> ref={formRef} />;
@@ -52,6 +53,10 @@ formRef.current?.scrollToField(['documents', 0, 'title'], {
     void actions;
   },
 });
+formRef.current?.getFieldValue(['attachments', 0, 'pages', 1]);
+// @ts-expect-error a union member must still declare the nested field
+formRef.current?.getFieldValue(['attachments', 0, 'missing', 1]);
+<Form.List name="attachments" rules={[{ type: 'array', max: 3 }]} />;
 // @ts-expect-error unknown field names must not compile
 formRef.current?.scrollToField(['claimant', 'missing']);
 const subpathForm: SubpathFormInstance<ClaimValues> | null = formRef.current;
@@ -89,7 +94,7 @@ const buttonShape: ButtonShape = 'round';
 </Checkbox>;
 <Radio ref={inputRef}>Option</Radio>;
 <Input ref={inputRef} status="warning" />;
-<InputNumber ref={inputRef} status="error" />;
+<InputNumber ref={inputRef} status="error" thousandsSeparator="::" />;
 <Textarea ref={textareaRef} status="warning" />;
 <Switch ref={switchRef} />;
 <Select ref={selectRef} options={[]} />;
@@ -131,7 +136,12 @@ const fieldAria = {
 <Switch {...fieldAria} />;
 <Spinner aria-label="Loading results" />;
 <Tabs aria-label="Details" items={[]} />;
-<Modal open aria-label="Review" aria-describedby="review-help" />;
+<Modal
+  open
+  aria-label="Review"
+  aria-describedby="review-help"
+  okButtonProps={{ 'data-testid': 'approve' }}
+/>;
 <Drawer open aria-label="Details" aria-describedby="details-help" />;
 <Popover aria-label="Actions" content="Details">
   <button type="button">Open</button>

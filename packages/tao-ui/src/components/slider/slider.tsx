@@ -9,6 +9,7 @@ import {
   type ReactElement,
   type ReactNode,
   type PointerEvent as ReactPointerEvent,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useMemo,
@@ -23,6 +24,7 @@ import {
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
+import { useNativeFormReset } from '../../utils/use-native-form-reset';
 import type { TooltipProps } from '../tooltip/tooltip';
 import '../tooltip/tooltip.css';
 import './slider.css';
@@ -102,6 +104,7 @@ export interface SliderBaseProps
   orientation?: 'horizontal' | 'vertical';
   direction?: 'ltr' | 'rtl';
   autoFocus?: boolean;
+  onBlur?: React.FocusEventHandler<HTMLDivElement>;
   tabIndex?: number | number[];
   pushable?: boolean | number;
   ariaLabelForHandle?: string | string[];
@@ -289,11 +292,19 @@ function SliderTip({
   );
 }
 
-function getPrecision(step: number | null): number {
-  if (!step) return 0;
-  const str = String(step);
-  const dot = str.indexOf('.');
-  return dot >= 0 ? str.length - dot - 1 : 0;
+function getPrecision(value: number): number {
+  const [base, exponent = '0'] = String(value).split('e');
+  return Math.max(0, (base.split('.')[1]?.length ?? 0) - Number(exponent));
+}
+
+interface SliderDrag {
+  pointerId: number;
+  origin: number;
+  index: number | null;
+  active: number | null;
+  initial: number[];
+  current: number[];
+  remove: boolean;
 }
 
 function toArrayValue(
@@ -329,6 +340,8 @@ export const Slider = forwardRef<SliderRef, SliderProps>((props, ref) => {
     direction: directionProp,
     disabled,
     keyboard = true,
+    pushable = false,
+    autoFocus,
     tooltip = {},
     handleRender,
     reverse = false,
@@ -351,6 +364,13 @@ export const Slider = forwardRef<SliderRef, SliderProps>((props, ref) => {
   const config = useTaoConfig();
   const resolvedDisabled = disabled ?? config.disabled;
   const resolvedVertical = orientation ? orientation === 'vertical' : vertical;
+  if (!Number.isFinite(min) || !Number.isFinite(max) || max < min)
+    throw new RangeError('Slider requires finite bounds with min <= max');
+  if (step !== null && (!Number.isFinite(step) || step <= 0))
+    throw new RangeError(
+      'Slider step must be a positive finite number or null',
+    );
+  const clamp = (n: number) => Math.min(max, Math.max(min, n));
   const isRange = Boolean(range);
   const editableRange = typeof range === 'object' && !!range.editable;
   const minCount =
@@ -372,35 +392,62 @@ export const Slider = forwardRef<SliderRef, SliderProps>((props, ref) => {
   const semanticStyles =
     typeof styles === 'function' ? styles({ props: mergedProps }) : styles;
 
-  const allDisabled = Array.isArray(resolvedDisabled)
-    ? resolvedDisabled.every(Boolean)
-    : !!resolvedDisabled;
-
-  const controlled = 'value' in props && props.value !== undefined;
+  const isHandleDisabled = (index: number) =>
+    Array.isArray(resolvedDisabled)
+      ? !!resolvedDisabled[index]
+      : !!resolvedDisabled;
+  const controlled = 'value' in props;
   const [innerValues, setInnerValues] = useState<number[]>(() =>
     toArrayValue(props.defaultValue, isRange, min),
   );
-  const values = controlled
+  const raw = controlled
     ? toArrayValue(props.value, isRange, min)
     : innerValues;
+  const values = raw.map(clamp).sort((a, b) => a - b);
+  const allDisabled = values.every((_, i) => isHandleDisabled(i));
 
-  const valuesRef = useRef(values);
-  valuesRef.current = values;
-
-  const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
-  const keyDirty = useRef(false);
-  const railRef = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState<SliderDrag | null>(null);
+  const draggingIndex = drag?.active;
+  const locked = values.some((_, i) => isHandleDisabled(i));
+  const canRemove = (index: number) =>
+    values.length > Math.max(1, minCount) &&
+    !values.some((_, i) => i > index && isHandleDisabled(i));
+  if (drag && (drag.index === null ? locked : isHandleDisabled(drag.index)))
+    setDrag(null);
+  const pendingKeyChange = useRef<number[] | null>(null);
   const handleRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  useNativeFormReset(
+    () => handleRefs.current[0]?.closest('form'),
+    () => {
+      setDrag(null);
+      pendingKeyChange.current = null;
+      if (!controlled)
+        setInnerValues(toArrayValue(props.defaultValue, isRange, min));
+    },
+  );
+
+  const focusHandle = useCallback(
+    () =>
+      handleRefs.current
+        .find((node) => node?.getAttribute('aria-disabled') === 'false')
+        ?.focus(),
+    [],
+  );
+  const initialFocus = useRef(autoFocus);
+  useEffect(() => {
+    if (initialFocus.current) focusHandle();
+  }, [focusHandle]);
 
   useImperativeHandle(
     ref,
     () => ({
-      focus: () => handleRefs.current[0]?.focus(),
+      focus: focusHandle,
       blur: () => {
         for (const el of handleRefs.current) el?.blur();
       },
     }),
-    [],
+    [focusHandle],
   );
 
   const markKeys = useMemo(
@@ -414,8 +461,26 @@ export const Slider = forwardRef<SliderRef, SliderProps>((props, ref) => {
     [marks, min, max],
   );
 
+  const markPrecision = useMemo(
+    () =>
+      markKeys.reduce(
+        (digits, value) => Math.max(digits, getPrecision(value)),
+        0,
+      ),
+    [markKeys],
+  );
+  const precision = Math.max(
+    getPrecision(min),
+    getPrecision(max),
+    getPrecision(step ?? 0),
+    markPrecision,
+  );
+  const round = useCallback(
+    (n: number) => (precision > 100 ? n : Number(n.toFixed(precision))),
+    [precision],
+  );
   const clampAndSnap = (raw: number): number => {
-    const clamped = Math.min(max, Math.max(min, raw));
+    const clamped = clamp(raw);
     if (step === null) {
       if (!markKeys.length) return clamped;
       return markKeys.reduce((best, candidate) =>
@@ -424,10 +489,8 @@ export const Slider = forwardRef<SliderRef, SliderProps>((props, ref) => {
           : best,
       );
     }
-    const precision = getPrecision(step);
     const snapped = Math.round((clamped - min) / step) * step + min;
-    const bounded = Math.min(max, Math.max(min, snapped));
-    return Number(bounded.toFixed(precision));
+    return clamp(round(snapped));
   };
 
   const emit = (
@@ -442,7 +505,7 @@ export const Slider = forwardRef<SliderRef, SliderProps>((props, ref) => {
     next: number[],
     options: { fireBefore?: boolean; fireComplete?: boolean } = {},
   ) => {
-    const prev = valuesRef.current;
+    const prev = drag?.current ?? values;
     if (options.fireBefore) {
       emit(onBeforeChange, prev);
     }
@@ -450,7 +513,6 @@ export const Slider = forwardRef<SliderRef, SliderProps>((props, ref) => {
       next.length !== prev.length || next.some((v, i) => v !== prev[i]);
     if (!changed) return false;
     if (!controlled) setInnerValues(next);
-    valuesRef.current = next;
     emit(onChange as (v: number | number[]) => void, next);
     if (options.fireComplete) {
       emit(onAfterChange as (v: number | number[]) => void, next);
@@ -459,63 +521,195 @@ export const Slider = forwardRef<SliderRef, SliderProps>((props, ref) => {
     return true;
   };
 
-  const isHandleDisabled = (index: number) =>
-    Array.isArray(resolvedDisabled)
-      ? !!resolvedDisabled[index]
-      : !!resolvedDisabled;
+  const nearestHandle = (target: number) => {
+    let index = -1;
+    let distance = Infinity;
+    values.forEach((value, i) => {
+      if (isHandleDisabled(i)) return;
+      const delta = Math.abs(value - target);
+      if (delta < distance) {
+        distance = delta;
+        index = i;
+      }
+    });
+    return index;
+  };
 
-  const clientToValue = (clientX: number, clientY: number) => {
-    const rect = railRef.current?.getBoundingClientRect();
-    if (!rect || (resolvedVertical ? rect.height : rect.width) <= 0) {
-      return min;
+  const adjacentValue = (value: number, direction: number) => {
+    const gap = typeof pushable === 'number' ? pushable : step;
+    if (step === null && markKeys.length) {
+      const allowed = (mark: number) =>
+        gap === null
+          ? direction * (mark - value) > 0
+          : round(direction * (mark - value)) >= gap;
+      return direction > 0
+        ? markKeys.find(allowed)
+        : [...markKeys].reverse().find(allowed);
     }
-    let ratio = resolvedVertical
-      ? (rect.bottom - clientY) / rect.height
-      : (clientX - rect.left) / rect.width;
-    if (effectiveReverse) ratio = 1 - ratio;
-    return clampAndSnap(min + ratio * (max - min));
+    const distance =
+      step && gap != null ? Math.ceil(gap / step) * step : (gap ?? 0);
+    return round(value + direction * distance);
+  };
+
+  const moveHandle = (initial: number[], index: number, target: number) => {
+    const next = [...initial];
+    if (pushable !== false && isRange) {
+      const direction = target >= initial[index] ? 1 : -1;
+      const end = direction > 0 ? next.length - 1 : 0;
+      // Reserve room for the following handles before pushing any of them.
+      let limit = direction > 0 ? max : min;
+      if (step === null && markKeys.length)
+        limit = direction > 0 ? markKeys[markKeys.length - 1] : markKeys[0];
+      for (let i = end; i !== index; i -= direction) {
+        const bound = adjacentValue(
+          isHandleDisabled(i) ? initial[i] : limit,
+          -direction,
+        );
+        if (bound === undefined || bound < min || bound > max)
+          return { next, active: index };
+        limit = bound;
+      }
+      if (direction * (limit - initial[index]) < 0)
+        return { next, active: index };
+      next[index] =
+        direction > 0 ? Math.min(target, limit) : Math.max(target, limit);
+      for (let i = index; i !== end; i += direction) {
+        const required = adjacentValue(next[i], direction);
+        if (
+          required === undefined ||
+          direction * (next[i + direction] - required) >= 0
+        )
+          break;
+        next[i + direction] = required;
+      }
+      return { next, active: index };
+    }
+    // Keep disabled values at their original indices, even when crossing.
+    for (let i = 0; i < initial.length; i++) {
+      if (!isHandleDisabled(i)) continue;
+      target =
+        i < index ? Math.max(target, initial[i]) : Math.min(target, initial[i]);
+    }
+    next[index] = target;
+    next.sort((a, b) => a - b);
+    const active = next[index] === target ? index : next.indexOf(target);
+    return { next, active };
+  };
+
+  const pointerValue = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const length = resolvedVertical ? rect.height : rect.width;
+    if (!length) return min;
+    const distance = resolvedVertical
+      ? rect.bottom - event.clientY
+      : event.clientX - rect.left;
+    const ratio = distance / length;
+    return min + (effectiveReverse ? 1 - ratio : ratio) * (max - min);
   };
 
   const handleRailPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (allDisabled) return;
-    const targetVal = clientToValue(event.clientX, event.clientY);
-    // Find nearest enabled handle
-    let bestIdx = -1;
-    let bestDist = Infinity;
-    values.forEach((v, i) => {
-      if (isHandleDisabled(i)) return;
-      const dist = Math.abs(v - targetVal);
-      if (dist < bestDist) {
-        bestDist = dist;
-        bestIdx = i;
-      }
+    if (allDisabled || drag || event.button !== 0 || event.defaultPrevented)
+      return;
+    const target = event.target as HTMLElement;
+    if (!event.currentTarget.contains(target)) return;
+    const origin = pointerValue(event);
+    const value = clampAndSnap(origin);
+    const handle = handleRefs.current.findIndex((node) =>
+      node?.contains(target),
+    );
+    let index: number | null = handle;
+    let next = values;
+    if (handle >= 0) {
+      if (isHandleDisabled(handle)) return;
+    } else if (
+      typeof range === 'object' &&
+      range.draggableTrack &&
+      target.closest('.tao-slider-track-slot')
+    ) {
+      if (locked) return;
+      index = null;
+    } else if (typeof range === 'object' && range.editable) {
+      if (
+        values.length >= (range.maxCount ?? Infinity) ||
+        values.includes(value)
+      )
+        return;
+      next = [...values, value].sort((a, b) => a - b);
+      const insertion = next.indexOf(value);
+      if (values.some((_, i) => i >= insertion && isHandleDisabled(i))) return;
+      index = insertion;
+    } else {
+      const moved = moveHandle(values, nearestHandle(value), value);
+      index = moved.active;
+      next = moved.next;
+    }
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDrag({
+      pointerId: event.pointerId,
+      origin,
+      index,
+      active: index,
+      initial: next,
+      current: next,
+      remove: false,
     });
-    if (bestIdx < 0) return;
-    const next = [...values];
-    next[bestIdx] = targetVal;
-    if (isRange) next.sort((a, b) => a - b);
-    setDraggingIndex(bestIdx);
     updateValues(next, { fireBefore: true });
+  };
 
-    const onMove = (moveEvent: PointerEvent) => {
-      const movedVal = clientToValue(moveEvent.clientX, moveEvent.clientY);
-      const updated = [...valuesRef.current];
-      updated[bestIdx] = movedVal;
-      if (isRange) updated.sort((a, b) => a - b);
-      updateValues(updated);
-    };
-    const onUp = () => {
-      setDraggingIndex(null);
-      emit(onAfterChange as (v: number | number[]) => void, valuesRef.current);
-      emit(
-        onChangeComplete as (v: number | number[]) => void,
-        valuesRef.current,
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const { initial, origin, index } = drag;
+    const delta = pointerValue(event) - origin;
+    let next: number[];
+    let active: number | null = null;
+    let remove = false;
+    if (index === null && step === null && markKeys.length) {
+      const marks = new Set(markKeys);
+      let shift = 0;
+      for (const mark of markKeys) {
+        const distance = mark - initial[0];
+        if (Math.abs(distance - delta) >= Math.abs(shift - delta)) continue;
+        if (initial.every((v) => marks.has(round(v + distance))))
+          shift = distance;
+      }
+      next = initial.map((v) => round(v + shift));
+    } else if (index === null) {
+      const last = initial[initial.length - 1];
+      const shift = Math.min(
+        max - last,
+        Math.max(
+          min - initial[0],
+          clampAndSnap(initial[0] + delta) - initial[0],
+        ),
       );
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
+      next = initial.map((v) => round(v + shift));
+    } else {
+      const rect = event.currentTarget.getBoundingClientRect();
+      const away = resolvedVertical
+        ? Math.max(rect.left - event.clientX, event.clientX - rect.right)
+        : Math.max(rect.top - event.clientY, event.clientY - rect.bottom);
+      remove = editableRange && canRemove(index) && away > 24;
+      ({ next, active } = moveHandle(
+        initial,
+        index,
+        clampAndSnap(initial[index] + delta),
+      ));
+    }
+    setDrag({ ...drag, current: next, active, remove });
+    updateValues(next);
+  };
+
+  const endPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    setDrag(null);
+    if (event.type !== 'pointerup') return;
+    let next = drag.current;
+    if (drag.remove) {
+      next = drag.initial.filter((_, i) => i !== drag.index);
+      updateValues(next);
+    }
+    emit(onAfterChange as (v: number | number[]) => void, next);
+    emit(onChangeComplete as (v: number | number[]) => void, next);
   };
 
   const stepFromValue = (current: number, deltaDir: 1 | -1): number => {
@@ -547,7 +741,7 @@ export const Slider = forwardRef<SliderRef, SliderProps>((props, ref) => {
       (key === 'Delete' || key === 'Backspace' || code === 46 || code === 8)
     ) {
       event.preventDefault();
-      if (values.length <= Math.max(1, minCount)) return;
+      if (!canRemove(index)) return;
       const next = values.filter((_, i) => i !== index);
       updateValues(next, { fireBefore: true, fireComplete: true });
       return;
@@ -578,31 +772,34 @@ export const Slider = forwardRef<SliderRef, SliderProps>((props, ref) => {
           : (-dirFactor as 1 | -1);
       targetVal = stepFromValue(values[index]!, sign);
     } else if (key === 'Home' || code === 36) {
-      targetVal = min;
+      targetVal = step === null ? (markKeys[0] ?? min) : min;
     } else if (key === 'End' || code === 35) {
-      targetVal = max;
+      targetVal = step === null ? (markKeys.at(-1) ?? max) : max;
     } else if (key === 'PageUp' || code === 33) {
-      targetVal = clampAndSnap(values[index]! + (step ?? 1) * 2);
+      targetVal =
+        step === null
+          ? stepFromValue(values[index], 1)
+          : clampAndSnap(values[index] + step * 2);
     } else if (key === 'PageDown' || code === 34) {
-      targetVal = clampAndSnap(values[index]! - (step ?? 1) * 2);
+      targetVal =
+        step === null
+          ? stepFromValue(values[index], -1)
+          : clampAndSnap(values[index] - step * 2);
     }
 
     if (targetVal === null) return;
     event.preventDefault();
-    const next = [...values];
-    next[index] = targetVal;
-    if (isRange) next.sort((a, b) => a - b);
+    const { next } = moveHandle(values, index, targetVal);
     const didChange = updateValues(next, { fireBefore: true });
-    if (didChange) keyDirty.current = true;
+    if (didChange) pendingKeyChange.current = next;
   };
 
   const handleKeyUp = (index: number) => {
-    if (isHandleDisabled(index) || keyboard === false || !keyDirty.current) {
-      return;
-    }
-    keyDirty.current = false;
-    emit(onAfterChange as (v: number | number[]) => void, valuesRef.current);
-    emit(onChangeComplete as (v: number | number[]) => void, valuesRef.current);
+    const next = pendingKeyChange.current;
+    pendingKeyChange.current = null;
+    if (isHandleDisabled(index) || keyboard === false || !next) return;
+    emit(onAfterChange as (v: number | number[]) => void, next);
+    emit(onChangeComplete as (v: number | number[]) => void, next);
   };
 
   const toPercent = (v: number) =>
@@ -633,22 +830,26 @@ export const Slider = forwardRef<SliderRef, SliderProps>((props, ref) => {
   const dotPoints = useMemo(() => {
     if (dots && step && step > 0) {
       const list: number[] = [];
-      for (let v = min; v <= max; v += step) list.push(v);
+      const count = Math.round((max - min) / step);
+      for (let i = 0; i <= count; i++) {
+        const value = round(min + i * step);
+        if (value <= max) list.push(value);
+      }
       return list;
     }
     return markKeys;
-  }, [dots, markKeys, max, min, step]);
+  }, [dots, markKeys, max, min, step, round]);
 
   return (
     <div
       ref={directionRef}
       data-tao-slider=""
+      onBlur={props.onBlur}
       data-tao-vertical={resolvedVertical ? '' : undefined}
       data-tao-disabled={allDisabled ? '' : undefined}
       dir={direction}
     >
       <div
-        ref={railRef}
         className={cx(
           prefixCls,
           resolvedVertical && `${prefixCls}-vertical`,
@@ -660,6 +861,10 @@ export const Slider = forwardRef<SliderRef, SliderProps>((props, ref) => {
         )}
         style={{ ...semanticStyles?.root, ...style }}
         onPointerDown={handleRailPointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={endPointer}
+        onPointerCancel={endPointer}
+        onLostPointerCapture={endPointer}
       >
         <div
           className={cx(
@@ -735,6 +940,9 @@ export const Slider = forwardRef<SliderRef, SliderProps>((props, ref) => {
               className={cx(
                 `${prefixCls}-handle`,
                 draggingIndex === index && `${prefixCls}-handle-dragging`,
+                draggingIndex === index &&
+                  drag?.remove &&
+                  `${prefixCls}-handle-dragging-delete`,
                 'tao-slider-handle-slot',
                 classes?.handle,
               )}
@@ -791,24 +999,12 @@ export const Slider = forwardRef<SliderRef, SliderProps>((props, ref) => {
                     active && `${prefixCls}-mark-text-active`,
                   )}
                   style={{ ...posStyle(toPercent(pt)), ...markStyle }}
+                  onPointerDown={(event) => event.stopPropagation()}
                   onMouseDown={(event) => event.stopPropagation()}
                   onClick={(event) => {
                     event.stopPropagation();
                     if (allDisabled) return;
-                    let bestIdx = 0;
-                    let bestDist = Infinity;
-                    values.forEach((v, i) => {
-                      if (isHandleDisabled(i)) return;
-                      const d = Math.abs(v - pt);
-                      if (d < bestDist) {
-                        bestDist = d;
-                        bestIdx = i;
-                      }
-                    });
-                    if (isHandleDisabled(bestIdx)) return;
-                    const next = [...values];
-                    next[bestIdx] = pt;
-                    if (isRange) next.sort((a, b) => a - b);
+                    const { next } = moveHandle(values, nearestHandle(pt), pt);
                     updateValues(next, {
                       fireBefore: true,
                       fireComplete: true,

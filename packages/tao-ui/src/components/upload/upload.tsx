@@ -57,9 +57,21 @@ function abortRequests(
   for (const [key, request] of requests) {
     if (uid !== undefined && key !== uid) continue;
     requests.delete(key);
-    // Untyped callers may return e.g. a Promise from an async customRequest.
-    request.abort?.();
+    request.abort();
   }
+}
+
+function unassignedFile(file: File): File {
+  if (!('uid' in file)) return file;
+  const copy = new File([file], file.name, {
+    type: file.type,
+    lastModified: file.lastModified,
+  });
+  if (file.webkitRelativePath)
+    Object.defineProperty(copy, 'webkitRelativePath', {
+      value: file.webkitRelativePath,
+    });
+  return copy;
 }
 
 /** A Blob/string returned by `beforeUpload` replaces the payload, keeping name and type. */
@@ -70,7 +82,9 @@ function toParsedFile(result: unknown, file: UploadRawFile): UploadRawFile {
       : file;
   const parsed = (
     payload instanceof File
-      ? payload
+      ? payload === file
+        ? file
+        : unassignedFile(payload)
       : new File([payload], file.name, { type: file.type })
   ) as UploadRawFile;
   parsed.uid = file.uid;
@@ -218,6 +232,8 @@ const UploadRoot = forwardRef<UploadRef, UploadProps>((props, ref) => {
   const root = useRef<HTMLSpanElement>(null);
   const mounted = useRef(false);
   const requests = useRef(new Map<string, UploadRequestResult>());
+  const selectionId = useRef(0);
+  const latestSingleSelection = useRef(0);
   const handle = useRef<UploadHandle>({
     abort: (file) =>
       abortRequests(
@@ -411,7 +427,14 @@ const UploadRoot = forwardRef<UploadRef, UploadProps>((props, ref) => {
         ? customRequest(option, { defaultRequest })
         : defaultRequest(option);
       // A request that already settled synchronously has nothing to abort.
-      if (request && !settled) requests.current.set(file.uid, request);
+      if (!settled) {
+        requests.current.set(file.uid, {
+          abort: () => {
+            settledRequests.current.add(parsedFile);
+            request?.abort?.();
+          },
+        });
+      }
     } catch (reason) {
       if (settled) throw reason;
       option.onError?.(asError(reason));
@@ -419,14 +442,28 @@ const UploadRoot = forwardRef<UploadRef, UploadProps>((props, ref) => {
   };
   const uploadFiles = (selected: File[]) => {
     if (!selected.length) return;
-    const list = selected as UploadRawFile[];
-    for (const file of list) {
+    const batchId = ++selectionId.current;
+    const list = selected.map((selectedFile) => {
+      const file = unassignedFile(selectedFile) as UploadRawFile;
       file.uid = getUid();
       if (!('lastModifiedDate' in file))
         Object.assign(file, { lastModifiedDate: new Date(file.lastModified) });
-    }
+      return file;
+    });
     void Promise.all(list.map((file) => prepare(file, list))).then((batch) => {
-      const kept = batch.filter((item) => !item.ignored);
+      if (!mounted.current) return;
+      const accepted = batch.filter((item) => !item.ignored);
+      if (!accepted.length) return;
+      const max = propsRef.current.maxCount;
+      let kept = accepted;
+      if (max === 1) {
+        if (batchId < latestSingleSelection.current) return;
+        latestSingleSelection.current = batchId;
+        kept = accepted.slice(-1);
+        abortRequests(requests.current);
+      } else if (max) {
+        kept = accepted.slice(0, Math.max(0, max - current().length));
+      }
       onBatchStart(kept);
       for (const item of kept) if (item.parsedFile) post(item, item.parsedFile);
     });

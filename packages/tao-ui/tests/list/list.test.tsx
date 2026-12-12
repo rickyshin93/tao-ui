@@ -76,7 +76,7 @@ test('uncontrolled pagination slices items and reports navigation', () => {
   );
   expect(screen.getByText('One')).toBeTruthy();
   expect(screen.queryByText('Three')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Page 2', exact: true }));
+  fireEvent.click(screen.getByRole('button', { name: 'Page 2' }));
   expect(screen.getByText('Three')).toBeTruthy();
   expect(screen.queryByText('One')).toBeNull();
   expect(onChange).toHaveBeenCalledWith(2, 2);
@@ -108,9 +108,7 @@ test('controlled pagination and server-side page data remain authoritative', () 
     />,
   );
   expect(screen.getByText('Three')).toBeTruthy();
-  fireEvent.click(
-    screen.getAllByRole('button', { name: 'Page 1', exact: true })[0]!,
-  );
+  fireEvent.click(screen.getAllByRole('button', { name: 'Page 1' })[0]!);
   expect(screen.getByText('Three')).toBeTruthy();
   expect(onChange).toHaveBeenCalledWith(1, 2);
   rerender(
@@ -242,4 +240,103 @@ test('a server page stays intact after the requested page size changes', () => {
   );
   expect(screen.getByText('One')).toBeInTheDocument();
   expect(screen.getByText('Three')).toBeInTheDocument();
+});
+
+test.each([false, true])(
+  'pagination Enter navigates without submitting its parent form (simple=%s)',
+  async (simple) => {
+    const onChange = rs.fn();
+    const submit = rs.fn();
+    render(
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <List
+          dataSource={items}
+          renderItem={item}
+          pagination={{
+            pageSize: 1,
+            simple,
+            showQuickJumper: !simple,
+            onChange,
+          }}
+        />
+        <button type="submit">Save</button>
+      </form>,
+    );
+    const input = screen.getByRole('textbox');
+    await userEvent.clear(input);
+    await userEvent.type(input, '3{Enter}');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(3, 1);
+    expect(submit).not.toHaveBeenCalled();
+  },
+);
+
+test.each([false, true])(
+  'invalid page text cannot navigate by numeric prefix (simple=%s)',
+  async (simple) => {
+    const onChange = rs.fn();
+    render(
+      <List
+        dataSource={items}
+        renderItem={item}
+        pagination={{ pageSize: 1, simple, showQuickJumper: !simple, onChange }}
+      />,
+    );
+    const input = screen.getByRole('textbox');
+    await userEvent.clear(input);
+    await userEvent.type(input, '3abc{Enter}');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByText('One')).toBeTruthy();
+  },
+);
+
+test('jump confirmation waits for the Go button, including when focus moves by keyboard', async () => {
+  const onChange = rs.fn();
+  render(
+    <List
+      dataSource={items}
+      renderItem={item}
+      pagination={{
+        pageSize: 1,
+        showQuickJumper: { goButton: true },
+        onChange,
+      }}
+    />,
+  );
+  await userEvent.type(screen.getByRole('textbox'), '4');
+  await userEvent.tab();
+  expect(onChange).not.toHaveBeenCalled();
+  await userEvent.keyboard('{Enter}');
+  expect(onChange).toHaveBeenCalledExactlyOnceWith(4, 1);
+});
+
+test('pagination respects local navigation names and labels its quick jump input', () => {
+  render(
+    <List
+      dataSource={items}
+      renderItem={item}
+      pagination={{
+        current: 10,
+        pageSize: 1,
+        total: 24,
+        showLessItems: true,
+        showQuickJumper: true,
+        locale: {
+          prev_page: 'Back',
+          next_page: 'Forward',
+          prev_3: 'Back three',
+          next_3: 'Forward three',
+          jump_to: 'Go to page',
+        },
+      }}
+    />,
+  );
+  for (const name of ['Back', 'Forward', 'Back three', 'Forward three']) {
+    expect(screen.getByRole('button', { name })).toBeTruthy();
+  }
+  expect(screen.getByRole('textbox', { name: 'Go to page' })).toBeTruthy();
 });

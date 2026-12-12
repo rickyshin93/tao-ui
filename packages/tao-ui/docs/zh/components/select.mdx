@@ -1373,7 +1373,7 @@ export default function ProviderSelect() {
 
 ### 表单提交
 
-桌面单选可用 `name` 将值交给原生 `FormData`，字段标签使用 `id` 关联。多选和手机抽屉应通过受控值自行序列化。本例提交只显示结果，不发送请求。
+桌面和手机模式都可以用 `name` 提交选值，用 `id` 关联字段标签。单选用 `formData.get(name)` 读取，多选和标签模式用 `formData.getAll(name)` 读取所有同名值。本例只在页面显示提交结果。
 
 ```tsx preview
 import { Button, FormField, Select, Stack } from '@rockshin/tao-ui';
@@ -1469,7 +1469,8 @@ export default function MobileSelect() {
 - 单选使用字符串，多选和标签使用字符串数组；`onChange` 的第二个参数提供匹配到的已有选项。自由输入的新标签不保证有对应选项对象。
 - 标签数量示例使用数字 `maxTagCount`，便于观察固定数量的折叠效果。
 - 手机抽屉支持搜索、分组、自定义选项和单选/多选确认。标为桌面模式的示例使用 `mobile={false}`，便于演示输入与弹层操作；弹出位置、弹层宽度与挂载容器属于桌面弹层配置。
-- 桌面单选的 `name` 可用于原生表单提交。手机和多选使用受控值，在应用的提交逻辑中序列化。
+- 原生表单重置时，非受控选择器恢复 `defaultValue`，受控选择器继续显示 `value`。
+- 非受控选择器从多选或标签模式切回单选时，只保留第一个选值。
 
 ## API
 

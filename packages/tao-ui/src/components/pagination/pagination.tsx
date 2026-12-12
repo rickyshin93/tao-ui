@@ -13,6 +13,7 @@ import {
   type SemanticStyles,
 } from '../../utils/semantic';
 import { Select } from '../select/select';
+import { getPageBounds, isValidPageSize } from './page-bounds';
 import './pagination.css';
 
 // ---- Types ----
@@ -41,9 +42,6 @@ export interface PaginationProps {
 }
 
 // ---- Helpers ----
-
-const isValidPageSize = (size: number) =>
-  Number.isSafeInteger(size) && size > 0;
 
 function range(start: number, end: number): number[] {
   const result: number[] = [];
@@ -153,21 +151,16 @@ export function Pagination({
   const isPageSizeControlled = pageSizeProp !== undefined;
   const [internalPageSize, setInternalPageSize] = useState(defaultPageSize);
   const pageSize = isPageSizeControlled ? pageSizeProp : internalPageSize;
-  if (!Number.isSafeInteger(total) || total < 0)
-    throw new RangeError(
-      'Pagination total must be a non-negative safe integer',
-    );
-  if (!Number.isSafeInteger(current))
-    throw new RangeError('Pagination current page must be a safe integer');
-  if (!isValidPageSize(pageSize))
-    throw new RangeError('Pagination pageSize must be a positive integer');
+  const { totalPages, boundedCurrent } = getPageBounds(
+    total,
+    pageSize,
+    current,
+  );
   if (showSizeChanger && !pageSizeOptions.every(isValidPageSize))
     throw new RangeError(
       'Pagination pageSizeOptions must contain positive integers',
     );
 
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const boundedCurrent = Math.min(Math.max(1, internalCurrent), totalPages);
   if (!isCurrentControlled && boundedCurrent !== internalCurrent) {
     setInternalCurrent(boundedCurrent);
   }

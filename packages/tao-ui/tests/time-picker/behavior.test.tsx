@@ -295,3 +295,320 @@ test('RangePicker orders a start later than the end', async () => {
   await waitFor(() => expect(change).toHaveBeenCalledTimes(1));
   expect(change.mock.calls[0][1]).toEqual(['18:00', '20:00']);
 });
+
+test('an invalid edit cannot confirm the previous valid text with OK', async () => {
+  const change = rstest.fn();
+  render(<TimePicker format="HH:mm" onChange={change} />);
+  const input = screen.getByRole('textbox');
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: '10:45' } });
+  fireEvent.change(input, { target: { value: '10:4' } });
+  const ok = await screen.findByRole('button', { name: 'OK' });
+  fireEvent.click(ok);
+  expect(change).not.toHaveBeenCalled();
+  expect(ok).toBeDisabled();
+});
+
+test('blur does not auto-submit a stale draft after typing a disabled time', async () => {
+  const change = rstest.fn();
+  render(
+    <TimePicker
+      format="HH:mm"
+      defaultValue={dayjs().hour(8).minute(0)}
+      disabledTime={() => ({ disabledHours: () => [11] })}
+      needConfirm={false}
+      onChange={change}
+    />,
+  );
+  const input = screen.getByRole('textbox');
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: '10:45' } });
+  fireEvent.change(input, { target: { value: '11:45' } });
+  fireEvent.blur(input);
+  await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'false'));
+  expect(change).not.toHaveBeenCalled();
+  expect(input).toHaveValue('08:00');
+});
+
+test('clearing an open picker discards panel edits even on later blur', async () => {
+  const change = rstest.fn();
+  render(
+    <TimePicker
+      format="HH:mm"
+      defaultValue={dayjs().hour(9)}
+      needConfirm={false}
+      allowClear={{ label: 'Clear clock' }}
+      onChange={change}
+    />,
+  );
+  const input = screen.getByRole('textbox');
+  fireEvent.click(input);
+  fireEvent.click(option(await hours(), '11 hours'));
+  fireEvent.click(screen.getByRole('button', { name: 'Clear clock' }));
+  expect(input).toHaveValue('');
+  fireEvent.blur(input);
+  await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'false'));
+  expect(change).toHaveBeenCalledTimes(1);
+  expect(change).toHaveBeenCalledWith(null, null);
+});
+
+test('closing a controlled picker externally discards its unconfirmed draft', async () => {
+  const value = dayjs().hour(9).minute(30);
+  const { rerender } = render(<TimePicker open value={value} format="HH:mm" />);
+  fireEvent.click(option(await hours(), '11 hours'));
+  rerender(<TimePicker open={false} value={value} format="HH:mm" />);
+  expect(screen.getByRole('textbox')).toHaveValue('09:30');
+});
+
+test('disabling an open picker drops edits and keeps it closed on re-enable', () => {
+  const { rerender } = render(<TimePicker format="HH:mm" />);
+  const input = screen.getByRole('textbox');
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: '10:45' } });
+  rerender(<TimePicker format="HH:mm" disabled />);
+  expect(input).toHaveValue('');
+  rerender(<TimePicker format="HH:mm" />);
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('time range ordering compares typed times on the same day as panel selections', async () => {
+  const change = rstest.fn();
+  const yesterday = dayjs().subtract(1, 'day').startOf('day');
+  render(
+    <TimePicker.RangePicker
+      format="HH:mm"
+      defaultValue={[yesterday.hour(9), yesterday.hour(18)]}
+      onChange={change}
+    />,
+  );
+  const [start, end] = screen.getAllByRole('textbox');
+  fireEvent.focus(start);
+  fireEvent.change(start, { target: { value: '10:45' } });
+  fireEvent.keyDown(start, { key: 'Enter' });
+  await waitFor(() => expect(end).toHaveFocus());
+  fireEvent.keyDown(end, { key: 'Enter' });
+  expect(change.mock.calls[0][1]).toEqual(['10:45', '18:00']);
+  expect(change.mock.calls[0][0][0].isSame(yesterday, 'day')).toBe(true);
+});
+
+test('an open range starts on its enabled endpoint and clear cannot erase a locked value', async () => {
+  const change = rstest.fn();
+  const today = dayjs().startOf('day');
+  render(
+    <TimePicker.RangePicker
+      defaultOpen
+      disabled={[true, false]}
+      defaultValue={[today.hour(9), today.hour(18)]}
+      format="HH:mm"
+      allowClear={{ label: 'Clear range' }}
+      onChange={change}
+    />,
+  );
+  fireEvent.click(option(await hours(), '19 hours'));
+  const [start, end] = screen.getAllByRole('textbox');
+  expect(start).toHaveValue('09:00');
+  expect(end).toHaveValue('19:00');
+  expect(screen.queryByRole('button', { name: 'Clear range' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+  expect(change.mock.calls[0][1]).toEqual(['09:00', '19:00']);
+});
+
+test('an hour with every minute disabled cannot be submitted', async () => {
+  const change = rstest.fn();
+  render(
+    <TimePicker
+      format="HH:mm"
+      disabledTime={() => ({
+        disabledMinutes: (hour) =>
+          hour === 11 ? Array.from({ length: 60 }, (_, i) => i) : [],
+      })}
+      onChange={change}
+    />,
+  );
+  fireEvent.click(screen.getByRole('textbox'));
+  fireEvent.click(option(await hours(), '11 hours'));
+  fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+  expect(change).not.toHaveBeenCalled();
+});
+
+test('switching to PM never falls back into AM when the target hour is disabled', async () => {
+  render(
+    <TimePicker
+      format="h:mm a"
+      defaultValue={dayjs().hour(1).minute(0)}
+      disabledTime={() => ({ disabledHours: () => [12, 13] })}
+    />,
+  );
+  fireEvent.click(screen.getByRole('textbox'));
+  const list = await screen.findByRole('listbox', {
+    name: 'Select a meridiem',
+  });
+  fireEvent.click(within(list).getByRole('option', { name: /pm/i }));
+  expect(screen.getByRole('textbox')).toHaveValue('2:00 pm');
+});
+
+test('disabledTime evaluates the proposed typed time, not the previous value', () => {
+  const change = rstest.fn();
+  render(
+    <TimePicker
+      format="HH:mm"
+      defaultValue={dayjs().hour(9)}
+      disabledTime={(date) => ({
+        disabledHours: () => (date.hour() === 10 ? [10] : []),
+      })}
+      onChange={change}
+    />,
+  );
+  const input = screen.getByRole('textbox');
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: '10:45' } });
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(change).not.toHaveBeenCalled();
+});
+
+test('clearing an optional endpoint by typing commits an empty end', async () => {
+  const change = rstest.fn();
+  const today = dayjs().startOf('day');
+  render(
+    <TimePicker.RangePicker
+      defaultValue={[today.hour(9), today.hour(18)]}
+      allowEmpty={[false, true]}
+      format="HH:mm"
+      onChange={change}
+    />,
+  );
+  const [start, end] = screen.getAllByRole('textbox');
+  fireEvent.focus(end);
+  fireEvent.change(end, { target: { value: '' } });
+  fireEvent.keyDown(end, { key: 'Enter' });
+  await waitFor(() => expect(start).toHaveFocus());
+  fireEvent.keyDown(start, { key: 'Enter' });
+  expect(change).toHaveBeenCalledWith([today.hour(9), null], ['09:00', '']);
+});
+
+test('range auto-ordering cannot move an editable time into a locked endpoint', () => {
+  const change = rstest.fn();
+  const today = dayjs().startOf('day');
+  render(
+    <TimePicker.RangePicker
+      format="HH:mm"
+      defaultValue={[today.hour(9), today.hour(18)]}
+      disabled={[true, false]}
+      onChange={change}
+    />,
+  );
+  const [, end] = screen.getAllByRole('textbox');
+  fireEvent.focus(end);
+  fireEvent.change(end, { target: { value: '08:00' } });
+  fireEvent.keyDown(end, { key: 'Enter' });
+  expect(change).not.toHaveBeenCalled();
+});
+
+test('retaining invalid text on blur does not make the old value confirmable on reopen', async () => {
+  const ok = rstest.fn();
+  render(
+    <TimePicker
+      defaultValue={dayjs().hour(8)}
+      preserveInvalidOnBlur
+      format="HH:mm"
+      onOk={ok}
+    />,
+  );
+  const input = screen.getByRole('textbox');
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: 'invalid' } });
+  fireEvent.blur(input);
+  await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'false'));
+  expect(input).toHaveValue('invalid');
+  fireEvent.focus(input);
+  fireEvent.click(await screen.findByRole('button', { name: 'OK' }));
+  expect(ok).not.toHaveBeenCalled();
+});
+
+test('a controlled time range keeps untouched endpoints in sync during edits', async () => {
+  const today = dayjs().startOf('day');
+  const { rerender } = render(
+    <TimePicker.RangePicker
+      open
+      format="HH:mm"
+      value={[today.hour(8), today.hour(17)]}
+    />,
+  );
+  fireEvent.click(option(await hours(), '9 hours'));
+  rerender(
+    <TimePicker.RangePicker
+      open
+      format="HH:mm"
+      value={[today.hour(8), today.hour(18)]}
+    />,
+  );
+  expect(screen.getAllByRole('textbox')[1]).toHaveValue('18:00');
+});
+
+test('Now reads the clock at click time, including disabled intervals', () => {
+  rstest.useFakeTimers();
+  try {
+    rstest.setSystemTime(new Date(2026, 11, 12, 9, 59));
+    const change = rstest.fn();
+    render(
+      <TimePicker
+        open
+        format="HH:mm"
+        disabledTime={() => ({ disabledHours: () => [10] })}
+        onChange={change}
+      />,
+    );
+    const now = screen.getByRole('button', { name: 'Now' });
+    rstest.setSystemTime(new Date(2026, 11, 12, 10, 0));
+    fireEvent.click(now);
+    expect(change).not.toHaveBeenCalled();
+    rstest.setSystemTime(new Date(2026, 11, 12, 11, 1));
+    fireEvent.click(now);
+    expect(change.mock.calls[0]?.[1]).toBe('11:01');
+  } finally {
+    rstest.useRealTimers();
+  }
+});
+
+test('a changed controlled value replaces an open draft before it can be confirmed', () => {
+  const onChange = rstest.fn();
+  const picker = (hour: number) => (
+    <TimePicker
+      open
+      format="HH:mm"
+      value={dayjs('2026-11-04T09:30:00').hour(hour)}
+      onChange={onChange}
+    />
+  );
+  const { rerender } = render(picker(9));
+  const input = screen.getByRole('textbox');
+  fireEvent.change(input, { target: { value: '11:45' } });
+  rerender(picker(9));
+  expect(input).toHaveValue('11:45');
+  rerender(picker(12));
+  expect(input).toHaveValue('12:30');
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test('a time range drops an edit on an endpoint that was locked and unlocked', () => {
+  const picker = (disabled: boolean) => (
+    <TimePicker.RangePicker
+      open
+      format="HH:mm"
+      defaultValue={[
+        dayjs('2026-11-04T08:30:00'),
+        dayjs('2026-11-04T17:30:00'),
+      ]}
+      disabled={[disabled, false]}
+    />
+  );
+  const { rerender } = render(picker(false));
+  const [start] = screen.getAllByRole('textbox');
+  fireEvent.change(start, { target: { value: '11:45' } });
+  expect(start).toHaveValue('11:45');
+  rerender(picker(true));
+  expect(start).toHaveValue('08:30');
+  rerender(picker(false));
+  expect(start).toHaveValue('08:30');
+});

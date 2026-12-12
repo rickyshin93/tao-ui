@@ -224,6 +224,26 @@ test('drop filters by accept, keeps one file unless multiple, and reports onDrop
   await waitFor(() => expect(changes).toEqual(['a.png', 'c.jpeg', 'd.jpg']));
 });
 
+test('drop matches MIME types case-insensitively and skips invalid and empty tokens', async () => {
+  const changes: string[] = [];
+  const { container } = render(
+    <Upload.Dragger
+      multiple
+      accept="IMAGE/*, Application/PDF,invalid,"
+      beforeUpload={() => false}
+      onChange={({ file }) => changes.push(file.name)}
+    />,
+  );
+  const files = [
+    new File([], 'photo.png', { type: 'image/png' }),
+    new File([], 'report.pdf', { type: 'application/pdf' }),
+    new File([], 'unknown.bin'),
+    new File([], 'text.txt', { type: 'text/plain' }),
+  ];
+  fireEvent.drop(zone(container), { dataTransfer: { files, items: [] } });
+  await waitFor(() => expect(changes).toEqual(['photo.png', 'report.pdf']));
+});
+
 test('accept config filters selected files and native mode accepts everything', async () => {
   const changes: string[] = [];
   const filter = (file: File) => file.name.startsWith('ok');
@@ -314,6 +334,54 @@ test('directory drops traverse nested entries and keep relative paths', async ()
   expect(
     requests.map((request) => (request.file as File).webkitRelativePath),
   ).toEqual(['assets/logo.png', 'assets/icons/star.png']);
+});
+
+test('disabling an upload while a dropped directory is being read discards the result', async () => {
+  const request = rstest.fn();
+  const beforeUpload = rstest.fn(() => true);
+  let deliver!: (file: File) => void;
+  const entry = {
+    isFile: true,
+    file: (resolve: (file: File) => void) => {
+      deliver = resolve;
+    },
+  };
+  const props = { directory: true, beforeUpload, customRequest: request };
+  const view = render(<Upload {...props} />);
+  fireEvent.drop(zone(view.container), {
+    dataTransfer: {
+      files: [],
+      items: [{ kind: 'file', webkitGetAsEntry: () => entry }],
+    },
+  });
+  view.rerender(<Upload {...props} disabled />);
+  await act(async () => deliver(new File([], 'late.txt')));
+  expect(beforeUpload).not.toHaveBeenCalled();
+  expect(request).not.toHaveBeenCalled();
+});
+
+test('Space activates the upload button once, but a nested button owns its own keys', () => {
+  const click = rstest
+    .spyOn(HTMLInputElement.prototype, 'click')
+    .mockImplementation(() => {});
+  try {
+    const view = render(<Upload.Dragger />);
+    const trigger = zone(view.container);
+    expect(fireEvent.keyDown(trigger, { key: ' ' })).toBe(false);
+    fireEvent.keyDown(trigger, { key: ' ', repeat: true });
+    expect(click).toHaveBeenCalledOnce();
+    view.rerender(
+      <Upload>
+        <button type="button">Browse</button>
+      </Upload>,
+    );
+    const button = screen.getByRole('button', { name: 'Browse' });
+    fireEvent.keyDown(button, { key: 'Enter' });
+    fireEvent.click(button);
+    expect(click).toHaveBeenCalledTimes(2);
+  } finally {
+    click.mockRestore();
+  }
 });
 
 test('the trigger opens the picker by click and Enter unless disabled or opted out', () => {
@@ -418,6 +486,123 @@ test('onFocus receives focus from the trigger control', () => {
   render(<Upload onFocus={onFocus} />);
   fireEvent.focus(screen.getByRole('button', { name: /Upload/ }));
   expect(onFocus).toHaveBeenCalledTimes(1);
+});
+
+test('maxCount excludes overflow files from the request queue, including later batches', async () => {
+  const posted: string[] = [];
+  const { container } = render(
+    <Upload
+      multiple
+      maxCount={2}
+      customRequest={({ file }) => {
+        posted.push((file as File).name);
+      }}
+    />,
+  );
+  await act(async () => {
+    choose(
+      container,
+      ['one', 'two', 'three'].map((name) => new File([], name)),
+    );
+  });
+  await act(async () => {
+    choose(container, [new File([], 'four')]);
+  });
+  expect(posted).toEqual(['one', 'two']);
+});
+
+test('a single-file upload only posts the retained file and aborts it on replacement', async () => {
+  const abort = rstest.fn();
+  const posted: string[] = [];
+  const { container } = render(
+    <Upload
+      multiple
+      maxCount={1}
+      customRequest={({ file }) => {
+        posted.push((file as File).name);
+        return { abort };
+      }}
+    />,
+  );
+  choose(container, [new File([], 'one'), new File([], 'two')]);
+  await screen.findByText('two');
+  choose(container, [new File([], 'three')]);
+  await screen.findByText('three');
+  expect(abort).toHaveBeenCalledOnce();
+  expect(posted).toEqual(['two', 'three']);
+});
+
+test('a slow beforeUpload cannot replace a newer single-file selection', async () => {
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const post = rstest.fn();
+  const { container } = render(
+    <Upload
+      maxCount={1}
+      beforeUpload={(file) => (file.name === 'slow' ? pending : true)}
+      customRequest={post}
+    />,
+  );
+  choose(container, [new File([], 'slow')]);
+  choose(container, [new File([], 'new')]);
+  await screen.findByText('new');
+  await act(async () => finish());
+  expect(post).toHaveBeenCalledOnce();
+  expect(screen.getByText('new')).toBeInTheDocument();
+});
+
+test('reusing a File does not route an older request to the new row', async () => {
+  const requests: Request[] = [];
+  const ref = createRef<UploadRef>();
+  const { container } = render(
+    <Upload
+      ref={ref}
+      customRequest={(request) => {
+        requests.push(request);
+      }}
+    />,
+  );
+  const file = new File([], 'same.txt');
+  choose(container, [file]);
+  await waitFor(() => expect(requests).toHaveLength(1));
+  choose(container, [file]);
+  await waitFor(() => expect(requests).toHaveLength(2));
+  act(() => requests[0].onSuccess?.('first'));
+  expect(ref.current?.fileList.map((item) => item.status)).toEqual([
+    'done',
+    'uploading',
+  ]);
+});
+
+test('abort ignores synchronous errors and late callbacks even without a transport handle', async () => {
+  const changes = rstest.fn();
+  const requests: Request[] = [];
+  const ref = createRef<UploadRef>();
+  const { container } = render(
+    <Upload
+      multiple
+      ref={ref}
+      onChange={changes}
+      customRequest={(request) => {
+        requests.push(request);
+        if (requests.length === 1)
+          return { abort: () => request.onError?.(new Error('aborted')) };
+      }}
+    />,
+  );
+  choose(container, [new File([], 'one'), new File([], 'two')]);
+  await waitFor(() => expect(requests).toHaveLength(2));
+  changes.mockClear();
+  act(() => {
+    ref.current!.upload!.abort();
+    for (const request of requests) {
+      request.onProgress?.({ percent: 80 });
+      request.onSuccess?.('late');
+    }
+  });
+  expect(changes).not.toHaveBeenCalled();
 });
 
 test('ref.upload aborts a single request by uid or every active request', async () => {

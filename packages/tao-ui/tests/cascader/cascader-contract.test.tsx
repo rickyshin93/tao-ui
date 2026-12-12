@@ -159,3 +159,104 @@ test('disableCheckbox rows cannot be checked by clicking the row', async () => {
   fireEvent.click(screen.getByText('New York'));
   expect(onChange).not.toHaveBeenCalled();
 });
+
+test('keyboard confirmation respects disableCheckbox just like a pointer', async () => {
+  const onChange = rstest.fn();
+  render(
+    <Cascader multiple options={options} defaultOpen onChange={onChange} />,
+  );
+  await screen.findByText('USA');
+  const input = screen.getByRole('combobox');
+  for (const key of ['ArrowUp', 'ArrowRight', 'Enter'])
+    fireEvent.keyDown(input, { key });
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test('a node with a disabled checkbox remains selectable in single mode', async () => {
+  const onChange = rstest.fn();
+  render(<Cascader options={options} defaultOpen onChange={onChange} />);
+  fireEvent.click(await screen.findByText('USA'));
+  fireEvent.click(screen.getByText('New York'));
+  expect(onChange.mock.calls[0]?.[0]).toEqual(['us', 'ny']);
+});
+
+test('numeric and text paths have separate selection, tag and active identities', async () => {
+  const onChange = rstest.fn();
+  render(
+    <Cascader
+      multiple
+      options={[
+        { value: 1, label: 'Number' },
+        { value: '1', label: 'String' },
+      ]}
+      defaultOpen
+      onChange={onChange}
+    />,
+  );
+  fireEvent.click(await screen.findByText('Number'));
+  expect(onChange.mock.calls[0][0]).toEqual([[1]]);
+  expect(item('String')).toHaveAttribute('aria-checked', 'false');
+  expect(item('Number').id).not.toBe(item('String').id);
+  fireEvent.click(item('String'));
+  expect(onChange.mock.calls[1][0]).toEqual([[1], ['1']]);
+  fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Backspace' });
+  expect(onChange.mock.calls[2][0]).toEqual([[1]]);
+});
+
+test('ArrowRight loads the active lazy branch', async () => {
+  const loadData = rstest.fn();
+  const branch = { value: 'cn', label: 'China', isLeaf: false };
+  render(<Cascader options={[branch]} defaultOpen loadData={loadData} />);
+  await screen.findByText('China');
+  const input = screen.getByRole('combobox');
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  fireEvent.keyDown(input, { key: 'ArrowRight' });
+  expect(loadData).toHaveBeenCalledWith([branch]);
+});
+
+test('re-expanding a pending or loaded branch does not request it again', async () => {
+  const loadData = rstest.fn();
+  const branch = { value: 'cn', label: 'China', isLeaf: false, children: [] };
+  const { rerender } = render(
+    <Cascader options={[branch]} defaultOpen loadData={loadData} />,
+  );
+  fireEvent.click(await screen.findByText('China'));
+  fireEvent.click(screen.getByText('China'));
+  expect(loadData).toHaveBeenCalledTimes(1);
+  rerender(<Cascader options={options} defaultOpen loadData={loadData} />);
+  fireEvent.click(screen.getByText('China'));
+  expect(loadData).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('Shanghai')).toBeInTheDocument();
+});
+
+test('disabled Cascader stays closed even with a controlled open prop', () => {
+  render(<Cascader disabled open options={options} />);
+  expect(screen.getByRole('combobox')).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  expect(screen.queryByText('China')).toBeNull();
+});
+
+test('searching identical leaf values under different parents keeps one active result on click', async () => {
+  const data = ['A', 'B'].map((value) => ({
+    value,
+    label: value,
+    children: [{ value: 'city', label: 'City' }],
+  }));
+  render(
+    <Cascader
+      defaultOpen
+      multiple
+      showSearch={{ autoClearSearchValue: false }}
+      options={data}
+    />,
+  );
+  const input = screen.getByRole('combobox');
+  fireEvent.change(input, { target: { value: 'city' } });
+  fireEvent.click(await screen.findByText('B / City'));
+  const result = item('B / City');
+  expect(result).toHaveAttribute('data-tao-active');
+  expect(item('A / City')).not.toHaveAttribute('data-tao-active');
+  expect(input).toHaveAttribute('aria-activedescendant', result.id);
+});

@@ -20,19 +20,32 @@ export function resolveNumberFormat(
   const formatter = new Intl.NumberFormat(locale ?? 'en-US');
   const parts = formatter.formatToParts(1234567890123);
   const groups = parts.filter((part) => part.type === 'integer');
-  const primaryGrouping = groups.at(-1)!.value.length;
-  const secondaryGrouping = groups.at(-2)?.value.length ?? primaryGrouping;
+  const primaryGrouping = Array.from(groups.at(-1)!.value).length;
+  const secondaryGrouping = Array.from(
+    (groups.at(-2) ?? groups[0]).value,
+  ).length;
+  let decimalSeparator =
+    overrides.decimalSeparator ??
+    formatter.formatToParts(1.1).find((part) => part.type === 'decimal')!.value;
+  let thousandsSeparator =
+    overrides.thousandsSeparator ??
+    parts.find((part) => part.type === 'group')!.value;
+  if (decimalSeparator && decimalSeparator === thousandsSeparator) {
+    const other = decimalSeparator === '.' ? ',' : '.';
+    if (overrides.decimalSeparator === undefined) decimalSeparator = other;
+    else if (overrides.thousandsSeparator === undefined)
+      thousandsSeparator = other;
+    else
+      throw new RangeError(
+        'Decimal and thousands separators must be different',
+      );
+  }
   const digitFormatter = new Intl.NumberFormat(locale ?? 'en-US', {
     useGrouping: false,
   });
   return {
-    decimalSeparator:
-      overrides.decimalSeparator ??
-      formatter.formatToParts(1.1).find((part) => part.type === 'decimal')!
-        .value,
-    thousandsSeparator:
-      overrides.thousandsSeparator ??
-      parts.find((part) => part.type === 'group')!.value,
+    decimalSeparator,
+    thousandsSeparator,
     digits: Array.from({ length: 10 }, (_, digit) =>
       digitFormatter.format(digit),
     ),

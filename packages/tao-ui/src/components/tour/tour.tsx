@@ -153,45 +153,85 @@ function resolveTarget(target: TourStepProps['target']): HTMLElement | null {
 function computePopupPosition(
   rect: DOMRect | null,
   placement: TourPlacement,
-): CSSProperties {
+  width: number,
+  height: number,
+  arrow: TourProps['arrow'],
+): { popup: CSSProperties; arrow?: CSSProperties } {
   if (!rect || placement === 'center') {
     return {
-      position: 'fixed',
-      top: '50%',
-      left: '50%',
-      transform: 'translate(-50%, -50%)',
+      popup: {
+        position: 'fixed',
+        top: '50%',
+        left: '50%',
+        transform: 'translate(-50%, -50%)',
+      },
     };
   }
+
   const gap = 12;
-  if (placement.startsWith('top')) {
-    return {
-      position: 'fixed',
-      top: Math.max(12, rect.top - gap),
-      left: Math.max(12, rect.left + rect.width / 2),
-      transform: 'translate(-50%, -100%)',
-    };
-  }
-  if (placement.startsWith('left')) {
-    return {
-      position: 'fixed',
-      top: Math.max(12, rect.top + rect.height / 2),
-      left: Math.max(12, rect.left - gap),
-      transform: 'translate(-100%, -50%)',
-    };
-  }
-  if (placement.startsWith('right')) {
-    return {
-      position: 'fixed',
-      top: Math.max(12, rect.top + rect.height / 2),
-      left: rect.right + gap,
-      transform: 'translate(0, -50%)',
-    };
-  }
+  const space = {
+    top: rect.top - height,
+    bottom: window.innerHeight - rect.bottom - height,
+    left: rect.left - width,
+    right: window.innerWidth - rect.right - width,
+  };
+  const opposite = {
+    top: 'bottom',
+    bottom: 'top',
+    left: 'right',
+    right: 'left',
+  } as const;
+  const preferred = placement.split(/[A-Z]/)[0] as keyof typeof space;
+  const sides = [
+    preferred,
+    opposite[preferred],
+    'bottom',
+    'top',
+    'right',
+    'left',
+  ] as const;
+  const side =
+    sides.find((key) => space[key] >= gap * 2) ??
+    sides.reduce((best, key) => (space[key] > space[best] ? key : best));
+  const vertical = side === 'top' || side === 'bottom';
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const alignX = placement.endsWith('Left')
+    ? rect.left
+    : placement.endsWith('Right')
+      ? rect.right - width
+      : cx - width / 2;
+  const alignY = placement.endsWith('Top')
+    ? rect.top
+    : placement.endsWith('Bottom')
+      ? rect.bottom - height
+      : cy - height / 2;
+  const fit = (value: number, limit: number) =>
+    Math.max(gap, Math.min(value, limit - gap));
+  const left = fit(
+    vertical
+      ? alignX
+      : side === 'left'
+        ? rect.left - width - gap
+        : rect.right + gap,
+    window.innerWidth - width,
+  );
+  const top = fit(
+    !vertical
+      ? alignY
+      : side === 'top'
+        ? rect.top - height - gap
+        : rect.bottom + gap,
+    window.innerHeight - height,
+  );
   return {
-    position: 'fixed',
-    top: rect.bottom + gap,
-    left: Math.max(12, rect.left + rect.width / 2),
-    transform: 'translate(-50%, 0)',
+    popup: { position: 'fixed', top, left },
+    arrow: arrow
+      ? {
+          left: vertical ? fit(cx - left, width) : side === 'left' ? width : 0,
+          top: vertical ? (side === 'top' ? height : 0) : fit(cy - top, height),
+        }
+      : undefined,
   };
 }
 
@@ -206,8 +246,7 @@ function TourPanel({
   actionsRender,
   classes,
   styles,
-  masked,
-  disabledInteraction,
+  modal,
   onPrev,
   onNext,
   onFinish,
@@ -223,8 +262,7 @@ function TourPanel({
   actionsRender: TourProps['actionsRender'];
   classes: TourSemanticType['classNames'];
   styles: TourSemanticType['styles'];
-  masked: boolean;
-  disabledInteraction?: boolean;
+  modal: boolean;
   onPrev: () => void;
   onNext: () => void;
   onFinish: () => void;
@@ -234,18 +272,6 @@ function TourPanel({
   const titleId = useId();
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
-  const [hasTarget, setHasTarget] = useState(false);
-
-  useLayoutEffect(() => {
-    if (!masked || disabledInteraction) {
-      if (hasTarget) setHasTarget(false);
-      return;
-    }
-    const available = Boolean(resolveTarget(step.target));
-    if (available !== hasTarget) setHasTarget(available);
-  });
-
-  const modal = masked && (disabledInteraction || !hasTarget);
   const { title, description, cover, nextButtonProps, prevButtonProps } = step;
   const closable = step.closable ?? globalClosable;
   const cn = { ...classes, ...step.classNames };
@@ -458,17 +484,34 @@ export function Tour(props: TourProps) {
   );
   const step = steps[safeCurrent];
 
-  const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
+  const [target, setTarget] = useState<HTMLElement | null>(null);
+  const [{ targetRect, width, height }, setGeometry] = useState<{
+    targetRect: DOMRect | null;
+    width: number;
+    height: number;
+  }>({ targetRect: null, width: 0, height: 0 });
   const maskId = useId();
 
   useLayoutEffect(() => {
-    if (!isOpen || !step) {
-      setTargetRect(null);
-      return;
-    }
-    const target = resolveTarget(step.target);
-    if (!target) {
-      setTargetRect(null);
+    const next = isOpen && step ? resolveTarget(step.target) : null;
+    if (target !== next) setTarget(next);
+  });
+
+  useLayoutEffect(() => {
+    const popup = popupRef.current;
+    if (
+      !popup ||
+      !isOpen ||
+      !step ||
+      !target ||
+      target !== resolveTarget(step.target)
+    ) {
+      setGeometry((previous) =>
+        previous.targetRect
+          ? { targetRect: null, width: 0, height: 0 }
+          : previous,
+      );
       return;
     }
     const rect = target.getBoundingClientRect();
@@ -489,8 +532,26 @@ export function Tour(props: TourProps) {
       if (typeof scrollOpt === 'object') target.scrollIntoView(scrollOpt);
       else target.scrollIntoView({ block: 'center', inline: 'nearest' });
     }
-    setTargetRect(target.getBoundingClientRect());
-  }, [isOpen, step, scrollIntoViewOptions]);
+    const measure = () => {
+      const { width, height } = popup.getBoundingClientRect();
+      setGeometry({
+        targetRect: target.getBoundingClientRect(),
+        width,
+        height,
+      });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(target);
+    observer.observe(popup);
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, true);
+    };
+  }, [target, isOpen, step, scrollIntoViewOptions]);
 
   const dismiss = () => {
     if (open === undefined) setInnerOpen(false);
@@ -503,19 +564,38 @@ export function Tour(props: TourProps) {
   };
 
   useEffect(() => {
-    if (!isOpen || !keyboard) return;
+    if (!isOpen || !keyboard || !step) return;
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229)
+        return;
       if (event.key === 'Escape' || event.keyCode === 27) {
+        step.onClose?.();
         dismiss();
-      } else if (
+        return;
+      }
+      if (
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        (event.target instanceof HTMLElement &&
+          (event.target.isContentEditable ||
+            event.target.closest(
+              'input,textarea,select,[role="slider"],[role="combobox"]',
+            )))
+      )
+        return;
+      if (
         (event.key === 'ArrowRight' || event.keyCode === 39) &&
         safeCurrent < steps.length - 1
       ) {
+        step.onNext?.();
         goTo(safeCurrent + 1);
       } else if (
         (event.key === 'ArrowLeft' || event.keyCode === 37) &&
         safeCurrent > 0
       ) {
+        step.onPrev?.();
         goTo(safeCurrent - 1);
       }
     };
@@ -535,7 +615,15 @@ export function Tour(props: TourProps) {
   const masked = stepMask !== false;
   const maskObj = typeof stepMask === 'object' ? stepMask : undefined;
   const placement = step.placement ?? globalPlacement;
-  const popupPos = computePopupPosition(targetRect, placement);
+  const offset = props.gap?.offset ?? 6;
+  const [dx, dy] = Array.isArray(offset) ? offset : [offset, offset];
+  const position = computePopupPosition(
+    targetRect,
+    placement,
+    width,
+    height,
+    step.arrow ?? props.arrow,
+  );
   const host = getPopupContainer?.() ?? document.body;
 
   return createPortal(
@@ -562,11 +650,11 @@ export function Tour(props: TourProps) {
                 <rect x="0" y="0" width="100%" height="100%" fill="white" />
                 {targetRect && (
                   <rect
-                    x={Math.max(0, targetRect.left - 6)}
-                    y={Math.max(0, targetRect.top - 6)}
-                    width={targetRect.width + 12}
-                    height={targetRect.height + 12}
-                    rx={6}
+                    x={targetRect.left - dx}
+                    y={targetRect.top - dy}
+                    width={targetRect.width + 2 * dx}
+                    height={targetRect.height + 2 * dy}
+                    rx={props.gap?.radius ?? 6}
                     fill="black"
                   />
                 )}
@@ -584,11 +672,12 @@ export function Tour(props: TourProps) {
         </div>
       )}
       <div
+        ref={popupRef}
         data-tao-tour-popup=""
         className={cx(prefixCls, rootClassName, className, step.className)}
         style={{
           ...tokenStyle,
-          ...popupPos,
+          ...position.popup,
           zIndex: layer,
           width: 360,
           maxWidth: 'calc(100vw - 24px)',
@@ -596,6 +685,13 @@ export function Tour(props: TourProps) {
           ...step.style,
         }}
       >
+        {position.arrow && (
+          <div
+            aria-hidden="true"
+            className={`${prefixCls}-arrow`}
+            style={position.arrow}
+          />
+        )}
         <TourPanel
           step={step}
           current={safeCurrent}
@@ -607,8 +703,7 @@ export function Tour(props: TourProps) {
           actionsRender={actionsRender}
           classes={cn}
           styles={st}
-          masked={masked}
-          disabledInteraction={disabledInteraction}
+          modal={masked && (!!disabledInteraction || !targetRect)}
           onPrev={() => {
             if (safeCurrent > 0) goTo(safeCurrent - 1);
           }}

@@ -1,17 +1,26 @@
+// Selection offsets count UTF-16 code units, but each localized digit is one anchor.
+function nextWidth(text: string, index: number) {
+  return text.codePointAt(index)! > 0xffff ? 2 : 1;
+}
+
+function previousWidth(text: string, end: number) {
+  const last = text.charCodeAt(end - 1);
+  return last >= 0xdc00 && last <= 0xdfff ? 2 : 1;
+}
+
 export function countAnchored(
   display: string,
   upTo: number,
   thousandsSeparator: string,
 ): number {
   const limit = Math.min(upTo, display.length);
-  if (!thousandsSeparator) return Math.max(0, limit);
   let count = 0;
   for (let i = 0; i < limit; ) {
-    if (display.startsWith(thousandsSeparator, i)) {
+    if (thousandsSeparator && display.startsWith(thousandsSeparator, i)) {
       i += thousandsSeparator.length;
     } else {
       count++;
-      i++;
+      i += nextWidth(display, i);
     }
   }
   return count;
@@ -23,14 +32,13 @@ export function findCursorAt(
   thousandsSeparator: string,
 ): number {
   if (anchorCount <= 0) return 0;
-  if (!thousandsSeparator) return Math.min(anchorCount, display.length);
   let count = 0;
   for (let i = 0; i < display.length; ) {
-    if (display.startsWith(thousandsSeparator, i)) {
+    if (thousandsSeparator && display.startsWith(thousandsSeparator, i)) {
       i += thousandsSeparator.length;
     } else {
       count++;
-      i++;
+      i += nextWidth(display, i);
       if (count === anchorCount) return i;
     }
   }
@@ -45,14 +53,13 @@ function countAnchoredFromEnd(
   thousandsSeparator: string,
 ): number {
   if (fromPos >= display.length) return 0;
-  if (!thousandsSeparator) return display.length - Math.max(0, fromPos);
   let count = 0;
   for (let i = display.length; i > Math.max(0, fromPos); ) {
-    if (display.endsWith(thousandsSeparator, i)) {
+    if (thousandsSeparator && display.endsWith(thousandsSeparator, i)) {
       i -= thousandsSeparator.length;
     } else {
       count++;
-      i--;
+      i -= previousWidth(display, i);
     }
   }
   return count;
@@ -64,14 +71,13 @@ function findCursorFromEnd(
   thousandsSeparator: string,
 ): number {
   if (anchoredFromEnd <= 0) return display.length;
-  if (!thousandsSeparator) return Math.max(0, display.length - anchoredFromEnd);
   let count = 0;
   for (let i = display.length; i > 0; ) {
-    if (display.endsWith(thousandsSeparator, i)) {
+    if (thousandsSeparator && display.endsWith(thousandsSeparator, i)) {
       i -= thousandsSeparator.length;
     } else {
       count++;
-      i--;
+      i -= previousWidth(display, i);
       if (count === anchoredFromEnd) return i;
     }
   }

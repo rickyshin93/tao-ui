@@ -76,6 +76,7 @@ export interface SelectProps
     value: string | string[],
     option?: SelectOption | SelectOption[],
   ) => void;
+  onBlur?: React.FocusEventHandler<HTMLElement>;
   /** Called when an option is selected. */
   onSelect?: (value: string, option: SelectOption) => void;
   /** Called when a selected option is removed. */

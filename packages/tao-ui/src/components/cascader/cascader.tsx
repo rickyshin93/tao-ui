@@ -304,8 +304,10 @@ function useCascaderValue(
     rawPaths,
     stateOf,
     nextPaths,
-    optionsOf,
     commit,
+    reset: () => {
+      if (!controlled) setInnerPaths(toRawPaths(props.defaultValue));
+    },
   };
 }
 
@@ -373,7 +375,7 @@ function InternalCascader<
   const requestedMobile = mobile ?? screens.xs;
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   if (disabled && internalOpen) setInternalOpen(false);
-  const open = openProp ?? (!disabled && internalOpen);
+  const open = !disabled && (openProp ?? internalOpen);
   const [mobilePresentation, setMobilePresentation] = useState(requestedMobile);
   if (
     (!open || mobilePresentation === undefined) &&
@@ -382,7 +384,7 @@ function InternalCascader<
     setMobilePresentation(requestedMobile);
   }
   const isMobile = (open ? mobilePresentation : requestedMobile) ?? false;
-  const mobileOpen = isMobile && !!open && !disabled;
+  const mobileOpen = isMobile && open;
   const title = useMobileTitle(mobileTitle, config.locale.select);
   const triggerRef = useRef<CascaderRef>(null);
   const [direction, directionRef] = useTaoDirection(props.direction);
@@ -408,7 +410,28 @@ function InternalCascader<
     setPreviousDraftSource(draftSource);
     setDraft(undefined);
   }
-  const menuPaths = mobileOpen && multiple ? (draft ?? value) : value;
+  const locked = (path: SingleValueType) => {
+    const entity = entities.map.get(toPathKey(path));
+    return (
+      !!entity &&
+      (entity.nodes.some((node) => node.disabled) ||
+        !!entity.node.disableCheckbox)
+    );
+  };
+  let menuPaths = value;
+  if (mobileOpen && multiple && draft) {
+    // Reconcile pending edits with the current tree, including newly locked paths.
+    const committed = new Set(value.map(toPathKey));
+    menuPaths = draft.filter((path) => {
+      const key = toPathKey(path);
+      return committed.has(key) || (entities.map.has(key) && !locked(path));
+    });
+    const pending = new Set(menuPaths.map(toPathKey));
+    value.forEach((path, index) => {
+      if (!pending.has(toPathKey(path)) && locked(path))
+        menuPaths.splice(index, 0, path);
+    });
+  }
   const state = model.stateOf(menuPaths);
 
   // ---- search ----
@@ -423,11 +446,10 @@ function InternalCascader<
     if (notify) (searchConfig.onSearch ?? props.onSearch)?.(next);
   };
   // Closing discards the query, like a native select.
-  const shown = !!open && !disabled;
-  const [previousShown, setPreviousShown] = useState(shown);
-  if (previousShown !== shown) {
-    setPreviousShown(shown);
-    if (!shown) setInternalSearch('');
+  const [previousOpen, setPreviousOpen] = useState(open);
+  if (previousOpen !== open) {
+    setPreviousOpen(open);
+    if (!open) setInternalSearch('');
   }
   const searchOptions = searchCascaderOptions(
     searchValue,
@@ -482,6 +504,7 @@ function InternalCascader<
     disabled,
     notFoundContent,
     optionRender: props.optionRender as never,
+    onScroll: props.onPopupScroll,
     listClassName: classes?.popup?.list,
     listStyle: semanticStyles?.popup?.list,
     itemClassName: classes?.popup?.listItem,
@@ -513,14 +536,16 @@ function InternalCascader<
     const key = toPathKey(path);
     return {
       key,
-      value: key,
+      value: path.join('__TAO_CASCADER_SPLIT__'),
       label: displayRender
         ? displayRender(
             labels as string[],
             pathOptions.map(({ option }) => option) as OptionType[],
           )
         : defaultDisplayRender(labels, multiple),
-      disabled: !!pathOptions.at(-1)?.option?.disabled,
+      disabled: multiple
+        ? locked(path)
+        : !!pathOptions.at(-1)?.option?.disabled,
     };
   });
 
@@ -531,24 +556,14 @@ function InternalCascader<
   };
 
   const confirmDraft = () => {
-    if (draft) {
-      const available = draft.flatMap((path) => {
-        const selected = model.optionsOf(path);
-        const selectable =
-          selected.every(Boolean) && !selected.at(-1)?.disabled;
-        return selectable || value.some((committed) => isEqual(committed, path))
-          ? [path]
-          : [];
-      });
-      if (!isEqual(available, value)) model.commit(available);
-    }
+    if (draft && !isEqual(menuPaths, value)) model.commit(menuPaths);
     changeOpen(false);
   };
 
   const matchInputWidth =
     !!searchValue && searchConfig.matchInputWidth !== false;
   const popup = (
-    <div data-tao-cascader-popup="">
+    <div id={popupId} data-tao-cascader-popup="" onScroll={props.onPopupScroll}>
       {renderPopup ? renderPopup(menus.menus) : menus.menus}
     </div>
   );
@@ -585,17 +600,23 @@ function InternalCascader<
           setInternalSearch(next);
           if (!composing) (searchConfig.onSearch ?? props.onSearch)?.(next);
         }}
-        open={!!open && !isMobile}
+        open={!!open}
         onOpenChange={setOpen}
         onNavigate={menus.onKeyDown}
         activeDescendantId={menus.activeId}
         popupId={popupId}
-        popupRole="listbox"
+        popupRole={isMobile ? 'dialog' : 'listbox'}
         onRemove={(item) => {
-          const path = pathByKey.get(String(item.value));
+          const path = pathByKey.get(String(item.key));
           if (path) select(path);
         }}
         clear={selectAllowClear(allowClear, clearIcon)}
+        onFormReset={() => {
+          model.reset();
+          setDraft(undefined);
+          setInternalSearch('');
+          setInternalOpen(false);
+        }}
         onClear={() => {
           props.onClear?.();
           model.commit([]);
@@ -656,7 +677,12 @@ function InternalCascader<
             tabIndex={showSearch ? -1 : 0}
             onKeyDown={navigateMobile}
           >
-            <div data-tao-cascader-popup="" data-tao-cascader-mobile="">
+            <div
+              id={popupId}
+              data-tao-cascader-popup=""
+              data-tao-cascader-mobile=""
+              onScroll={props.onPopupScroll}
+            >
               {renderPopup ? renderPopup(menus.menus) : menus.menus}
             </div>
           </fieldset>

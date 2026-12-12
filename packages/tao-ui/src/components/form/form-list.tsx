@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useFormLayout } from './form-context';
 import type { FieldEntity } from './form-store';
 import type { InternalNamePath, ListProps, Meta, Store } from './form-types';
 import { startsWithPath } from './path-utils';
@@ -26,6 +27,7 @@ export function FormList<Values = Store>({
   children,
 }: ListProps<Values>) {
   const store = useContext(FormStoreContext);
+  const { validateTrigger: formTrigger } = useFormLayout();
   const parentPrefix = useContext(ListPrefixContext);
   const fullPath = useNamePath(name, parentPrefix);
 
@@ -33,14 +35,14 @@ export function FormList<Values = Store>({
     fullPath,
     initialValue,
     rules,
-    validateTrigger,
+    validateTrigger: validateTrigger ?? formTrigger,
     isListField,
   });
   propsRef.current = {
     fullPath,
     initialValue,
     rules,
-    validateTrigger,
+    validateTrigger: validateTrigger ?? formTrigger,
     isListField,
   };
 

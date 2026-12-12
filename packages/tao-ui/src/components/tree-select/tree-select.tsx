@@ -368,10 +368,12 @@ function InternalTreeSelect<
     onSearch,
     autoClearSearchValue = true,
     filterTreeNode,
-    treeNodeFilterProp = 'value',
+    treeNodeFilterProp = props.fieldNames?.value ?? 'value',
   } = searchConfig;
   const [innerSearch, setInnerSearch] = useState('');
-  const searchValue = searchConfig.searchValue ?? innerSearch;
+  const searchValue = showSearch
+    ? (searchConfig.searchValue ?? innerSearch)
+    : '';
 
   // ---- data ----
   const valueField = props.fieldNames?.value ?? 'value';
@@ -428,9 +430,13 @@ function InternalTreeSelect<
     (entity.node[valueField] as SafeKey | undefined) ?? (entity.key as SafeKey);
 
   const getLabel = (node: Node): ReactNode => {
-    if (treeNodeLabelProp) return node[treeNodeLabelProp] as ReactNode;
-    for (const field of treeFieldNames._title) {
-      if (node[field] !== undefined) return node[field] as ReactNode;
+    const fields = treeNodeLabelProp
+      ? [treeNodeLabelProp]
+      : treeFieldNames._title;
+    for (const field of fields) {
+      const label = node[field];
+      if (label !== undefined)
+        return typeof label === 'function' ? label(node) : (label as ReactNode);
     }
     return undefined;
   };
@@ -457,9 +463,12 @@ function InternalTreeSelect<
     ];
   })();
 
+  const selectionLabels = mergedLabelInValue
+    ? new Map(fullValues.map((item) => [item.value, item.label]))
+    : undefined;
   const toDisplay = (draft: Labeled[]): Labeled[] =>
     draft.map((item) => {
-      let label = item.label;
+      let label = item.label ?? selectionLabels?.get(item.value);
       const entity = entityOf(item.value);
       if (entity) {
         label = treeTitleRender
@@ -481,13 +490,7 @@ function InternalTreeSelect<
       const entity = entityOf(key);
       return entity ? nodeValue(entity) : (key as SafeKey);
     });
-    const labeled = values.map((value) => ({
-      value,
-      label: labelInValue
-        ? fullValues.find((item) => item.value === value)?.label
-        : undefined,
-    }));
-    const display = toDisplay(labeled);
+    const display = toDisplay(values.map((value) => ({ value })));
     if (
       !isMultiple &&
       display[0] &&
@@ -499,7 +502,9 @@ function InternalTreeSelect<
       key: item.value as SafeKey,
       value: item.value as SafeKey,
       label: item.label ?? item.value,
-      disabled: !!entityOf(item.value)?.node.disabled,
+      disabled: checkable
+        ? isCheckDisabled(entityOf(item.value)?.node)
+        : !!entityOf(item.value)?.node.disabled,
     }));
   })();
 
@@ -512,8 +517,14 @@ function InternalTreeSelect<
   // ---- open ----
   const openControlled = props.open !== undefined;
   const [innerOpen, setInnerOpen] = useState(!!props.defaultOpen);
+  if (disabled && innerOpen) setInnerOpen(false);
   const requestedOpen = openControlled ? !!props.open : innerOpen;
   const open = requestedOpen && !disabled;
+  const [previousOpen, setPreviousOpen] = useState(open);
+  if (previousOpen !== open) {
+    setPreviousOpen(open);
+    if (!open) setInnerSearch('');
+  }
   const onOpenRequest =
     onOpenChange ?? onDropdownVisibleChange ?? onPopupVisibleChange;
   const setSearch = (next: string, notify: boolean) => {
@@ -524,7 +535,6 @@ function InternalTreeSelect<
     if (disabled || next === requestedOpen) return;
     if (!openControlled) setInnerOpen(next);
     onOpenRequest?.(next);
-    if (!next && searchValue) setSearch('', false);
   };
 
   // ---- changes ----
@@ -533,30 +543,39 @@ function InternalTreeSelect<
     extra: { selected?: boolean; triggerValue?: SafeKey },
   ) => {
     const formatted = formatStrategyKeys(nextRaw, strategy, entities);
-    if (mergedMaxCount && formatted.length > mergedMaxCount) return;
-    const labeled = toDisplay(nextRaw.map((value) => ({ value })));
-    if (!isControlled) setInnerValue(labeled);
+    if (
+      extra.selected &&
+      mergedMaxCount != null &&
+      formatted.length > mergedMaxCount
+    )
+      return false;
+    const remainingHalf = treeCheckStrictly
+      ? halfValues.filter((item) => !nextRaw.includes(item.value!))
+      : [];
+    if (!isControlled) {
+      setInnerValue([
+        ...toDisplay(nextRaw.map((value) => ({ value }))),
+        ...remainingHalf,
+      ]);
+    }
     if (autoClearSearchValue) setSearch('', false);
-    if (!onChange) return;
+    if (!onChange) return true;
     let eventValues: SafeKey[] = nextRaw;
     if (conduction)
       eventValues = formatted.map((key) => {
         const entity = entityOf(key);
         return entity ? nodeValue(entity) : (key as SafeKey);
       });
-    let returnRaw: Labeled[] = eventValues.map((value) => ({ value }));
-    if (treeCheckStrictly)
-      returnRaw = [
-        ...returnRaw,
-        ...halfValues.filter((item) => !eventValues.includes(item.value!)),
-      ];
-    const returnLabeled = toDisplay(returnRaw);
+    const returnLabeled = toDisplay([
+      ...eventValues.map((value) => ({ value })),
+      ...remainingHalf,
+    ]);
     const triggerEntity =
       extra.triggerValue === undefined
         ? undefined
         : entityOf(extra.triggerValue);
     const additional = {
-      preValue: fullValues,
+      preValue: fullValues.map((item) => ({ ...item })),
       triggerValue: extra.triggerValue as SafeKey,
       ...(checkable
         ? { checked: extra.selected }
@@ -596,6 +615,7 @@ function InternalTreeSelect<
         : returnLabeled.map((item) => item.label),
       additional,
     );
+    return true;
   };
 
   const selectOption = (key: Key, selected: boolean) => {
@@ -625,7 +645,7 @@ function InternalTreeSelect<
           }),
         ];
       }
-      triggerChange(nextRaw, { selected, triggerValue: value });
+      if (!triggerChange(nextRaw, { selected, triggerValue: value })) return;
     }
     if (selected || !isMultiple)
       onSelect?.(value as ValueType, legacyNode(entity?.node) as OptionType);
@@ -642,17 +662,20 @@ function InternalTreeSelect<
   };
 
   // ---- popup tree ----
+  const matchesSearch = useCallback(
+    (node: Node) =>
+      typeof filterTreeNode === 'function'
+        ? filterTreeNode(searchValue, legacyNode(node) as Node)
+        : String(node[treeNodeFilterProp])
+            .toLowerCase()
+            .includes(searchValue.toLowerCase()),
+    [filterTreeNode, searchValue, treeNodeFilterProp],
+  );
   const filteredTreeData = useMemo(() => {
     if (!searchValue || filterTreeNode === false) return treeData;
-    const upper = searchValue.toUpperCase();
-    const match =
-      typeof filterTreeNode === 'function'
-        ? (node: Node) => filterTreeNode(searchValue, legacyNode(node) as Node)
-        : (node: Node) =>
-            String(node[treeNodeFilterProp]).toUpperCase().includes(upper);
     const walk = (nodes: readonly Node[], keepAll: boolean): Node[] =>
       nodes.flatMap((node) => {
-        const isMatch = keepAll || match(node);
+        const isMatch = keepAll || matchesSearch(node);
         const children = walk(getNodeChildren(node, fill) ?? [], isMatch);
         return isMatch || children.length
           ? [{ ...node, isLeaf: undefined, [childrenField]: children }]
@@ -663,7 +686,7 @@ function InternalTreeSelect<
     treeData,
     searchValue,
     filterTreeNode,
-    treeNodeFilterProp,
+    matchesSearch,
     childrenField,
     fill,
   ]);
@@ -689,13 +712,12 @@ function InternalTreeSelect<
 
   const firstMatching = (nodes: readonly Node[]): Node | null => {
     for (const node of nodes) {
-      if (node.disabled || node.selectable === false) continue;
-      if (searchValue) {
-        if (
-          String(node[treeNodeFilterProp]).toLowerCase().includes(lowerSearch)
-        )
-          return node;
-      } else return node;
+      if (
+        !node.disabled &&
+        node.selectable !== false &&
+        (!searchValue || filterTreeNode === false || matchesSearch(node))
+      )
+        return node;
       const children = getNodeChildren(node, fill);
       if (children) {
         const found = firstMatching(children);
@@ -704,19 +726,39 @@ function InternalTreeSelect<
     }
     return null;
   };
-  const [activeKey, setActiveKey] = useState<Key | null>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the active row resets when the popup opens or the query changes.
+  const [navigation, setNavigation] = useState<{
+    key: Key | null;
+    query: string;
+  }>();
+  const activeKey = navigation?.key ?? null;
+  const activeVisible = () =>
+    activeKey !== null &&
+    !!treeRef.current
+      ?.getVisibleNodes()
+      .some((row) => String(row.key) === String(activeKey));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: initialize once per query when its results arrive, preserving keyboard navigation.
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setNavigation(undefined);
+      return;
+    }
+    if (navigation?.query === searchValue) {
+      // A replacement row must not receive Enter intended for a vanished match.
+      if (activeKey !== null && !activeVisible()) {
+        setNavigation({ key: null, query: searchValue });
+      }
+      return;
+    }
     const first = firstMatching(filteredTreeData);
-    setActiveKey(
-      !isMultiple && checkedValues.length && !searchValue
+    const key =
+      !isMultiple &&
+      !searchValue &&
+      checkedValues.length &&
+      entityOf(checkedValues[0])
         ? checkedValues[0]
-        : first
-          ? (first[valueField] as Key)
-          : null,
-    );
-  }, [open, searchValue]);
+        : (first?.[valueField] as Key | undefined);
+    setNavigation(key == null ? undefined : { key, query: searchValue });
+  }, [open, searchValue, filteredTreeData]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll only when opening.
   useEffect(() => {
     if (open && !isMultiple && checkedValues.length)
@@ -726,21 +768,28 @@ function InternalTreeSelect<
   const leftMaxCount =
     mergedMaxCount === undefined ? null : mergedMaxCount - displayValues.length;
   const leafCountOnly = strategy === SHOW_CHILD && conduction;
+  const remainingLeaves = new Map<Key, number>();
+  const countNewLeaves = (entity: TreeEntity<Node>): number => {
+    if (isCheckDisabled(entity.node) || hasKey(checkedValues, entity.key))
+      return 0;
+    const cached = remainingLeaves.get(entity.key);
+    if (cached !== undefined) return cached;
+    const children = entity.children?.filter(
+      (child) => !isCheckDisabled(child.node),
+    );
+    const count = children?.length
+      ? children.reduce((sum, child) => sum + countNewLeaves(child), 0)
+      : 1;
+    remainingLeaves.set(entity.key, count);
+    return count;
+  };
   const isNodeDisabled = (node: Node) => {
     const value = node[valueField] as SafeKey;
     if (leftMaxCount === null || hasKey(checkedValues, value)) return false;
     if (leftMaxCount <= 0) return true;
     if (leafCountOnly) {
       const entity = entityOf(value);
-      const checkableChildren = (entity?.children ?? []).filter(
-        (child) =>
-          !child.node.disabled &&
-          !child.node.disableCheckbox &&
-          !hasKey(checkedValues, child.key),
-      );
-      return (
-        !!entity?.children?.length && checkableChildren.length > leftMaxCount
-      );
+      return !!entity && countNewLeaves(entity) > leftMaxCount;
     }
     return false;
   };
@@ -812,6 +861,7 @@ function InternalTreeSelect<
           itemSwitcher: semanticStyles?.popup?.itemSwitcher,
         }}
         focusable={false}
+        disabled={disabled}
         treeData={filteredTreeData}
         fieldNames={fill}
         height={listHeight}
@@ -829,7 +879,9 @@ function InternalTreeSelect<
           onTreeLoad ? (keys) => onTreeLoad(keys as SafeKey[]) : undefined
         }
         activeKey={activeKey}
-        onActiveChange={(key) => setActiveKey(key ?? null)}
+        onActiveChange={(key) =>
+          setNavigation({ key: key ?? null, query: searchValue })
+        }
         checkable={checkable}
         checkStrictly
         checkedKeys={{ checked: checkedValues, halfChecked: halfCheckedValues }}
@@ -858,11 +910,6 @@ function InternalTreeSelect<
       ),
     [ref, directionRef],
   );
-  const activeVisible = () =>
-    activeKey !== null &&
-    !!treeRef.current
-      ?.getVisibleNodes()
-      .some((row) => String(row.key) === String(activeKey));
 
   return (
     <SelectEngine
@@ -899,8 +946,8 @@ function InternalTreeSelect<
         if (
           event.key === 'ArrowUp' ||
           event.key === 'ArrowDown' ||
-          event.key === 'ArrowLeft' ||
-          event.key === 'ArrowRight'
+          (!searchValue &&
+            (event.key === 'ArrowLeft' || event.key === 'ArrowRight'))
         ) {
           treeRef.current?.onKeyDown(event);
           return;
@@ -929,6 +976,11 @@ function InternalTreeSelect<
       popupRole="tree"
       onRemove={(item) => selectOption(item.value, false)}
       clear={selectAllowClear(allowClear, clearIcon)}
+      onFormReset={() => {
+        if (!isControlled) setInnerValue(toLabeledValues(props.defaultValue));
+        setInnerSearch('');
+        setInnerOpen(false);
+      }}
       onClear={() => {
         onClear?.();
         triggerChange([], {});

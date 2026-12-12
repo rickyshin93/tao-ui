@@ -135,6 +135,66 @@ test('keyboard backfill previews an option and Enter accepts it while skipping d
   expect(onSelect.mock.calls[0][0]).toBe('alice@example.com');
 });
 
+test('leaving an AutoComplete preview restores the query without committing it', async () => {
+  const onChange = rstest.fn();
+  render(
+    <AutoComplete
+      defaultOpen
+      backfill
+      defaultValue="a"
+      options={options}
+      onChange={onChange}
+    />,
+  );
+  const input = screen.getByRole('combobox');
+  await screen.findByText('Alice');
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  expect(input).toHaveValue('alice@example.com');
+  fireEvent.keyDown(input, { key: 'Tab' });
+  expect(input).toHaveValue('a');
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test('controlled value changes override keyboard backfill and allow repeated searches after reset', async () => {
+  const onSearch = rstest.fn();
+  const props = { open: true, backfill: true, options, onSearch };
+  const view = render(<AutoComplete {...props} value="" />);
+  const input = screen.getByRole('combobox');
+  await screen.findByText('Alice');
+  fireEvent.change(input, { target: { value: 'a' } });
+  view.rerender(<AutoComplete {...props} value="a" />);
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  expect(input).toHaveValue('alice@example.com');
+  view.rerender(<AutoComplete {...props} value="" />);
+  expect(input).toHaveValue('');
+  fireEvent.change(input, { target: { value: 'a' } });
+  expect(onSearch).toHaveBeenCalledTimes(2);
+});
+
+test('same-length async results replace stale active and backfilled options', async () => {
+  const onSelect = rstest.fn();
+  const props = {
+    open: true,
+    backfill: true,
+    defaultActiveFirstOption: true,
+    onSelect,
+  };
+  const view = render(<AutoComplete {...props} options={options} />);
+  const input = screen.getByRole('combobox');
+  await screen.findByText('Alice');
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  expect(input).toHaveValue('bob@example.com');
+  view.rerender(
+    <AutoComplete
+      {...props}
+      options={[{ value: 'new' }, { value: 'locked', disabled: true }]}
+    />,
+  );
+  expect(input).toHaveValue('');
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(onSelect).toHaveBeenCalledWith('new', { value: 'new' });
+});
+
 test('clear has a localized accessible name and preserves the public clear event', () => {
   const onClear = rstest.fn();
   render(
@@ -435,4 +495,63 @@ test('AutoComplete defers custom option and popup rendering until the menu mount
   expect(
     screen.getByRole('option', { name: '0 alice@example.com' }),
   ).toBeInTheDocument();
+});
+
+test.each(['blur', 'Escape', 'Tab'])(
+  'late suggestions stay closed after %s while waiting for results',
+  (action) => {
+    const onOpenChange = rstest.fn();
+    const view = render(
+      <AutoComplete options={[]} onOpenChange={onOpenChange} />,
+    );
+    const input = screen.getByRole('combobox');
+    fireEvent.change(input, { target: { value: 'al' } });
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    if (action === 'blur') fireEvent.blur(input);
+    else fireEvent.keyDown(input, { key: action });
+    view.rerender(
+      <AutoComplete options={options} onOpenChange={onOpenChange} />,
+    );
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+    fireEvent.change(input, { target: { value: 'ali' } });
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+  },
+);
+
+test('disabling AutoComplete ends an uncontrolled search session', () => {
+  const view = render(<AutoComplete options={options} />);
+  const input = screen.getByRole('combobox');
+  fireEvent.change(input, { target: { value: 'a' } });
+  expect(input).toHaveAttribute('aria-expanded', 'true');
+  view.rerender(<AutoComplete disabled options={options} />);
+  view.rerender(<AutoComplete options={options} />);
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+  expect(input).toHaveValue('a');
+});
+
+test('Enter without suggestions leaves form submission and textarea newlines to the browser', () => {
+  render(
+    <AutoComplete options={[]}>
+      <textarea />
+    </AutoComplete>,
+  );
+  const input = screen.getByRole('combobox');
+  fireEvent.change(input, { target: { value: 'text' } });
+  expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(true);
+});
+
+test('a disabled custom input prevents opening by clicking the wrapper', () => {
+  const onOpenChange = rstest.fn();
+  const { container } = render(
+    <AutoComplete options={options} onOpenChange={onOpenChange}>
+      <input disabled />
+    </AutoComplete>,
+  );
+  fireEvent.click(container.querySelector('[data-tao-auto-complete]')!);
+  expect(onOpenChange).not.toHaveBeenCalled();
+  expect(screen.getByRole('combobox')).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
 });

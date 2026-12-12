@@ -205,6 +205,67 @@ test('slickGoTo changes the current slide', async () => {
   );
 });
 
+test.each([true, false])(
+  'shrinking a carousel clamps the current position, infinite=%s',
+  (infinite) => {
+    const ref = createRef<CarouselRef>();
+    const afterChange = rstest.fn();
+    const carousel = (count: number) => (
+      <Carousel
+        ref={ref}
+        infinite={infinite}
+        afterChange={afterChange}
+        initialSlide={2}
+      >
+        {slides.slice(0, count)}
+      </Carousel>
+    );
+    const view = render(carousel(3));
+    view.rerender(carousel(2));
+    expect(view.container.querySelector('.slick-current')).toHaveTextContent(
+      'Second',
+    );
+    expect(ref.current?.innerSlider?.state.currentSlide).toBe(1);
+    view.rerender(carousel(3));
+    expect(view.container.querySelector('.slick-current')).toHaveTextContent(
+      'Second',
+    );
+    expect(afterChange).not.toHaveBeenCalled();
+  },
+);
+
+test('finite multi-slide dots only target reachable positions when the visible count grows', () => {
+  const ref = createRef<CarouselRef>();
+  const carousel = (visible: number) => (
+    <Carousel
+      ref={ref}
+      infinite={false}
+      slidesToShow={visible}
+      initialSlide={2}
+    >
+      {slides}
+    </Carousel>
+  );
+  const view = render(carousel(1));
+  view.rerender(carousel(2));
+  expect(view.container.querySelectorAll('.slick-dots li')).toHaveLength(2);
+  expect(
+    view.container.querySelectorAll('.slick-active[data-index]'),
+  ).toHaveLength(2);
+  expect(ref.current?.innerSlider?.state.currentSlide).toBe(1);
+});
+
+test('fading slides expose only the visible item to assistive technology', () => {
+  const { container } = render(
+    <Carousel effect="fade" slidesToShow={2}>
+      {slides}
+    </Carousel>,
+  );
+  expect(
+    container.querySelectorAll('.slick-slide[aria-hidden="false"]'),
+  ).toHaveLength(1);
+});
+
 test('appending slides keeps the current position instead of restoring initialSlide', async () => {
   const ref = createRef<CarouselRef>();
   const view = render(

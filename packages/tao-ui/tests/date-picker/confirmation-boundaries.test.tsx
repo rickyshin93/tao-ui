@@ -169,7 +169,7 @@ test.each(['date', 'month', 'year'] as const)(
         onChange={changed}
       />,
     );
-    const date = screen.getByRole('button', { name: cell, exact: true });
+    const date = screen.getByRole('button', { name: cell });
     const preset = screen.getByRole('button', { name: 'Preset' });
     fireEvent.click(date);
     fireEvent.click(preset);
@@ -252,4 +252,72 @@ test('time-range confirmation blocks invalid text and restores rejected controll
     ['2026-06-11 13:00:00', '2026-06-20 17:30:00'],
   ]);
   expect(startInput).toHaveValue('2026-06-10 09:15:00');
+});
+
+test('changing picker granularity while open replaces the active panel', () => {
+  const view = render(<DatePicker mobile={false} open defaultValue={start} />);
+  view.rerender(
+    <DatePicker mobile={false} open picker="year" defaultValue={start} />,
+  );
+  expect(document.querySelector('[data-tao-year-grid]')).toBeTruthy();
+  expect(screen.queryByRole('grid')).toBeNull();
+  view.rerender(
+    <DatePicker mobile={false} open picker="month" defaultValue={start} />,
+  );
+  expect(document.querySelector('[data-tao-month-grid]')).toBeTruthy();
+});
+
+test('changing range granularity discards a pending first endpoint', () => {
+  const onChange = rs.fn();
+  const view = (picker: 'date' | 'month') => (
+    <RangePicker
+      mobile={false}
+      open
+      picker={picker}
+      defaultValue={[start, end]}
+      onChange={onChange}
+    />
+  );
+  const { rerender } = render(view('date'));
+  fireEvent.click(screen.getByRole('button', { name: '2026-06-15' }));
+  rerender(view('month'));
+  fireEvent.click(
+    document.querySelector('[data-tao-calendar-date="2026-08"]')!,
+  );
+  expect(onChange).not.toHaveBeenCalled();
+  fireEvent.click(
+    document.querySelector('[data-tao-calendar-date="2026-10"]')!,
+  );
+  expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.anything(), [
+    '2026-08',
+    '2026-10',
+  ]);
+});
+
+test('selecting a time before any date does not inject milliseconds from the system clock', () => {
+  rs.useFakeTimers();
+  try {
+    rs.setSystemTime(new Date(2026, 5, 10, 9, 30, 21, 457));
+    const onChange = rs.fn();
+    render(<DatePicker mobile={false} open showTime onChange={onChange} />);
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Hour' })).getByRole('button', {
+        name: '13',
+      }),
+    );
+    expect(onChange.mock.calls[0][0].valueOf()).toBe(
+      dayjs('2026-06-10 13:00:00').valueOf(),
+    );
+  } finally {
+    rs.useRealTimers();
+  }
+});
+
+test('PageDown advances the visible month when the date already exists as a trailing cell', () => {
+  render(<DatePicker mobile={false} open defaultValue={dayjs('2026-06-01')} />);
+  const date = screen.getByRole('button', { name: '2026-06-01' });
+  fireEvent.keyDown(date, { key: 'PageDown' });
+  const july = screen.getByRole('button', { name: '2026-07-01' });
+  expect(july).not.toHaveAttribute('data-tao-other-month');
+  expect(july).toHaveAttribute('tabindex', '0');
 });

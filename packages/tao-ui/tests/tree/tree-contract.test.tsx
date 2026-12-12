@@ -185,3 +185,100 @@ test('virtual list caps height instead of fixing it, so short trees shrink', () 
   expect(list?.style.maxHeight).toBe('256px');
   expect(list?.style.height).toBe('');
 });
+
+test('disabling the whole tree blocks expansion from the switcher and the node title', () => {
+  const onExpand = rstest.fn();
+  const view = (expandAction: 'click' | 'doubleClick') => (
+    <Tree
+      disabled
+      treeData={nodes}
+      onExpand={onExpand}
+      expandAction={expandAction}
+    />
+  );
+  const { container, rerender } = render(view('click'));
+  fireEvent.click(container.querySelector('[data-tao-tree-switcher-slot]')!);
+  fireEvent.click(screen.getByText('Project'));
+  rerender(view('doubleClick'));
+  fireEvent.doubleClick(screen.getByText('Project'));
+  expect(onExpand).not.toHaveBeenCalled();
+  expect(screen.queryByText('Draft')).toBeNull();
+});
+
+test('autoExpandParent follows async data even when controlled keys stay identical', () => {
+  const expandedKeys = ['draft'];
+  const view = (data: DataNode[]) => (
+    <Tree treeData={data} expandedKeys={expandedKeys} autoExpandParent />
+  );
+  const { rerender } = render(view([]));
+  rerender(view(nodes));
+  expect(screen.getByText('Draft')).toBeTruthy();
+});
+
+test('a nested title input owns its arrow keys and a prevented Enter', () => {
+  const onSelect = rstest.fn();
+  render(
+    <Tree
+      treeData={flat}
+      onSelect={onSelect}
+      activeKey="a"
+      titleRender={(node) => (
+        <input
+          aria-label={String(node.key)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.preventDefault();
+          }}
+        />
+      )}
+    />,
+  );
+  const input = screen.getByRole('textbox', { name: 'a' });
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(onSelect).not.toHaveBeenCalled();
+  expect(fireEvent.keyDown(input, { key: 'ArrowDown' })).toBe(true);
+});
+
+test('buttons inside a tree title do not expand or select the surrounding node', () => {
+  const onExpand = rstest.fn();
+  const onSelect = rstest.fn();
+  const edit = rstest.fn();
+  render(
+    <Tree
+      treeData={nodes}
+      onExpand={onExpand}
+      onSelect={onSelect}
+      expandAction="click"
+      titleRender={(node) => (
+        <span>
+          {String(node.title)}
+          <button type="button" onClick={edit}>
+            Edit
+          </button>
+        </span>
+      )}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+  expect(edit).toHaveBeenCalledTimes(1);
+  expect(onExpand).not.toHaveBeenCalled();
+  expect(onSelect).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Project'));
+  expect(onExpand).toHaveBeenCalledTimes(1);
+  expect(onSelect).toHaveBeenCalledTimes(1);
+});
+
+test('a virtual tree only references an active descendant while its row is mounted', () => {
+  const data = Array.from({ length: 100 }, (_, i) => ({
+    key: i,
+    title: `Row ${i}`,
+  }));
+  render(<Tree treeData={data} activeKey={0} height={84} />);
+  const tree = screen.getByRole('tree');
+  const active = tree.getAttribute('aria-activedescendant')!;
+  expect(document.getElementById(active)).toBeTruthy();
+  fireEvent.scroll(tree, { target: { scrollTop: 1800 } });
+  expect(document.getElementById(active)).toBeNull();
+  expect(tree).not.toHaveAttribute('aria-activedescendant');
+  fireEvent.scroll(tree, { target: { scrollTop: 0 } });
+  expect(tree).toHaveAttribute('aria-activedescendant', active);
+});

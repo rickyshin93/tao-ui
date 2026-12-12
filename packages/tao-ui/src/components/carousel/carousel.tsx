@@ -276,7 +276,9 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
     }, [rawItems, itemsPerSlide]);
 
     const count = groupedSlides.length;
-    const visibleCount = Math.max(1, Math.min(slidesToShow, count || 1));
+    const visibleCount = isFade
+      ? 1
+      : Math.max(1, Math.min(slidesToShow, count));
     const maxIndex = infinite
       ? Math.max(0, count - 1)
       : Math.max(0, count - visibleCount);
@@ -294,6 +296,7 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
     const [currentSlide, setCurrentSlide] = useState(() =>
       clampIndex(slickGoTo ?? initialSlide),
     );
+    if (currentSlide > maxIndex) setCurrentSlide(maxIndex);
     const [paused, setPaused] = useState(false);
     const currentRef = useRef(currentSlide);
     currentRef.current = currentSlide;
@@ -385,8 +388,8 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
       return false;
     };
 
-    const prevDisabled = !infinite && currentSlide <= 0;
-    const nextDisabled = !infinite && currentSlide >= maxIndex;
+    const prevDisabled = !maxIndex || (!infinite && currentSlide <= 0);
+    const nextDisabled = !maxIndex || (!infinite && currentSlide >= maxIndex);
 
     const renderArrow = (kind: 'prev' | 'next') => {
       if (!arrows) return null;
@@ -421,7 +424,7 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
       );
     };
 
-    const dotCount = count;
+    const dotCount = count ? maxIndex + 1 : 0;
     const dotItems = Array.from({ length: dotCount }, (_, index) => {
       const btn = (customPaging ?? defaultPaging)(index);
       const dotKey = `dot-${index}`;
@@ -506,19 +509,23 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
             >
               <div
                 className="slick-track"
-                style={
-                  isFade
-                    ? { position: 'relative' }
-                    : {
-                        display: 'flex',
-                        flexDirection: isVertical ? 'column' : 'row',
-                        transition:
-                          speed > 0 ? `transform ${speed}ms ease` : undefined,
-                        transform: isVertical
-                          ? `translate3d(0, -${(currentSlide * 100) / visibleCount}%, 0)`
-                          : `translate3d(${isRtl ? '' : '-'}${(currentSlide * 100) / visibleCount}%, 0, 0)`,
-                      }
-                }
+                style={{
+                  display: isFade || isVertical ? 'grid' : 'flex',
+                  gridTemplateColumns:
+                    isFade || isVertical ? 'minmax(0, 1fr)' : undefined,
+                  gridTemplateRows: isVertical
+                    ? `repeat(${visibleCount}, 1fr)`
+                    : undefined,
+                  transition:
+                    !isFade && speed > 0
+                      ? `transform ${speed}ms ease`
+                      : undefined,
+                  transform: isFade
+                    ? undefined
+                    : isVertical
+                      ? `translate3d(0, -${(currentSlide * 100) / visibleCount}%, 0)`
+                      : `translate3d(${isRtl ? '' : '-'}${(currentSlide * 100) / visibleCount}%, 0, 0)`,
+                }}
               >
                 {showClones && (
                   <div
@@ -535,6 +542,8 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
                 {groupedSlides.map((group, index) => {
                   const active = isSlideVisible(index);
                   const current = index === currentSlide;
+                  const wrapped =
+                    infinite && index + count < currentSlide + visibleCount;
                   const slideKey = `slide-${index}`;
                   return (
                     <div
@@ -553,6 +562,7 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
                       style={
                         isFade
                           ? {
+                              gridArea: '1 / 1',
                               position: 'relative',
                               opacity: current ? 1 : 0,
                               pointerEvents: current ? 'auto' : 'none',
@@ -561,10 +571,18 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
                                   ? `opacity ${speed}ms ease`
                                   : undefined,
                             }
-                          : {
-                              flex: `0 0 ${100 / visibleCount}%`,
-                              width: `${100 / visibleCount}%`,
-                            }
+                          : isVertical
+                            ? {
+                                gridArea: '1 / 1',
+                                transform: `translateY(${(wrapped ? index + count : index) * 100}%)`,
+                              }
+                            : {
+                                flex: `0 0 ${100 / visibleCount}%`,
+                                width: `${100 / visibleCount}%`,
+                                transform: wrapped
+                                  ? `translateX(${(isRtl ? -1 : 1) * count * 100}%)`
+                                  : undefined,
+                              }
                       }
                     >
                       <div>{group}</div>

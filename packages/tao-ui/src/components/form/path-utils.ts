@@ -179,7 +179,6 @@ export function mergeValues(
   prefix: InternalNamePath = [],
 ): Store {
   const keys = Object.keys(source);
-  if (changedPaths && prefix.length && !keys.length) changedPaths.push(prefix);
   for (const key of keys) {
     const incoming = source[key];
     const existing = Object.hasOwn(target, key) ? target[key] : undefined;
@@ -191,7 +190,14 @@ export function mergeValues(
         changedPaths ? [...prefix, key] : prefix,
       );
     } else {
-      put(target, key, cloneStore(incoming));
+      const value = cloneStore(incoming);
+      if (
+        changedPaths &&
+        Object.hasOwn(target, key) &&
+        sameFieldValue(existing, value)
+      )
+        continue;
+      put(target, key, value);
       // Replacing a branch also invalidates any descendants it used to contain.
       changedPaths?.push([...prefix, key]);
     }

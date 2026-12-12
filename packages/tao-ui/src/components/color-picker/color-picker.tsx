@@ -15,8 +15,10 @@ import {
 } from 'react';
 import { useTaoConfig } from '../../provider/tao-context';
 import { TaoPortalScope } from '../../provider/tao-provider';
+import { fieldBlur } from '../../utils/field-blur';
 import { asTriggerChild } from '../../utils/overlay';
 import { cx } from '../../utils/semantic';
+import { useNativeFormReset } from '../../utils/use-native-form-reset';
 import { Button } from '../button/button';
 import { Collapse } from '../collapse/collapse';
 import { BaseInput as Input } from '../input/base-input';
@@ -396,12 +398,9 @@ const PickerSurface = forwardRef<
 
 export function ColorPicker(props: ColorPickerProps) {
   const config = useTaoConfig();
-  const [innerValue, setValue] = useState<Color>(
-    () =>
-      new Color(
-        props.defaultValue === undefined ? '#1677ff' : props.defaultValue,
-      ),
-  );
+  const defaultValue =
+    props.defaultValue === undefined ? '#1677ff' : props.defaultValue;
+  const [innerValue, setValue] = useState(() => new Color(defaultValue));
   const [innerOpen, setOpen] = useState(false),
     [innerFormat, setFormat] = useState<ColorFormatType>(
       props.defaultFormat ?? 'hex',
@@ -418,6 +417,7 @@ export function ColorPicker(props: ColorPickerProps) {
   );
   const cachedGradient = useRef<Color | null>(null),
     hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const popupRef = useRef<HTMLDivElement>(null);
   const keyboardOpening = useRef(false);
   const touchPointer = useRef(false);
   const configuredModes = props.mode
@@ -452,6 +452,16 @@ export function ColorPicker(props: ColorPickerProps) {
   useEffect(() => {
     if (disabled && props.open === undefined) setOpen(false);
   }, [disabled, props.open]);
+  useNativeFormReset(
+    () => triggerElement?.closest('form'),
+    () => {
+      clearTimeout(hoverTimer.current);
+      cachedGradient.current = null;
+      if (!controlled) setValue(new Color(defaultValue));
+      setActive(0);
+      setOpen(false);
+    },
+  );
   const hoverEnabled = props.trigger === 'hover' && open;
   useEffect(() => {
     if (hoverEnabled) return () => clearTimeout(hoverTimer.current);
@@ -620,6 +630,7 @@ export function ColorPicker(props: ColorPickerProps) {
       <Popover.Root open={open} onOpenChange={openChange}>
         <Popover.Trigger
           asChild
+          onBlur={fieldBlur(props.onBlur, () => popupRef.current)}
           onPointerEnter={enter}
           onPointerLeave={leave}
           onPointerDown={(event) => {
@@ -658,6 +669,8 @@ export function ColorPicker(props: ColorPickerProps) {
             <Popover.Content
               asChild
               data-tao-color-popup=""
+              ref={popupRef}
+              onBlur={fieldBlur(props.onBlur, () => triggerElement)}
               data-tao-keep-alive={keepAlive || undefined}
               aria-label={messages.colorPicker}
               side={side}

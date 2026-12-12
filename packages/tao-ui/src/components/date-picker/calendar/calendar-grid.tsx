@@ -140,7 +140,7 @@ export function CalendarGrid({
       if (maxDate && next.isAfter(maxDate, 'day')) return;
     }
     const nextButton = buttonRefs.current.get(next.format('YYYY-MM-DD'));
-    if (nextButton) {
+    if (nextButton && (!onViewDateChange || next.isSame(viewDate, 'month'))) {
       const currentButton = buttonRefs.current.get(
         focusedDateRef.current.format('YYYY-MM-DD'),
       );

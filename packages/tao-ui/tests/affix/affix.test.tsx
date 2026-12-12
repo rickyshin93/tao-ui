@@ -35,7 +35,7 @@ beforeEach(() => {
     });
   rstest
     .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-    .mockImplementation(function () {
+    .mockImplementation(function (this: HTMLElement) {
       const height = this.hasAttribute('data-tao-affix-content')
         ? parseFloat(this.style.height) || naturalHeight
         : 40;
@@ -52,7 +52,9 @@ beforeEach(() => {
       };
     });
 });
-afterEach(() => rstest.restoreAllMocks());
+afterEach(() => {
+  rstest.restoreAllMocks();
+});
 
 test('affixes at the threshold, preserves occupied space and announces transitions once', () => {
   const change = rstest.fn();

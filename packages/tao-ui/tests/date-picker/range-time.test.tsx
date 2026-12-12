@@ -21,19 +21,15 @@ test.each([false, true])(
         onChange={onChange}
       />,
     );
-    fireEvent.click(
-      screen.getAllByRole('button', { name: '2026-06-11', exact: true })[0],
-    );
-    fireEvent.click(
-      screen.getAllByRole('button', { name: '2026-06-18', exact: true })[0],
-    );
+    fireEvent.click(screen.getAllByRole('button', { name: '2026-06-11' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: '2026-06-18' })[0]);
     expect(onChange).not.toHaveBeenCalled();
     const hours = screen.getAllByRole('group', { name: 'Hour' });
     expect(hours).toHaveLength(2);
     fireEvent.click(within(hours[0]).getByRole('button', { name: '10' }));
     fireEvent.click(within(hours[1]).getByRole('button', { name: '18' }));
     expect(onChange).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'OK', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange.mock.calls[0][1]).toEqual([
       '2026-06-11 10:15:00',
@@ -84,11 +80,9 @@ test('disabled endpoint and chronological validation apply to time edits', () =>
   const hours = screen.getAllByRole('group', { name: 'Hour' });
   expect(within(hours[0]).getByRole('button', { name: '10' })).toBeDisabled();
   fireEvent.click(within(hours[1]).getByRole('button', { name: '08' }));
-  expect(
-    screen.getByRole('button', { name: 'OK', exact: true }),
-  ).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'OK' })).toBeDisabled();
   fireEvent.click(within(hours[1]).getByRole('button', { name: '18' }));
-  fireEvent.click(screen.getByRole('button', { name: 'OK', exact: true }));
+  fireEvent.click(screen.getByRole('button', { name: 'OK' }));
   expect(onChange.mock.calls[0][1]).toEqual([
     '2026-06-10 09:15:00',
     '2026-06-10 18:15:00',
@@ -111,12 +105,12 @@ test('typed time ranges and presets wait for confirmation', () => {
   fireEvent.change(input, { target: { value: '2026-06-10 11:00:00' } });
   fireEvent.keyDown(input, { key: 'Enter' });
   expect(onChange).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'OK', exact: true }));
+  fireEvent.click(screen.getByRole('button', { name: 'OK' }));
   expect(onChange.mock.calls[0][1][0]).toBe('2026-06-10 11:00:00');
   onChange.mockClear();
-  fireEvent.click(screen.getByRole('button', { name: 'Preset', exact: true }));
+  fireEvent.click(screen.getByRole('button', { name: 'Preset' }));
   expect(onChange).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'OK', exact: true }));
+  fireEvent.click(screen.getByRole('button', { name: 'OK' }));
   expect(onChange.mock.calls[0][1][0]).toBe('2026-06-10 09:15:00');
 });
 
@@ -158,7 +152,6 @@ test('RangePicker allows choosing a later time on the same day as a locked start
   );
   const sameDay = screen.getAllByRole('button', {
     name: '2026-06-15',
-    exact: true,
   })[0];
   expect(sameDay).toBeEnabled();
   fireEvent.click(sameDay);

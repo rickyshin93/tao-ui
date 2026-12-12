@@ -227,7 +227,7 @@ test('mobile: click trigger opens drawer', async () => {
 });
 
 test('mobile: selecting item triggers onChange and closes', async () => {
-  let val = '';
+  let val: string | string[] = '';
   render(
     <Select
       options={[
@@ -482,7 +482,7 @@ test('allowClear clears an uncontrolled value (trigger shows placeholder)', asyn
 });
 
 test('allowClear fires onChange("", undefined) and onClear', async () => {
-  let changed: [string, unknown] | null = null;
+  let changed: [string | string[], unknown] | null = null;
   let cleared = false;
   render(
     <Select
@@ -539,6 +539,8 @@ test('mobile: onChange receives (value, option)', async () => {
         { label: 'Beta', value: 'b' },
       ]}
       onChange={(v, opt) => {
+        if (Array.isArray(v) || Array.isArray(opt))
+          throw new Error('Expected a single selection');
         received = { value: v, label: opt?.label };
       }}
       mobile
@@ -579,7 +581,7 @@ test('mobile: grouped options render group labels and nested items', async () =>
 });
 
 test('mobile: selecting a grouped item reports its value', async () => {
-  let val = '';
+  let val: string | string[] = '';
   render(
     <Select
       options={[
@@ -643,9 +645,7 @@ test('mobile hideSelected hides committed selections and allows undoing a pendin
       onChange={onChange}
     />,
   );
-  expect(
-    screen.queryByRole('button', { name: 'Alpha', exact: true }),
-  ).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Alpha' })).toBeNull();
   const beta = screen.getByRole('button', { name: 'Beta' });
   await userEvent.click(beta);
   expect(beta).toHaveAttribute('aria-pressed', 'true');

@@ -4,7 +4,9 @@ import { createRef } from 'react';
 import { BorderBeam } from '../../src/components/border-beam/border-beam';
 import { Card } from '../../src/components/card/card';
 
-afterEach(() => rstest.restoreAllMocks());
+afterEach(() => {
+  rstest.restoreAllMocks();
+});
 test('portals beams into a native child while preserving its ref and layout styles', () => {
   const ref = createRef<HTMLDivElement>();
   const { rerender } = render(

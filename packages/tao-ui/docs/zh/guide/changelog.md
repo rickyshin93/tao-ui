@@ -7,6 +7,18 @@ description: 查看 @rockshin/tao-ui 各版本的更新，包括样式导入、�
 
 按版本记录 `@rockshin/tao-ui` 的用户可见变更。日期使用 UTC+8。
 
+## 0.3.1
+
+2026-12-13
+
+- 修复 Form 异步校验、动态列表、字段监听和原生表单重置的问题，并减少连续输入时读取整表值的开销。
+- 修复日期与时间选择器的输入草稿、失焦校验和禁用时间，以及数字输入的金额分组和精度问题。
+- 修复 Select、TreeSelect、Cascader 和 Transfer 的选择状态、移动端草稿及锁定选项交互。
+- 修复分页、表格和列表的越界、选择残留与行定位，以及 Slider、Upload、AutoComplete、Mentions 等组件的编辑和交互问题。
+- 修复 Calendar、Carousel、ColorPicker、Image、Rate 和 Tour 的状态、布局及键盘交互问题。
+
+[查看版本差异](https://github.com/rickyshin93/tao-ui/compare/v0.3.0...v0.3.1)
+
 ## 0.3.0
 
 2026-12-11

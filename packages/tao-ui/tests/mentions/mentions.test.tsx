@@ -43,6 +43,7 @@ test('searches after a prefix and inserts the selected mention with a split', as
   );
   const input = search('Hi @ali');
   expect(onSearch).toHaveBeenCalledWith('ali', '@');
+  expect(onSearch).toHaveBeenCalledOnce();
   fireEvent.click(await screen.findByText('Alice'));
   expect(input).toHaveValue('Hi @alice ');
   expect(onSelect.mock.calls[0]).toEqual([
@@ -50,6 +51,98 @@ test('searches after a prefix and inserts the selected mention with a split', as
     '@',
   ]);
   expect(onChange.mock.calls.at(-1)?.[0]).toBe('Hi @alice ');
+});
+
+test('a read-only textarea cannot open or commit mentions from the keyboard', () => {
+  const onChange = rstest.fn();
+  render(
+    <Mentions
+      readOnly
+      defaultValue="@a"
+      options={options}
+      onChange={onChange}
+    />,
+  );
+  const input = screen.getByRole<HTMLTextAreaElement>('textbox');
+  input.setSelectionRange(2, 2);
+  fireEvent.keyUp(input, { key: 'End' });
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(onChange).not.toHaveBeenCalled();
+  expect(input).toHaveValue('@a');
+});
+
+test.each([{ disabled: true }, { readOnly: true }, { value: 'reset' }])(
+  'invalidates an open mention when the parent changes %o',
+  async (next) => {
+    const view = render(<Mentions options={options} />);
+    search('@a');
+    await screen.findByText('Alice');
+    view.rerender(<Mentions options={options} {...next} />);
+    expect(screen.queryByRole('menu')).toBeNull();
+  },
+);
+
+test('choosing a suggestion in the middle of a sentence does not duplicate its separator', async () => {
+  render(<Mentions options={options} defaultValue="Hi @al there" />);
+  const input = screen.getByRole<HTMLTextAreaElement>('textbox');
+  input.setSelectionRange(6, 6);
+  fireEvent.keyUp(input, { key: 'ArrowLeft' });
+  fireEvent.click(await screen.findByText('Alice'));
+  expect(input).toHaveValue('Hi @alice there');
+  await waitFor(() => expect(input.selectionStart).toBe(10));
+});
+
+test('the mention menu uses the requested placement in the custom popup host', async () => {
+  const host = createRef<HTMLDivElement>();
+  render(
+    <div ref={host}>
+      <Mentions
+        options={options}
+        placement="top"
+        getPopupContainer={() => host.current!}
+      />
+    </div>,
+  );
+  search('@');
+  await screen.findByRole('menu');
+  expect(
+    host.current!.querySelector('[data-tao-mentions-popup]'),
+  ).toHaveAttribute('data-side', 'top');
+});
+
+test('multi-character separators work in both the editor and getMentions', async () => {
+  render(<Mentions options={options} split="::" />);
+  const input = search('@alice::@b');
+  fireEvent.click(await screen.findByText('Bob'));
+  expect(input).toHaveValue('@alice::@bob::');
+  expect(Mentions.getMentions(input.value, { split: '::' })).toEqual([
+    { prefix: '@', value: 'alice' },
+    { prefix: '@', value: 'bob' },
+  ]);
+});
+
+test('Mentions autoSize clamps to row limits and releases scrolling when text shrinks', () => {
+  const props = {
+    autoSize: { minRows: 2, maxRows: 3 },
+    styles: {
+      textarea: {
+        lineHeight: '20px',
+        padding: '4px',
+        boxSizing: 'border-box' as const,
+      },
+    },
+  };
+  const view = render(<Mentions {...props} value="" />);
+  const textarea = screen.getByRole('textbox');
+  let height = 120;
+  Object.defineProperty(textarea, 'scrollHeight', { get: () => height });
+  view.rerender(<Mentions {...props} value="long" />);
+  expect(textarea.style.height).toBe('68px');
+  expect(textarea.style.overflowY).toBe('auto');
+  height = 28;
+  view.rerender(<Mentions {...props} value="short" />);
+  expect(textarea.style.height).toBe('48px');
+  expect(textarea.style.overflowY).toBe('hidden');
 });
 
 test('supports multiple prefixes, a custom split and restores the caret', async () => {

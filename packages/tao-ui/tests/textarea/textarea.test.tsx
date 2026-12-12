@@ -155,6 +155,16 @@ test('autoSize marks the textarea element', () => {
   );
 });
 
+test('a single-row autoSize field can shrink below the native two-row height', () => {
+  const view = render(<Textarea autoSize value="long" />);
+  const input = screen.getByRole('textbox');
+  Object.defineProperty(input, 'scrollHeight', {
+    get: () => (input.style.height === 'auto' ? 44 : 22),
+  });
+  view.rerender(<Textarea autoSize value="short" />);
+  expect(input.style.height).toBe('22px');
+});
+
 test('autoSize responds to width changes, respects maxRows and releases observation', () => {
   let notify = (_width: number) => {};
   const disconnect = rs.fn();

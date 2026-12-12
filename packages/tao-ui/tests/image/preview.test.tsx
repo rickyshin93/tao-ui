@@ -332,6 +332,43 @@ test('group items, controlled current and countRender drive the preview', async 
   expect(dialog.querySelector('img')).toHaveAttribute('src', `${source}#a`);
 });
 
+test('a shrinking preview group stays on a valid image and closes when empty', async () => {
+  const items = [`${source}#a`, `${source}#b`, `${source}#c`];
+  const group = (count: number) => (
+    <Image.PreviewGroup items={items.slice(0, count)}>
+      <Image src={items[2]} alt="Open gallery" />
+    </Image.PreviewGroup>
+  );
+  const view = render(group(3));
+  fireEvent.click(screen.getByRole('button', { name: 'Open gallery' }));
+  const dialog = await screen.findByRole('dialog');
+  expect(dialog.querySelector('img')).toHaveAttribute('src', items[2]);
+  view.rerender(group(2));
+  expect(dialog.querySelector('img')).toHaveAttribute('src', items[1]);
+  expect(screen.getByText('2 / 2')).toBeInTheDocument();
+  view.rerender(group(0));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  view.rerender(group(3));
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+test('controlled previews wait for items and retain the requested index when items return', async () => {
+  const items = [`${source}#a`, `${source}#b`];
+  const group = (count: number) => (
+    <Image.PreviewGroup
+      items={items.slice(0, count)}
+      preview={{ open: true, current: 1 }}
+    />
+  );
+  const view = render(group(0));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  view.rerender(group(1));
+  const dialog = await screen.findByRole('dialog');
+  expect(dialog.querySelector('img')).toHaveAttribute('src', items[0]);
+  view.rerender(group(2));
+  expect(dialog.querySelector('img')).toHaveAttribute('src', items[1]);
+});
+
 test('group transforms reset when switching images', async () => {
   const onTransform = rstest.fn<(info: TransformInfo) => void>();
   render(

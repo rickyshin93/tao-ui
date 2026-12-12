@@ -72,12 +72,17 @@ function useDrag(
   onPoint: (element: HTMLElement, event: PointerEvent) => void,
   onEnd: () => void,
 ) {
-  const dragging = useRef(false);
+  const pointer = useRef<number | null>(null);
+  const finish = (event: PointerEvent<HTMLElement>) => {
+    if (pointer.current !== event.pointerId) return;
+    pointer.current = null;
+    onEnd();
+  };
   return {
     onPointerDown(event: PointerEvent<HTMLElement>) {
-      if (event.button !== 0) return;
+      if (event.button !== 0 || pointer.current !== null) return;
       event.preventDefault();
-      dragging.current = true;
+      pointer.current = event.pointerId;
       event.currentTarget.setPointerCapture?.(event.pointerId);
       event.currentTarget
         .querySelector<HTMLElement>('[role="slider"]')
@@ -85,18 +90,12 @@ function useDrag(
       onPoint(event.currentTarget, event);
     },
     onPointerMove(event: PointerEvent<HTMLElement>) {
-      if (dragging.current) onPoint(event.currentTarget, event);
+      if (pointer.current === event.pointerId)
+        onPoint(event.currentTarget, event);
     },
-    onPointerUp() {
-      if (!dragging.current) return;
-      dragging.current = false;
-      onEnd();
-    },
-    onPointerCancel() {
-      if (!dragging.current) return;
-      dragging.current = false;
-      onEnd();
-    },
+    onPointerUp: finish,
+    onPointerCancel: finish,
+    onLostPointerCapture: finish,
   };
 }
 

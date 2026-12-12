@@ -15,8 +15,10 @@ test('centering selected time values scrolls only their columns', () => {
     expect(ancestorScroll).not.toHaveBeenCalled();
     expect(columnScroll).toHaveBeenCalled();
     expect(
-      columnScroll.mock.contexts.every((element) =>
-        element.hasAttribute('data-tao-time-column-list'),
+      columnScroll.mock.contexts.every(
+        (element) =>
+          element instanceof HTMLElement &&
+          element.hasAttribute('data-tao-time-column-list'),
       ),
     ).toBe(true);
   } finally {

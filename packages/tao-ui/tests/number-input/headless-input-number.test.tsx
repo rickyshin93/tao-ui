@@ -1,5 +1,7 @@
-import { expect, test } from '@rstest/core';
-import { render } from '@testing-library/react';
+import { expect, rs, test } from '@rstest/core';
+import { fireEvent, render, screen } from '@testing-library/react';
+import type { KeyboardEvent } from 'react';
+import { TaoProvider } from '../../src/provider/tao-provider';
 import { HeadlessInputNumber } from '../../src/number-input/number-input';
 
 test('6.1 — renders single <input> inside <span> container', () => {
@@ -61,4 +63,48 @@ test('6.5 — containerClassName goes to container, className goes to input', ()
   expect(root.className).toBe('outer');
   const input = container.querySelector('input') as HTMLInputElement;
   expect(input.className).toBe('inner');
+});
+
+test('headless numeric fields inherit disabled and honor a local override in the hook', () => {
+  const onChange = rs.fn();
+  render(
+    <TaoProvider disabled>
+      <HeadlessInputNumber aria-label="locked" />
+      <HeadlessInputNumber
+        aria-label="editable"
+        disabled={false}
+        onChange={onChange}
+      />
+    </TaoProvider>,
+  );
+  const input = screen.getByLabelText('editable');
+  fireEvent.change(input, { target: { value: '1250' } });
+  expect(onChange).toHaveBeenCalledExactlyOnceWith('1250');
+  expect(input).toHaveValue('1,250');
+  expect(screen.getByLabelText('locked')).toBeDisabled();
+});
+
+test('native focus and key handlers run alongside the numeric hook and can cancel Enter', () => {
+  const onFocus = rs.fn();
+  const onKeyDown = rs.fn((event: KeyboardEvent<HTMLInputElement>) =>
+    event.preventDefault(),
+  );
+  render(
+    <HeadlessInputNumber
+      defaultValue="25"
+      inputMode="text"
+      padDecimalsOnBlur="always"
+      onFocus={onFocus}
+      onKeyDown={onKeyDown}
+    />,
+  );
+  const input = screen.getByRole('textbox');
+  fireEvent.focus(input);
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(onFocus).toHaveBeenCalledTimes(1);
+  expect(onKeyDown).toHaveBeenCalledTimes(1);
+  expect(input).toHaveAttribute('inputmode', 'text');
+  expect(input).toHaveValue('25');
+  fireEvent.blur(input);
+  expect(input).toHaveValue('25.00');
 });

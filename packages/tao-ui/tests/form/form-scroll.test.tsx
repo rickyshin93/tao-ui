@@ -21,7 +21,9 @@ import { scrollIntoView } from '../../src/utils/scroll-into-view';
 rstest.mock('../../src/utils/scroll-into-view', () => ({
   scrollIntoView: rstest.fn(),
 }));
-afterEach(() => rstest.clearAllMocks());
+afterEach(() => {
+  rstest.clearAllMocks();
+});
 
 test('hook, Form ref and useFormInstance expose scrolling without losing store methods', () => {
   let hookForm: FormInstance;

@@ -42,9 +42,7 @@ for (const kind of ['hook', 'static'] as const) {
       act(() => {
         modal.confirm(config);
       });
-      fireEvent.click(
-        screen.getByRole('button', { name: buttonName, exact: true }),
-      );
+      fireEvent.click(screen.getByRole('button', { name: buttonName }));
       expect(events).toEqual(['click', 'action']);
       await waitFor(() =>
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
@@ -67,9 +65,7 @@ for (const kind of ['hook', 'static'] as const) {
           },
         });
       });
-      fireEvent.click(
-        screen.getByRole('button', { name: buttonName, exact: true }),
-      );
+      fireEvent.click(screen.getByRole('button', { name: buttonName }));
       expect(onClick).toHaveBeenCalledTimes(1);
       expect(onAction).not.toHaveBeenCalled();
       expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -98,7 +94,6 @@ for (const kind of ['hook', 'static'] as const) {
       });
       const button = screen.getByRole('button', {
         name: buttonName,
-        exact: true,
       });
       fireEvent.click(button);
       expect(onAction).toHaveBeenCalledTimes(1);

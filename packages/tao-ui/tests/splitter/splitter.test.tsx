@@ -781,3 +781,59 @@ test('Splitter renders mapped panels next to static ones', () => {
   expect(screen.getByText('Two')).toBeTruthy();
   expect(screen.getAllByRole('separator')).toHaveLength(2);
 });
+
+const editors = (keys: string[], onResize?: (sizes: number[]) => void) => (
+  <Splitter onResize={onResize}>
+    {keys.map((key) => (
+      <Panel key={key}>
+        <input aria-label={key} />
+      </Panel>
+    ))}
+  </Splitter>
+);
+
+test.each([
+  ['add', ['A', 'B', 'C']],
+  ['remove', ['A']],
+  ['reorder', ['B', 'A']],
+] as const)('keyed Splitter panels keep local state on %s', (_, next) => {
+  const view = render(editors(['A', 'B']));
+  const field = screen.getByRole('textbox', { name: 'A' });
+  fireEvent.change(field, { target: { value: 'draft' } });
+  view.rerender(editors([...next]));
+  expect(screen.getByRole('textbox', { name: 'A' })).toHaveValue('draft');
+  expect(screen.getByRole('textbox', { name: 'A' })).toBe(field);
+});
+
+test('reordering panels interrupts a drag across the old pair', () => {
+  const resize = rstest.fn();
+  const view = render(editors(['A', 'B'], resize));
+  fireEvent.pointerDown(screen.getByRole('separator'), {
+    button: 0,
+    clientX: 250,
+    pointerId: 1,
+  });
+  view.rerender(editors(['B', 'A'], resize));
+  fireEvent.pointerMove(document, { clientX: 270, pointerId: 1 });
+  fireEvent.pointerUp(document, { pointerId: 1 });
+  expect(resize).not.toHaveBeenCalled();
+});
+
+test('adding a sibling leaves an existing collapsed panel closed', () => {
+  const view = (extra: boolean) => (
+    <Splitter>
+      <Panel key="a" defaultSize={200} min={100} collapsible>
+        A
+      </Panel>
+      <Panel key="b">B</Panel>
+      {extra && <Panel key="c">C</Panel>}
+    </Splitter>
+  );
+  const { rerender } = render(view(false));
+  fireEvent.click(screen.getByRole('button', { name: 'Collapse panel' }));
+  expect(panelSizes()[0]).toBe(0);
+  rerender(view(true));
+  expect(panelSizes()[0]).toBe(0);
+  expect(panelSizes()[2]).toBeGreaterThan(0);
+  expect(panelSizes().reduce((sum, size) => sum + size, 0)).toBeCloseTo(598);
+});

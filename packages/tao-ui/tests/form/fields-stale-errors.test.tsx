@@ -19,7 +19,7 @@ const required = {
 function submitForm() {
   const form = document.querySelector('form');
   expect(form).toBeTruthy();
-  fireEvent.submit(form);
+  fireEvent.submit(form!);
 }
 
 test('controlled fields drop stale validation errors when the value changes', async () => {

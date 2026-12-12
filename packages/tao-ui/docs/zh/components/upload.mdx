@@ -137,7 +137,7 @@ export default function Demo() {
 
 ### 多选与数量限制
 
-maxCount 限制列表长度，1 表示替换当前文件。
+maxCount 限制列表长度，超出上限的文件不会发起上传。设为 1 时仅保留最后一个有效文件，替换时会取消旧请求。自定义上传需返回 `abort` 方法才能中止实际传输。
 
 ```tsx preview
 import { Upload, Button, Stack } from '@rockshin/tao-ui';

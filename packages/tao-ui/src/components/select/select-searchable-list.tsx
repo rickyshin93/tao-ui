@@ -1,5 +1,6 @@
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useLayoutEffect, useMemo, useRef } from 'react';
 import { cx } from '../../utils/semantic';
+import { scrollToRow } from '../tree/scroll-to-row';
 import { CheckIcon } from './select-icons';
 import type { SelectOption, SelectProps } from './select-types';
 
@@ -56,6 +57,12 @@ export function SearchableSelectList({
     () => new Set(selectedValues),
     [selectedValues],
   );
+  const viewport = useRef<HTMLDivElement>(null);
+  const highlight = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (activeValue !== undefined && viewport.current && highlight.current)
+      scrollToRow(viewport.current, highlight.current);
+  }, [activeValue]);
   let itemIndex = 0;
 
   const renderItem = (option: SelectOption): ReactNode => {
@@ -68,6 +75,7 @@ export function SearchableSelectList({
     return (
       <button
         key={option.value}
+        ref={activeValue === option.value ? highlight : undefined}
         id={`${id}-option-${encodeURIComponent(option.value)}`}
         type="button"
         role="option"
@@ -158,6 +166,7 @@ export function SearchableSelectList({
 
   return (
     <div
+      ref={viewport}
       id={id}
       role="listbox"
       aria-multiselectable={multiple || undefined}

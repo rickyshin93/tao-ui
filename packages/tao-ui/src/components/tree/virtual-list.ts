@@ -33,31 +33,50 @@ export function getVirtualRange({
 
 export type ScrollAlign = 'top' | 'bottom' | 'auto';
 
-/** The scrollTop that reveals row `index` with the requested alignment. */
-export function getScrollTopForIndex({
-  index,
-  align = 'auto',
-  offset = 0,
-  itemHeight,
-  height,
-  scrollTop,
-  count,
-}: {
-  index: number;
+interface ScrollOptions {
   align?: ScrollAlign;
   offset?: number;
   itemHeight: number;
   height: number;
   scrollTop: number;
-  count: number;
+}
+
+/** The scrollTop that reveals row `index` with the requested alignment. */
+export function getScrollTopForIndex({
+  index,
+  count,
+  ...options
+}: ScrollOptions & { index: number; count: number }): number {
+  return getAlignedScrollTop({
+    ...options,
+    itemTop: index * options.itemHeight,
+    totalHeight: count * options.itemHeight,
+  });
+}
+
+export function getAlignedScrollTop({
+  itemTop,
+  itemHeight,
+  align = 'auto',
+  offset = 0,
+  height,
+  scrollTop,
+  totalHeight,
+  inset = 0,
+}: ScrollOptions & {
+  itemTop: number;
+  totalHeight: number;
+  inset?: number;
 }): number {
-  const itemTop = index * itemHeight;
   const itemBottom = itemTop + itemHeight;
   let next = scrollTop;
-  if (align === 'top') next = itemTop - offset;
-  else if (align === 'bottom') next = itemBottom - height + offset;
-  else if (itemTop < scrollTop) next = itemTop - offset;
-  else if (itemBottom > scrollTop + height) next = itemBottom - height + offset;
-  const maxScroll = Math.max(0, count * itemHeight - height);
+  if (align === 'top' || (align === 'auto' && itemTop < scrollTop + inset))
+    next = itemTop - inset - offset;
+  else if (
+    align === 'bottom' ||
+    (align === 'auto' && itemBottom > scrollTop + height)
+  )
+    next = itemBottom - height + offset;
+  const maxScroll = Math.max(0, totalHeight - height);
   return Math.min(Math.max(0, next), maxScroll);
 }

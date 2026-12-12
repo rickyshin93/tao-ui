@@ -2,6 +2,7 @@ import {
   type CSSProperties,
   cloneElement,
   createContext,
+  type FocusEvent,
   Fragment,
   isValidElement,
   type ReactElement,
@@ -20,7 +21,7 @@ import { FormFieldView } from '../form-field/form-field-view';
 import { FieldControl } from './field-control';
 import { useFormLayout } from './form-context';
 import { ListPrefixContext } from './form-list';
-import type { FieldEntity, NotifyInfo } from './form-store';
+import type { FieldEntity } from './form-store';
 import type {
   FormInstance,
   InternalNamePath,
@@ -211,6 +212,7 @@ export function FormItem<Values = Record<string, unknown>>({
   }
 
   const [, setTick] = useState(0);
+  const [resetKey, setResetKey] = useState(0);
   const prevStoreRef = useRef<Store | null>(null);
   const compareStores = typeof shouldUpdate === 'function';
   const observeAll = compareStores || shouldUpdate === true;
@@ -254,7 +256,15 @@ export function FormItem<Values = Record<string, unknown>>({
       isListField: () => latestRef.current.isListField,
       isList: () => false,
       isPreserve: () => latestRef.current.preserve,
-      onStoreChange: (snapshot: () => Store, info: NotifyInfo) => {
+      onStoreChange: (snapshot, info, hasChangedAncestor) => {
+        // Reset local drafts even when the committed value stays the same.
+        if (
+          info.type === 'reset' &&
+          resolvedNamePath &&
+          hasChangedAncestor(resolvedNamePath)
+        ) {
+          setResetKey((key) => key + 1);
+        }
         const cur = latestRef.current;
         if (typeof cur.shouldUpdate === 'function') {
           const previous = prevStoreRef.current;
@@ -460,7 +470,7 @@ export function FormItem<Values = Record<string, unknown>>({
             : (element.props['aria-invalid'] ?? inherited['aria-invalid']),
       });
       return name != null && meta ? (
-        <FieldControl name={meta.name} valueChange={valueChange}>
+        <FieldControl key={resetKey} name={meta.name} valueChange={valueChange}>
           {child}
         </FieldControl>
       ) : (
@@ -492,7 +502,11 @@ export function FormItem<Values = Record<string, unknown>>({
           renderControl={
             name != null && meta
               ? (child: ReactElement<Record<string, unknown>>) => (
-                  <FieldControl name={meta.name} valueChange={valueChange}>
+                  <FieldControl
+                    key={resetKey}
+                    name={meta.name}
+                    valueChange={valueChange}
+                  >
                     {child}
                   </FieldControl>
                 )
@@ -561,7 +575,17 @@ export function FormItem<Values = Record<string, unknown>>({
         : [effectiveTrigger];
       for (const trig of triggerList) {
         if (trig !== triggerProp) {
-          control[trig] = () => {
+          control[trig] = (event?: FocusEvent) => {
+            // A composite field can move focus between its own inputs.
+            if (
+              trig === 'onBlur' &&
+              event?.relatedTarget instanceof Node &&
+              (
+                event.currentTarget?.closest?.('[data-tao-control]') ??
+                event.currentTarget
+              )?.contains(event.relatedTarget)
+            )
+              return;
             void formStore?.validateMatchingTrigger(resolvedNamePath, trig);
           };
         }

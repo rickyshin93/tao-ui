@@ -161,3 +161,104 @@ test('onChange extra reports the trigger value and checked state', async () => {
     checked: true,
   });
 });
+
+test('disabling TreeSelect closes the uncontrolled popup and drops its filter', () => {
+  const { rerender } = render(<TreeSelect treeData={treeData} showSearch />);
+  const input = screen.getByRole('combobox');
+  fireEvent.change(input, { target: { value: 'alice' } });
+  rerender(<TreeSelect treeData={treeData} showSearch disabled />);
+  rerender(<TreeSelect treeData={treeData} showSearch />);
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+  expect(input).toHaveValue('');
+});
+
+test('closing TreeSelect from the parent discards the internal search', () => {
+  const { rerender } = render(
+    <TreeSelect open treeData={treeData} showSearch />,
+  );
+  const input = screen.getByRole('combobox');
+  fireEvent.change(input, { target: { value: 'bob' } });
+  rerender(<TreeSelect open={false} treeData={treeData} showSearch />);
+  expect(input).toHaveValue('');
+});
+
+test('custom filter matches are keyboard selectable even when the value differs', async () => {
+  const onChange = rstest.fn();
+  render(
+    <TreeSelect
+      treeData={treeData}
+      showSearch
+      filterTreeNode={(text, node) => node.title === text.slice(1)}
+      onChange={onChange}
+    />,
+  );
+  const input = screen.getByRole('combobox');
+  fireEvent.change(input, { target: { value: '@Alice' } });
+  await screen.findByText('Alice');
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(onChange.mock.calls[0]?.[0]).toBe('alice');
+});
+
+test('a matching child of a nonselectable parent is reachable with Enter', async () => {
+  const onChange = rstest.fn();
+  render(
+    <TreeSelect
+      treeData={[{ ...treeData[0], selectable: false }]}
+      showSearch
+      onChange={onChange}
+    />,
+  );
+  const input = screen.getByRole('combobox');
+  fireEvent.change(input, { target: { value: 'bob' } });
+  await screen.findByText('Bob');
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(onChange.mock.calls[0]?.[0]).toBe('bob');
+});
+
+test('exceeding maxCount via a nested parent does not emit a false selection', async () => {
+  const onChange = rstest.fn();
+  const onSelect = rstest.fn();
+  render(
+    <TreeSelect
+      defaultOpen
+      treeCheckable
+      treeData={[{ value: 'root', title: 'Root', children: [treeData[0]] }]}
+      maxCount={1}
+      onChange={onChange}
+      onSelect={onSelect}
+    />,
+  );
+  const root = await screen.findByRole('checkbox', { name: 'Root' });
+  fireEvent.click(root);
+  expect(onChange).not.toHaveBeenCalled();
+  expect(onSelect).not.toHaveBeenCalled();
+  expect(root).toHaveAttribute('aria-disabled', 'true');
+});
+
+test('maxCount still permits removing one value from an over-limit selection', () => {
+  const onChange = rstest.fn();
+  render(
+    <TreeSelect
+      multiple
+      treeData={treeData}
+      defaultValue={['alice', 'bob', 'guest']}
+      maxCount={1}
+      onChange={onChange}
+    />,
+  );
+  fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Backspace' });
+  expect(onChange.mock.calls[0]?.[0]).toEqual(['alice', 'bob']);
+});
+
+test('search uses the mapped value field when treeNodeFilterProp is omitted', async () => {
+  render(
+    <TreeSelect
+      showSearch
+      fieldNames={{ value: 'code' }}
+      treeData={[{ code: 'foo', title: 'Foo' }]}
+    />,
+  );
+  const input = screen.getByRole('combobox');
+  fireEvent.change(input, { target: { value: 'foo' } });
+  expect(await screen.findByText('Foo')).toBeInTheDocument();
+});

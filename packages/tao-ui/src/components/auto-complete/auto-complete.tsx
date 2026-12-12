@@ -10,7 +10,6 @@ import {
   type Ref,
   type RefAttributes,
   useCallback,
-  useEffect,
   useId,
   useMemo,
   useRef,
@@ -24,7 +23,9 @@ import {
 import type { TaoSize } from '../../provider/tao-provider';
 import { mergeRefs } from '../../utils/refs';
 import { cx } from '../../utils/semantic';
+import { typedKey } from '../../utils/typed-key';
 import { PopupMenu } from '../select/popup-menu';
+import { scrollToRow } from '../tree/scroll-to-row';
 import {
   renderEngineNode,
   resolveSemantic,
@@ -181,7 +182,7 @@ function InternalAutoComplete<
   const config = useTaoInternalConfig();
   const {
     size: sizeProp = config.size,
-    disabled = config.disabled,
+    disabled: disabledProp = config.disabled,
     variant = props.bordered === false ? 'borderless' : config.variant,
     status,
     className,
@@ -221,9 +222,6 @@ function InternalAutoComplete<
     onClear,
   } = props;
   const size = sizeProp === 'middle' ? 'medium' : sizeProp;
-  const resolvedProps = { ...props, size, disabled, variant };
-  const classes = resolveSemantic(classNames, resolvedProps);
-  const semanticStyles = resolveSemantic(styles, resolvedProps);
   const renderPopup = popupRender ?? dropdownRender;
   const [direction, directionRef] = useTaoDirection(props.direction);
   const listId = `${useId()}-list`;
@@ -237,6 +235,19 @@ function InternalAutoComplete<
       ? nodes[0]
       : undefined;
   let customInput = customChild ?? components?.input;
+  const inputProps = isValidElement<{
+    disabled?: boolean;
+    readOnly?: boolean;
+    maxLength?: number;
+  }>(customInput)
+    ? customInput.props
+    : undefined;
+  const disabled = disabledProp || !!inputProps?.disabled;
+  const readOnly = !!inputProps?.readOnly;
+  const maxLength = props.maxLength ?? inputProps?.maxLength;
+  const resolvedProps = { ...props, size, disabled, variant };
+  const classes = resolveSemantic(classNames, resolvedProps);
+  const semanticStyles = resolveSemantic(styles, resolvedProps);
   if (
     status &&
     isValidElement<{ status?: TaoStatus }>(customInput) &&
@@ -303,8 +314,6 @@ function InternalAutoComplete<
       ? ''
       : String(props.value)
     : innerValue;
-  const [backfillText, setBackfillText] = useState<string>();
-  const lastSearch = useRef(text);
 
   // ---- filtering ----
   const searchConfig = typeof showSearch === 'object' ? showSearch : undefined;
@@ -347,7 +356,10 @@ function InternalAutoComplete<
         value: group ? undefined : option[valueField],
         label: group ? option[groupLabelField] : option[labelField],
         group,
-        disabled: !!option.disabled,
+        disabled:
+          !!option.disabled ||
+          (maxLength != null &&
+            String(option[valueField] ?? '').length > maxLength),
       });
     filtered.forEach((option, index) => {
       const group = option[optionsField] as OptionType[] | undefined;
@@ -359,11 +371,31 @@ function InternalAutoComplete<
       } else push(option, String(index), false);
     });
     return result;
-  }, [filtered, valueField, labelField, groupLabelField, optionsField]);
-  const findOption = (value: string) =>
-    rows.find((row) => !row.group && String(row.value) === value)?.data;
+  }, [
+    filtered,
+    valueField,
+    labelField,
+    groupLabelField,
+    optionsField,
+    maxLength,
+  ]);
+  const findOption = (value: string) => {
+    // The currently visible rows still reflect the previous keystroke.
+    const matches = (option: OptionType) =>
+      String(option[valueField]) === value;
+    for (const option of sourceOptions) {
+      const group = option[optionsField] as OptionType[] | undefined;
+      const match = group
+        ? group.find(matches)
+        : matches(option)
+          ? option
+          : undefined;
+      if (match) return match;
+    }
+  };
 
   // ---- active option ----
+  const listRef = useRef<HTMLDivElement>(null);
   const firstEnabled = (from: number, step: 1 | -1) => {
     for (let offset = 0; offset < rows.length; offset++) {
       const index = (from + offset * step + rows.length * 2) % rows.length;
@@ -371,32 +403,52 @@ function InternalAutoComplete<
     }
     return -1;
   };
-  const [activeIndex, setActiveIndex] = useState(-1);
-  const rowCount = rows.length;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset only when the result set or query changes.
-  useEffect(() => {
-    setActiveIndex(defaultActiveFirstOption ? firstEnabled(0, 1) : -1);
-  }, [rowCount, text, defaultActiveFirstOption]);
+  const [navigation, setNavigation] = useState<{
+    index: number;
+    text: string;
+    value: Row<OptionType>['value'];
+    keyboard: boolean;
+  }>();
   const changeActive = (index: number, keyboard: boolean) => {
-    setActiveIndex(index);
     const row = rows[index];
     if (!row) return;
-    if (keyboard && backfill) setBackfillText(String(row.value ?? ''));
+    setNavigation({ index, text, value: row.value, keyboard });
+    const list = listRef.current;
+    const item = list?.children[index];
+    if (keyboard && list && item) scrollToRow(list, item);
     onActive?.(row.value as ValueType);
   };
 
   // ---- open ----
   const openControlled = props.open !== undefined;
   const [innerOpen, setInnerOpen] = useState(!!props.defaultOpen);
+  if ((disabled || readOnly) && innerOpen) setInnerOpen(false);
   const requestedOpen = openControlled ? !!props.open : innerOpen;
   const onOpenRequest =
     onOpenChange ?? onDropdownVisibleChange ?? onPopupVisibleChange;
   const emptyContent =
     notFoundContent === undefined ? (renderPopup ? '' : null) : notFoundContent;
   const hasContent = rows.length > 0 || emptyContent != null;
-  const open = requestedOpen && hasContent && !disabled;
+  const open = requestedOpen && hasContent && !disabled && !readOnly;
+  const activeRow = navigation && rows[navigation.index];
+  if (
+    navigation &&
+    (!open ||
+      navigation.text !== text ||
+      !activeRow ||
+      activeRow.group ||
+      activeRow.disabled ||
+      activeRow.value !== navigation.value)
+  )
+    setNavigation(undefined);
+  const activeIndex =
+    navigation?.index ?? (defaultActiveFirstOption ? firstEnabled(0, 1) : -1);
+  const backfillText =
+    backfill && navigation?.keyboard
+      ? String(navigation.value ?? '')
+      : undefined;
   const setOpen = (next: boolean) => {
-    if (disabled || next === requestedOpen) return;
+    if (disabled || readOnly || next === requestedOpen) return;
     if (!openControlled) setInnerOpen(next);
     onOpenRequest?.(next);
   };
@@ -407,22 +459,15 @@ function InternalAutoComplete<
     if (!isControlled) setInnerValue(next);
     onChange?.(next as ValueType, option);
   };
-  const emitSearch = (next: string) => {
-    if (next === lastSearch.current) return;
-    lastSearch.current = next;
-    onSearch?.(next);
-  };
   const selectRow = (row: Row<OptionType> | undefined) => {
     if (!row || row.group || row.disabled) return;
     const next = row.value == null ? '' : String(row.value);
-    setBackfillText(undefined);
+    setNavigation(undefined);
     emitChange(next, row.data);
-    lastSearch.current = next;
     onSelect?.(row.value as ValueType, row.data);
     setOpen(false);
   };
 
-  const listRef = useRef<HTMLDivElement>(null);
   const scrollTo = useCallback<AutoCompleteRef['scrollTo']>((arg) => {
     const list = listRef.current;
     if (!list) return;
@@ -430,14 +475,17 @@ function InternalAutoComplete<
       list.scrollTop = arg;
       return;
     }
-    const items = list.querySelectorAll<HTMLElement>('[role="option"]');
+    const items = list.querySelectorAll<HTMLElement>(
+      ':scope > [role="option"]',
+    );
+    const key = arg.key === undefined ? undefined : typedKey(arg.key);
     const item =
       arg.index !== undefined
         ? items[arg.index]
         : Array.from(items).find(
-            (element) => element.dataset.value === String(arg.key),
+            (element) => element.dataset.taoOptionKey === key,
           );
-    item?.scrollIntoView?.({ block: 'nearest' });
+    if (item) scrollToRow(list, item, arg.align, arg.offset);
   }, []);
 
   const optionId = (index: number) => `${listId}-${index}`;
@@ -447,6 +495,7 @@ function InternalAutoComplete<
     const list = (
       <div
         ref={listRef}
+        onScroll={props.onPopupScroll}
         id={listId}
         role="listbox"
         data-tao-select-engine-list=""
@@ -460,7 +509,7 @@ function InternalAutoComplete<
           if (row.group)
             return (
               <div
-                key={`group-${String(row.key)}`}
+                key={`group-${typedKey(row.key)}`}
                 role="presentation"
                 data-tao-select-engine-group=""
               >
@@ -468,12 +517,14 @@ function InternalAutoComplete<
               </div>
             );
           const renderIndex = optionIndex++;
+          const optionKey = typedKey(row.key);
           const selected = text !== '' && String(row.value) === text;
           const label = row.label ?? row.value;
           return (
             // biome-ignore lint/a11y/useKeyWithClickEvents: the combobox input owns option keyboard navigation.
             <div
-              key={String(row.key)}
+              key={optionKey}
+              data-tao-option-key={optionKey}
               id={optionId(index)}
               tabIndex={-1}
               role="option"
@@ -554,11 +605,12 @@ function InternalAutoComplete<
       showSearch
       searchValue={backfillText ?? text}
       onSearchChange={(next, composing) => {
-        setBackfillText(undefined);
+        setNavigation(undefined);
         emitChange(next, findOption(next));
-        if (!composing) emitSearch(next);
+        if (!composing) onSearch?.(next);
       }}
       open={open}
+      pendingOpen={requestedOpen && !hasContent && !disabled && !readOnly}
       onOpenChange={setOpen}
       onNavigate={(event) => {
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -572,7 +624,7 @@ function InternalAutoComplete<
               : activeIndex + (down ? 1 : -1);
           const next = firstEnabled(start, down ? 1 : -1);
           if (next >= 0) changeActive(next, true);
-        } else if (event.key === 'Enter') {
+        } else if (event.key === 'Enter' && activeIndex >= 0) {
           event.preventDefault();
           selectRow(rows[activeIndex]);
         }
@@ -580,12 +632,17 @@ function InternalAutoComplete<
       activeDescendantId={activeIndex >= 0 ? optionId(activeIndex) : undefined}
       popupId={listId}
       popupRole="listbox"
-      clear={selectAllowClear(allowClear, clearIcon)}
+      clear={!readOnly && selectAllowClear(allowClear, clearIcon)}
+      onFormReset={() => {
+        if (!isControlled) setInnerValue(String(props.defaultValue ?? ''));
+        setNavigation(undefined);
+        setInnerOpen(false);
+      }}
       onClear={() => {
         onClear?.();
-        setBackfillText(undefined);
+        setNavigation(undefined);
         emitChange('');
-        emitSearch('');
+        onSearch?.('');
       }}
       suffix={
         suffix !== undefined

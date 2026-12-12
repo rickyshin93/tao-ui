@@ -160,6 +160,67 @@ test.each(['month', 'year'] as const)(
   },
 );
 
+test.each(['month', 'year'] as const)(
+  'month navigation in %s view never emits a disabled day',
+  async (mode) => {
+    const changes: string[] = [];
+    render(
+      <Calendar
+        mode={mode}
+        defaultValue={dayjs('2026-01-15')}
+        validRange={[dayjs('2026-01-01'), dayjs('2026-02-15')]}
+        disabledDate={(date) => date.day() === 0 || date.day() === 6}
+        onSelect={(date, info) =>
+          changes.push(`${date.format('YYYY-MM-DD')}:${info.source}`)
+        }
+      />,
+    );
+    if (mode === 'month') {
+      fireEvent.keyDown(screen.getByRole('combobox', { name: 'Month' }), {
+        key: 'ArrowDown',
+      });
+      fireEvent.click(await screen.findByRole('option', { name: 'Feb' }));
+    } else {
+      fireEvent.click(screen.getByText('Feb'));
+    }
+    expect(changes).toEqual(['2026-02-13:month']);
+  },
+);
+
+test('the month dropdown disables empty months and year navigation can leave an unavailable month', async () => {
+  const changes: string[] = [];
+  render(
+    <Calendar
+      defaultValue={dayjs('2026-01-31')}
+      validRange={[dayjs('2026-01-01'), dayjs('2027-12-31')]}
+      disabledDate={(date) =>
+        date.format('YYYY-MM') === '2026-02' ||
+        date.format('YYYY-MM') === '2027-01'
+      }
+      onSelect={(date, info) =>
+        changes.push(`${date.format('YYYY-MM-DD')}:${info.source}`)
+      }
+    />,
+  );
+  fireEvent.keyDown(screen.getByRole('combobox', { name: 'Month' }), {
+    key: 'ArrowDown',
+  });
+  expect(await screen.findByRole('option', { name: 'Feb' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+  fireEvent.click(screen.getByRole('option', { name: 'Mar' }));
+  fireEvent.keyDown(screen.getByRole('combobox', { name: 'Month' }), {
+    key: 'ArrowDown',
+  });
+  fireEvent.click(await screen.findByRole('option', { name: 'Jan' }));
+  fireEvent.keyDown(screen.getByRole('combobox', { name: 'Year' }), {
+    key: 'ArrowDown',
+  });
+  fireEvent.click(await screen.findByRole('option', { name: '2027' }));
+  expect(changes.at(-1)).toBe('2027-02-01:year');
+});
+
 test('Segmented mode switching supports keyboard input and controlled mode', () => {
   const panels: string[] = [];
   const { rerender } = render(

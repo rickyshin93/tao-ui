@@ -1373,7 +1373,7 @@ export default function ProviderSelect() {
 
 ### Form submission
 
-Desktop single-select can use `name` with native `FormData`; `id` associates the field label. Serialize controlled values explicitly for multiple selection and mobile drawers. This demo displays the result without sending a request.
+On desktop and mobile, set `name` to include selections in the form and `id` to associate the label. Read a single value with `formData.get(name)`. In multiple or tags mode, use `formData.getAll(name)` to read every value under the same name. This demo displays the result locally.
 
 ```tsx preview
 import { Button, FormField, Select, Stack } from '@rockshin/tao-ui';
@@ -1469,7 +1469,8 @@ export default function MobileSelect() {
 - Single selection uses a string; multiple selection and tags use arrays. The second `onChange` argument contains matching existing options. A newly created tag may not have a matching option object.
 - The tag overflow example uses a numeric `maxTagCount` to demonstrate a fixed number of visible tags.
 - Mobile drawers support search, groups, custom options, and single/multiple confirmation. Examples marked as desktop use `mobile={false}` to demonstrate input and popup interactions. Placement, popup width, and portal containers configure desktop popups.
-- Desktop single-select supports native form submission through `name`. Serialize controlled values in application submission logic for mobile and multiple selection.
+- A native form reset restores `defaultValue` for an uncontrolled Select. A controlled Select continues to display `value`.
+- When an uncontrolled Select switches from multiple or tags mode to single selection, it keeps only the first selected value.
 
 ## API
 

@@ -592,7 +592,7 @@ test.each([
       await userEvent.click(screen.getByRole('button', { name: /Clear/ }));
     else if (action === 'calendar')
       await userEvent.click(
-        screen.getAllByRole('button', { name: '2026-06-15', exact: true })[0],
+        screen.getAllByRole('button', { name: '2026-06-15' })[0],
       );
     else
       await userEvent.click(
@@ -637,7 +637,6 @@ test.each(['start', 'end'] as const)(
     );
     const day = screen.getAllByRole('button', {
       name: position === 'start' ? '2026-06-05' : '2026-06-25',
-      exact: true,
     })[0];
     expect(day).toBeDisabled();
     await userEvent.click(
@@ -675,7 +674,7 @@ test.each(['start', 'end'] as const)(
       />,
     );
     await userEvent.click(
-      screen.getAllByRole('button', { name: '2026-06-15', exact: true })[0],
+      screen.getAllByRole('button', { name: '2026-06-15' })[0],
     );
     expect(onChange).toHaveBeenLastCalledWith(
       expect.anything(),
@@ -793,7 +792,7 @@ test.each(['start', 'end'] as const)(
     rerender(<RangePicker mobile={false} open={false} value={next} />);
     rerender(<RangePicker mobile={false} open value={next} />);
     expect(
-      screen.getAllByRole('button', { name: '2026-09-20', exact: true }).length,
+      screen.getAllByRole('button', { name: '2026-09-20' }).length,
     ).toBeGreaterThan(0);
   },
 );
@@ -807,9 +806,7 @@ test('range value updates and parent rerenders do not interrupt navigation while
   const { rerender } = render(
     <RangePicker mobile={false} open value={value} onChange={onChange} />,
   );
-  await userEvent.click(
-    screen.getByRole('button', { name: 'Next month', exact: true }),
-  );
+  await userEvent.click(screen.getByRole('button', { name: 'Next month' }));
   expect(screen.getByText('Feb 2026')).toBeTruthy();
   rerender(
     <RangePicker

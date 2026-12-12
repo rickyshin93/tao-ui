@@ -39,6 +39,7 @@ type SemanticValue<Value> =
   | Value
   | ((info: { props: ColorPickerProps }) => Value);
 export interface ColorPickerProps {
+  onBlur?: React.FocusEventHandler<HTMLElement>;
   prefixCls?: string;
   className?: string;
   rootClassName?: string;

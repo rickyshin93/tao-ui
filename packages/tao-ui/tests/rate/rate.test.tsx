@@ -126,6 +126,34 @@ test('hover reports a preview and resets without changing selected value', () =>
   );
 });
 
+test.each([{ disabled: true }, { readOnly: true }, { count: 3 }])(
+  'an unavailable hovered star cannot mask the committed rating after %o',
+  (next) => {
+    const view = render(<Rate defaultValue={1} />);
+    const full = () =>
+      view.container.querySelectorAll('[data-tao-full]').length;
+    fireEvent.mouseMove(screen.getAllByRole('radio')[3]!);
+    expect(full()).toBe(4);
+    view.rerender(<Rate defaultValue={1} {...next} />);
+    expect(full()).toBe(1);
+    view.rerender(<Rate defaultValue={1} />);
+    expect(full()).toBe(1);
+  },
+);
+
+test('keyboard changes replace a mouse preview and do not emit changes at the boundary', () => {
+  const onChange = rs.fn();
+  const { container } = render(<Rate defaultValue={1} onChange={onChange} />);
+  fireEvent.mouseMove(screen.getAllByRole('radio')[3]!);
+  const group = screen.getByRole('radiogroup');
+  fireEvent.keyDown(group, { key: 'ArrowRight' });
+  expect(container.querySelectorAll('[data-tao-full]')).toHaveLength(2);
+  fireEvent.keyDown(group, { key: 'ArrowLeft' });
+  fireEvent.keyDown(group, { key: 'ArrowLeft' });
+  fireEvent.keyDown(group, { key: 'ArrowLeft' });
+  expect(onChange.mock.calls).toEqual([[2], [1], [0]]);
+});
+
 test('ratings expose only the committed score as checked, including half stars', () => {
   render(<Rate defaultValue={2.5} allowHalf count={4} />);
   const radios = screen.getAllByRole('radio');

@@ -9,12 +9,12 @@ import {
 import { setByPath } from '../../src/components/form/path-utils';
 
 test('single-field edits neither inspect sibling registrations nor build a form snapshot', () => {
-  const store = new FormStore();
+  const store = new FormStore<{ group: string[]; other: string }>();
   const visited = rstest.fn();
   const watched = rstest.fn();
   const fields = Array.from({ length: 256 }, (_, i) => {
-    const path = ['group', i];
-    const entity: FieldEntity = {
+    const path: ['group', number] = ['group', i];
+    const entity = {
       getNamePath: () => {
         visited();
         return path;
@@ -30,7 +30,7 @@ test('single-field edits neither inspect sibling registrations nor build a form 
       isPreserve: () => true,
       onStoreChange: visited,
       onMetaChange: visited,
-    };
+    } satisfies FieldEntity;
     store.registerWatch(path, watched);
     store.registerField(entity);
     return entity;
@@ -57,7 +57,7 @@ test('leaf writes do not enumerate the root or any sibling keys', () => {
 
 test('nested edits keep caller-owned values, previously returned values and comparator snapshots isolated', () => {
   const initial = { profile: { name: 'old' } };
-  const store = new FormStore();
+  const store = new FormStore<typeof initial>();
   store.setFieldsValue(initial);
   const previous = store.getFieldValue('profile');
   store.setFieldValue(['profile', 'name'], 'new');
@@ -219,7 +219,10 @@ test('an unnamed dependency follows its input without notifying unrelated named 
 });
 
 test('moving list rows only remaps their metadata including nested unmounted fields', () => {
-  const store = new FormStore();
+  const store = new FormStore<{
+    rows: (string | { child: string[] })[];
+    elsewhere: string[];
+  }>();
   store.setFieldValue('rows', ['a', 'b']);
   store.setFields([
     { name: ['elsewhere', 0], errors: ['other'] },
@@ -400,9 +403,9 @@ test('new comparator subscriptions share the initial detached snapshot', () => {
 });
 
 test('a wide nested batch reaches the last watched field after merging the values', () => {
-  const store = new FormStore();
+  const store = new FormStore<{ group: Record<string, number> }>();
   const count = 160_000;
-  const last = ['group', String(count - 1)];
+  const last: ['group', string] = ['group', String(count - 1)];
   const notify = rstest.fn();
   store.registerWatch(last, notify);
   store.setFieldsValue({
@@ -472,7 +475,9 @@ test('overlapping projections preserve key order and ignore missing descendants'
 });
 
 test('field projections read an own value once and distinguish undefined from missing', () => {
-  const store = new FormStore();
+  const store = new FormStore<{
+    row: { present?: undefined; missing?: string; inherited: boolean };
+  }>();
   const read = rstest.fn(() => undefined);
   class Row {
     get inherited() {
@@ -493,10 +498,14 @@ test('field projections read an own value once and distinguish undefined from mi
 });
 
 test('reading sibling list fields does not construct unrequested ancestor paths', () => {
-  const store = new FormStore();
+  const store = new FormStore<{ rows: { id: number }[] }>();
   const rows = Array.from({ length: 16 }, (_, id) => ({ id }));
   store.instance.setFieldsValue({ rows });
-  const paths = rows.map((_, index) => ['rows', index, 'id']);
+  const paths = rows.map<['rows', number, 'id']>((_, index) => [
+    'rows',
+    index,
+    'id',
+  ]);
   const stringify = rstest.spyOn(JSON, 'stringify');
   try {
     const values = store.instance.getFieldsValue(paths);
@@ -508,6 +517,78 @@ test('reading sibling list fields does not construct unrequested ancestor paths'
   } finally {
     stringify.mockRestore();
   }
+});
+
+test('onValuesChange reuses mounted paths but returns fresh values after edits and field changes', () => {
+  const changed = rstest.fn();
+  const ref = createRef<FormInstance>();
+  const view = (key?: string) => (
+    <Form
+      ref={ref}
+      initialValues={{ note: '', rows: [{ a: 'A', b: 'B' }] }}
+      onValuesChange={changed}
+    >
+      <Form.Item noStyle name="note">
+        <input />
+      </Form.Item>
+      {key && (
+        <Form.Item noStyle name={['rows', 0, key]}>
+          {() => null}
+        </Form.Item>
+      )}
+    </Form>
+  );
+  const { rerender } = render(view('a'));
+  const input = screen.getByRole('textbox');
+  fireEvent.change(input, { target: { value: 'one' } });
+  const first = changed.mock.lastCall![1];
+  first.rows[0].a = 'mutated';
+  const stringify = rstest.spyOn(JSON, 'stringify');
+  try {
+    fireEvent.change(input, { target: { value: 'two' } });
+    expect(stringify).not.toHaveBeenCalledWith(['rows', 0, 'a']);
+  } finally {
+    stringify.mockRestore();
+  }
+  expect(first.note).toBe('one');
+  expect(changed.mock.lastCall![1]).toEqual({
+    note: 'two',
+    rows: [{ a: 'A' }],
+  });
+  expect(
+    ref.current!.getFieldsValue({ filter: (meta) => !!meta?.touched }),
+  ).toEqual({ note: 'two' });
+  rerender(view());
+  expect(ref.current!.getFieldsValue()).toEqual({ note: 'two' });
+  rerender(view('b'));
+  fireEvent.change(input, { target: { value: 'three' } });
+  expect(changed.mock.lastCall![1]).toEqual({
+    note: 'three',
+    rows: [{ b: 'B' }],
+  });
+});
+
+test('mounted parent order tracks missing and present children across writes', () => {
+  const ref = createRef<FormInstance>();
+  render(
+    <Form ref={ref} initialValues={{ note: 'N', profile: { extra: true } }}>
+      <Form.Item noStyle name={['profile', 'name']}>
+        {() => null}
+      </Form.Item>
+      <Form.Item noStyle name="note">
+        {() => null}
+      </Form.Item>
+      <Form.Item noStyle name="profile">
+        {() => null}
+      </Form.Item>
+    </Form>,
+  );
+  const keys = () => Object.keys(ref.current!.getFieldsValue());
+  expect(keys()).toEqual(['note', 'profile']);
+  act(() => ref.current!.setFieldValue(['profile', 'name'], undefined));
+  expect(keys()).toEqual(['profile', 'note']);
+  act(() => ref.current!.resetFields());
+  expect(keys()).toEqual(['note', 'profile']);
 });
 
 test('setFields compares the complete batch once and reports final metadata', () => {
@@ -660,11 +741,15 @@ test('nested list operations update their controls without rendering the outer l
     </Form>,
   );
   outerRender.mockClear();
+  const items = () => form.current!.getFieldsValue().groups[0].items;
+  expect(items()).toEqual(['first', 'second']);
   await act(async () => {
     fireEvent.click(screen.getByText('Add'));
   });
+  expect(items()).toEqual(['first', 'second', 'third']);
   fireEvent.click(screen.getByText('Move'));
   fireEvent.click(screen.getByText('Remove item'));
+  expect(items()).toEqual(['third', 'second']);
   expect(
     screen.getAllByRole<HTMLInputElement>('textbox').map((input) => input.value),
   ).toEqual(['third', 'second']);
@@ -678,6 +763,7 @@ test('nested list operations update their controls without rendering the outer l
 
   fireEvent.click(screen.getByText('Remove group'));
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  expect(form.current!.getFieldsValue()).toEqual({ groups: [] });
   expect(outerRender).toHaveBeenCalledTimes(2);
 });
 

@@ -27,6 +27,7 @@ import { TaoPortalScope } from '../../provider/tao-provider';
 import { getNodeRef } from '../../utils/rc-compat';
 import { mergeRefs } from '../../utils/refs';
 import { cx } from '../../utils/semantic';
+import { useNativeFormReset } from '../../utils/use-native-form-reset';
 import { CloseIcon } from '../select/select-icons';
 
 export type SelectEnginePart =
@@ -214,6 +215,7 @@ export interface SelectEngineProps {
   searchValue: string;
   onSearchChange: (text: string, composing: boolean) => void;
   open: boolean;
+  pendingOpen?: boolean;
   onOpenChange: (open: boolean) => void;
   /** Popup keyboard handling; runs after the public input/root handlers. */
   onNavigate?: (event: KeyboardEvent<HTMLElement>) => void;
@@ -223,6 +225,7 @@ export interface SelectEngineProps {
   onRemove?: (value: SelectEngineDisplayValue) => void;
   clear: false | { clearIcon: ReactNode };
   onClear: () => void;
+  onFormReset: () => void;
   suffix: ReactNode;
   popup: ReactNode;
   popupAttributes?: DataAttributes;
@@ -235,13 +238,14 @@ export interface SelectEngineProps {
 }
 
 type InputProps = Record<string, unknown> & {
-  onClick?: (event: never) => void;
+  onClick?: (event: MouseEvent<HTMLDivElement>) => void;
   onChange?: (event: ChangeEvent<HTMLInputElement>) => void;
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
+  onKeyUp?: KeyboardEventHandler<HTMLDivElement>;
   onCompositionStart?: (event: SyntheticEvent) => void;
   onCompositionEnd?: (event: SyntheticEvent) => void;
-  onFocus?: (event: FocusEvent) => void;
-  onBlur?: (event: FocusEvent) => void;
+  onFocus?: FocusEventHandler<HTMLElement>;
+  onBlur?: FocusEventHandler<HTMLElement>;
 };
 
 export const SelectEngine = forwardRef(function SelectEngine(
@@ -264,6 +268,7 @@ export const SelectEngine = forwardRef(function SelectEngine(
     searchValue,
     onSearchChange,
     open,
+    pendingOpen,
     onOpenChange,
     onNavigate,
     activeDescendantId,
@@ -284,6 +289,18 @@ export const SelectEngine = forwardRef(function SelectEngine(
   const inputRef = useRef<HTMLInputElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
   const composingRef = useRef(false);
+  useNativeFormReset(
+    () => {
+      const input = inputRef.current;
+      return input && 'form' in input
+        ? input.form
+        : rootRef.current?.closest('form');
+    },
+    () => {
+      composingRef.current = false;
+      props.onFormReset();
+    },
+  );
   const [container, setContainer] = useState<HTMLElement>();
   const { getPopupContainer } = base;
   // Resolve user DOM callbacks after commit; the compiled build caches render-time reads.
@@ -314,6 +331,9 @@ export const SelectEngine = forwardRef(function SelectEngine(
 
   const multiple = mode === 'multiple';
   const custom = !!customInput;
+  const own = isValidElement<InputProps>(customInput)
+    ? customInput.props
+    : undefined;
   const inputValue =
     mode === 'combobox' ? searchValue : showSearch ? searchValue : '';
   const hasValue = mode === 'combobox' ? !!searchValue : values.length > 0;
@@ -321,6 +341,7 @@ export const SelectEngine = forwardRef(function SelectEngine(
     !!clear && !disabled && (hasValue || (!!searchValue && mode !== 'single'));
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (disabled || own?.readOnly) return;
     base.onInputKeyDown?.(event);
     if (composingRef.current || isComposingKey(event)) {
       // Leave IME confirmation to the browser.
@@ -329,9 +350,12 @@ export const SelectEngine = forwardRef(function SelectEngine(
     }
     if (event.defaultPrevented) return;
     // The open popup's dismissable layer owns Escape.
-    if (event.key === 'Escape') return;
+    if (event.key === 'Escape') {
+      if (pendingOpen) onOpenChange(false);
+      return;
+    }
     if (event.key === 'Tab') {
-      if (open) onOpenChange(false);
+      if (open || pendingOpen) onOpenChange(false);
       return;
     }
     if (event.key === 'Backspace' && multiple && !searchValue) {
@@ -343,7 +367,7 @@ export const SelectEngine = forwardRef(function SelectEngine(
       !open &&
       (event.key === 'ArrowDown' ||
         event.key === 'ArrowUp' ||
-        event.key === 'Enter')
+        (event.key === 'Enter' && mode !== 'combobox'))
     ) {
       event.preventDefault();
       onOpenChange(true);
@@ -353,14 +377,14 @@ export const SelectEngine = forwardRef(function SelectEngine(
   };
 
   const inputProps: InputProps = {
-    id: base.id,
+    id: own?.id ?? base.id,
     role: 'combobox',
-    autoComplete: base.autoComplete ?? 'off',
-    autoFocus: base.autoFocus,
+    autoComplete: base.autoComplete ?? own?.autoComplete ?? 'off',
+    autoFocus: base.autoFocus ?? own?.autoFocus,
     disabled,
-    readOnly: mode !== 'combobox' && !showSearch ? true : undefined,
-    maxLength: base.maxLength,
-    tabIndex: base.tabIndex,
+    readOnly: mode !== 'combobox' && !showSearch ? true : own?.readOnly,
+    maxLength: base.maxLength ?? own?.maxLength,
+    tabIndex: base.tabIndex ?? own?.tabIndex,
     value: inputValue,
     'aria-expanded': open,
     'aria-haspopup': popupRole,
@@ -368,11 +392,16 @@ export const SelectEngine = forwardRef(function SelectEngine(
     'aria-controls': open ? popupId : undefined,
     'aria-owns': open ? popupId : undefined,
     'aria-activedescendant': open ? activeDescendantId : undefined,
-    'aria-invalid': status === 'error' ? true : base['aria-invalid'],
-    'aria-label': base['aria-label'],
-    'aria-labelledby': base['aria-labelledby'],
-    'aria-describedby': base['aria-describedby'],
-    'aria-required': base['aria-required'],
+    'aria-invalid':
+      status === 'error'
+        ? true
+        : (base['aria-invalid'] ?? own?.['aria-invalid']),
+    'aria-label': own?.['aria-label'] ?? base['aria-label'],
+    'aria-labelledby': base['aria-labelledby'] ?? own?.['aria-labelledby'],
+    'aria-describedby': base['aria-describedby'] ?? own?.['aria-describedby'],
+    'aria-errormessage':
+      base['aria-errormessage'] ?? own?.['aria-errormessage'],
+    'aria-required': base['aria-required'] ?? own?.['aria-required'],
     onChange: (event: ChangeEvent<HTMLInputElement>) => {
       onSearchChange(event.target.value, composingRef.current);
       if (!open) onOpenChange(true);
@@ -388,8 +417,7 @@ export const SelectEngine = forwardRef(function SelectEngine(
   };
 
   let input: ReactElement;
-  if (customInput && isValidElement<InputProps>(customInput)) {
-    const own = customInput.props;
+  if (customInput && own) {
     const composed: InputProps = { ...inputProps };
     for (const name of [
       'onChange',
@@ -408,9 +436,6 @@ export const SelectEngine = forwardRef(function SelectEngine(
       customInput as ReactElement<InputProps>,
       {
         ...composed,
-        id: (own.id as string | undefined) ?? base.id,
-        'aria-label': own['aria-label'] ?? base['aria-label'],
-        disabled: disabled || own.disabled,
         ref: mergeRefs(getNodeRef(customInput) ?? undefined, inputRef),
       } as InputProps,
     );
@@ -438,7 +463,7 @@ export const SelectEngine = forwardRef(function SelectEngine(
     const closable = !disabled && !value.disabled;
     const close = (event?: SyntheticEvent) => {
       event?.stopPropagation();
-      onRemove?.(value);
+      if (closable) onRemove?.(value);
     };
     if (base.tagRender)
       return base.tagRender({
@@ -571,13 +596,15 @@ export const SelectEngine = forwardRef(function SelectEngine(
   const closeOnBlur = (event: FocusEvent) => {
     const next = event.relatedTarget as Node | null;
     if (
-      open &&
+      popupRole !== 'dialog' &&
+      (open || pendingOpen) &&
       !rootRef.current?.contains(next) &&
       !popupRef.current?.contains(next)
     )
       onOpenChange(false);
   };
 
+  const triggerProps = trigger?.props as InputProps | undefined;
   const anchor = trigger
     ? cloneElement(
         trigger as ReactElement<InputProps>,
@@ -588,16 +615,30 @@ export const SelectEngine = forwardRef(function SelectEngine(
           'aria-expanded': open,
           'aria-controls': open ? popupId : undefined,
           'aria-activedescendant': open ? activeDescendantId : undefined,
-          onClick: (event: never) => {
-            (trigger.props as InputProps).onClick?.(event);
-            if (!disabled) onOpenChange(!open);
+          'aria-disabled': disabled || triggerProps?.['aria-disabled'],
+          disabled: disabled || triggerProps?.disabled,
+          onClick: (event: MouseEvent<HTMLDivElement>) => {
+            if (disabled) return;
+            triggerProps?.onClick?.(event);
+            base.onClick?.(event);
+            if (!event.defaultPrevented) onOpenChange(!open);
           },
           onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
-            (trigger.props as InputProps).onKeyDown?.(event);
+            triggerProps?.onKeyDown?.(event);
             handleKeyDown(event);
+            if (!event.isPropagationStopped()) base.onKeyDown?.(event);
           },
-          onBlur: (event: FocusEvent) => {
-            (trigger.props as InputProps).onBlur?.(event);
+          onKeyUp: (event: KeyboardEvent<HTMLDivElement>) => {
+            triggerProps?.onKeyUp?.(event);
+            if (!event.isPropagationStopped()) base.onKeyUp?.(event);
+          },
+          onFocus: (event: FocusEvent<HTMLElement>) => {
+            triggerProps?.onFocus?.(event);
+            base.onFocus?.(event);
+          },
+          onBlur: (event: FocusEvent<HTMLElement>) => {
+            triggerProps?.onBlur?.(event);
+            base.onBlur?.(event);
             closeOnBlur(event);
           },
         } as InputProps,
@@ -605,7 +646,10 @@ export const SelectEngine = forwardRef(function SelectEngine(
     : null;
 
   return (
-    <Popover.Root open={open} onOpenChange={onOpenChange}>
+    <Popover.Root
+      open={open && popupRole !== 'dialog'}
+      onOpenChange={onOpenChange}
+    >
       <Popover.Anchor asChild>
         {anchor ?? (
           // biome-ignore lint/a11y/noStaticElementInteractions: the trigger forwards pointer input to its combobox input.
@@ -631,12 +675,13 @@ export const SelectEngine = forwardRef(function SelectEngine(
             onMouseLeave={base.onMouseLeave}
             onFocus={base.onFocus}
             onBlur={(event) => {
+              composingRef.current = false;
               base.onBlur?.(event);
               closeOnBlur(event);
             }}
             onMouseDown={(event) => {
               base.onMouseDown?.(event);
-              if (disabled) return;
+              if (disabled || event.defaultPrevented) return;
               // Keep focus on the input when pressing other trigger parts.
               if (event.target !== inputRef.current) {
                 event.preventDefault();
@@ -645,7 +690,7 @@ export const SelectEngine = forwardRef(function SelectEngine(
             }}
             onClick={(event) => {
               base.onClick?.(event);
-              if (disabled) return;
+              if (disabled || event.defaultPrevented) return;
               const keepOpen =
                 open &&
                 event.target === inputRef.current &&

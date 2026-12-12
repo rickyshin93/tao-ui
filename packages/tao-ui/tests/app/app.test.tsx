@@ -159,14 +159,14 @@ test('message APIs are scoped, update by key, and return a callable thenable', a
   });
   expect(screen.getByText('First task')).toBeTruthy();
   expect(screen.getByText('Second task')).toBeTruthy();
-  act(() =>
+  act(() => {
     first.message.success({
       key: 'task',
       content: 'Updated task',
       duration: 0,
       onClose: closed,
-    }),
-  );
+    });
+  });
   expect(screen.queryByText('First task')).toBeNull();
   expect(screen.getByText('Updated task')).toBeTruthy();
   act(() => close());
@@ -931,3 +931,67 @@ test.each([
     );
   },
 );
+
+test('an explicit notification key cannot overwrite or dismiss an automatic notice', () => {
+  let api!: AppInstance;
+  render(
+    <App>
+      <Capture
+        capture={(value) => {
+          api = value;
+        }}
+      />
+    </App>,
+  );
+  const closed = rstest.fn();
+  act(() => {
+    api.notification.open({
+      title: 'Automatic',
+      duration: false,
+      onClose: closed,
+    });
+    api.notification.open({
+      key: 'tao-app-notification-0',
+      title: 'Explicit',
+      duration: false,
+    });
+  });
+  expect(screen.queryByText('Automatic')).toBeInTheDocument();
+  act(() => api.notification.destroy('tao-app-notification-0'));
+  expect(screen.queryByText('Explicit')).toBeNull();
+  expect(screen.getByText('Automatic')).toBeInTheDocument();
+  expect(closed).not.toHaveBeenCalled();
+});
+
+test('destroying all notifications runs every close callback even if one throws', () => {
+  let api!: AppInstance;
+  render(
+    <App>
+      <Capture
+        capture={(value) => {
+          api = value;
+        }}
+      />
+    </App>,
+  );
+  const closed = rstest.fn();
+  act(() => {
+    api.notification.open({
+      title: 'First',
+      duration: false,
+      onClose: () => {
+        throw new Error('Failed close');
+      },
+    });
+    api.notification.open({
+      title: 'Second',
+      duration: false,
+      onClose: closed,
+    });
+  });
+  act(() => {
+    expect(() => api.notification.destroy()).toThrow('Failed close');
+  });
+  expect(closed).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText('Second')).toBeNull();
+});

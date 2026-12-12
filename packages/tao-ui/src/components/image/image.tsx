@@ -624,16 +624,22 @@ export function ImagePreviewGroup(props: PreviewGroupProps) {
     ? []
     : Object.keys(registered).filter((key) => registered[key].canPreview);
   const [internalCurrent, setInternalCurrent] = useState(0);
-  const current = raw.current ?? internalCurrent;
+  const lastIndex = Math.max(0, merged.length - 1);
+  const current = Math.min(
+    lastIndex,
+    Math.max(0, raw.current ?? internalCurrent),
+  );
+  if (internalCurrent > lastIndex) setInternalCurrent(lastIndex);
   const [internalOpen, setInternalOpen] = useState(false);
   const controlledOpen = raw.open ?? raw.visible;
-  const open = !disabled && (controlledOpen ?? internalOpen);
+  const unavailable = disabled || merged.length === 0;
+  const open = !unavailable && (controlledOpen ?? internalOpen);
   const keepIndex = useRef(false);
-  const host = usePreviewHost(raw.getContainer, open, disabled);
+  const host = usePreviewHost(raw.getContainer, open, unavailable);
 
   useEffect(() => {
-    if (disabled || controlledOpen !== undefined) setInternalOpen(false);
-  }, [disabled, controlledOpen]);
+    if (unavailable || controlledOpen !== undefined) setInternalOpen(false);
+  }, [unavailable, controlledOpen]);
   useEffect(() => {
     if (!open) keepIndex.current = false;
     else if (!keepIndex.current) setInternalCurrent(0);
@@ -655,6 +661,7 @@ export function ImagePreviewGroup(props: PreviewGroupProps) {
     },
     open: (id, src) => {
       const state = latest.current;
+      if (!state.merged.length) return;
       const index = state.items
         ? state.merged.findIndex((item) => item.src === src)
         : state.ids.indexOf(id);
@@ -664,7 +671,11 @@ export function ImagePreviewGroup(props: PreviewGroupProps) {
       state.setOpen(true, next);
     },
   }));
-  const context = useMemo(() => ({ ...api, disabled }), [api, disabled]);
+  const triggersDisabled = disabled || items?.length === 0;
+  const context = useMemo(
+    () => ({ ...api, disabled: triggersDisabled }),
+    [api, triggersDisabled],
+  );
   const { src, alt, ...imgProps } = merged[current] ?? {};
   const mask = resolveMask(raw.mask);
   return (

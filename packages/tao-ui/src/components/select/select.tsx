@@ -15,6 +15,7 @@ import {
 } from 'react';
 import { useTaoConfig, useTaoDirection } from '../../provider/tao-context';
 import { TaoPortalScope } from '../../provider/tao-provider';
+import { fieldBlur } from '../../utils/field-blur';
 import { mergeRefs } from '../../utils/refs';
 import { cx } from '../../utils/semantic';
 import { MobileSelectDrawer } from './mobile-select';
@@ -138,6 +139,9 @@ export const Select = forwardRef(function Select(
     (requestedOpen ? mobilePresentation : requestedMobile) ?? false;
 
   const triggerRef = useRef<HTMLDivElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
+  const triggerBlur = fieldBlur(props.onBlur, () => popupRef.current);
+  const popupBlur = fieldBlur(props.onBlur, () => triggerRef.current);
   const [direction, directionRef] = useTaoDirection(props.direction);
   const mergedTriggerRef = useMemo(
     () => mergeRefs(triggerRef, directionRef),
@@ -181,11 +185,26 @@ export const Select = forwardRef(function Select(
     remove: removeValue,
     commit: handleMultiChange,
     clear: clearValue,
+    reset: resetSelection,
   } = useSelectSelection(props, resolvedDisabled);
 
   // search (controlled / uncontrolled)
   const isSearchControlled = searchValueProp !== undefined;
   const [searchInternal, setSearchInternal] = useState('');
+  useEffect(() => {
+    const form = triggerRef.current?.closest('form');
+    if (!form) return;
+    const reset = (event: Event) => {
+      queueMicrotask(() => {
+        if (event.defaultPrevented) return;
+        resetSelection();
+        if (!isSearchControlled) setSearchInternal('');
+        if (!isOpenControlled) setOpenInternal(false);
+      });
+    };
+    form.addEventListener('reset', reset);
+    return () => form.removeEventListener('reset', reset);
+  }, [resetSelection, isSearchControlled, isOpenControlled]);
   const search = isSearchControlled ? searchValueProp : searchInternal;
   const [activeSearch, setActiveSearch] = useState<{
     index: number;
@@ -202,8 +221,8 @@ export const Select = forwardRef(function Select(
     setPreviousOpen(requestedOpen);
     setPreviousValue(value);
     // The next session starts on the current single value.
-    if (!requestedOpen && !isMultiple && value)
-      setActiveSearch({ index: 0, value: value as string });
+    if (!requestedOpen && !isMultiple)
+      setActiveSearch({ index: 0, value: value as string | undefined });
   }
   const composingRef = useRef(false);
   const isComposingKey = useCallback(
@@ -223,21 +242,24 @@ export const Select = forwardRef(function Select(
   const repeatedOptionRef = useRef<string | undefined>(undefined);
   const interactedOutsideRef = useRef(false);
 
+  const clearAfterSelection = useCallback(() => {
+    if (isMultiple && autoClearSearchValue && !isSearchControlled)
+      setSearchInternal('');
+  }, [isMultiple, autoClearSearchValue, isSearchControlled]);
+
   const handleValueChange = useCallback(
     (next: string) => {
       if (resolvedDisabled) return;
       if (isMultiple && !hasInlineSearch) suppressCloseRef.current = true;
       if (!selectValue(next)) return;
-      if (isMultiple && autoClearSearchValue && !isSearchControlled)
-        setSearchInternal('');
+      clearAfterSelection();
     },
     [
       isMultiple,
       hasInlineSearch,
       resolvedDisabled,
       selectValue,
-      autoClearSearchValue,
-      isSearchControlled,
+      clearAfterSelection,
     ],
   );
 
@@ -263,10 +285,7 @@ export const Select = forwardRef(function Select(
             (inputRef.current ?? triggerRef.current)?.focus();
         }, 0);
       }
-      // Focus the search input once the dropdown mounts.
-      if (next && showSearch && !isMobile) {
-        setTimeout(() => inputRef.current?.focus(), 0);
-      }
+      if (next && hasInlineSearch) inputRef.current?.focus();
       onOpenChange?.(next);
     },
     [
@@ -276,7 +295,6 @@ export const Select = forwardRef(function Select(
       isOpenControlled,
       onOpenChange,
       resolvedDisabled,
-      showSearch,
       isMobile,
     ],
   );
@@ -306,13 +324,13 @@ export const Select = forwardRef(function Select(
         return;
       const added = addTokens(value);
       if (added || !separatorKey) e.preventDefault();
-      if (added && !isSearchControlled) setSearchInternal('');
+      if (added) clearAfterSelection();
     },
     [
       isMultiple,
       tokenSeparators,
       addTokens,
-      isSearchControlled,
+      clearAfterSelection,
       isComposingKey,
     ],
   );
@@ -557,6 +575,7 @@ export const Select = forwardRef(function Select(
         {/* biome-ignore lint/a11y/useSemanticElements: this custom trigger contains removable tags, so it cannot be a native button. */}
         <div
           ref={mergedTriggerRef}
+          onBlur={open ? undefined : props.onBlur}
           id={id}
           data-tao-control=""
           dir={direction}
@@ -636,6 +655,7 @@ export const Select = forwardRef(function Select(
         </div>
         {hiddenInputs}
         <MobileSelectDrawer
+          getForm={() => triggerRef.current?.closest('form')}
           direction={direction}
           mobileTitle={props.mobileTitle}
           classNames={classNames}
@@ -660,10 +680,7 @@ export const Select = forwardRef(function Select(
           maxCount={maxCount}
           mode={mode}
           tokenSeparators={tokenSeparators}
-          onSearchClear={() => {
-            if (autoClearSearchValue && !isSearchControlled)
-              setSearchInternal('');
-          }}
+          onSearchClear={clearAfterSelection}
           disabled={resolvedDisabled}
         />
       </>
@@ -957,18 +974,15 @@ export const Select = forwardRef(function Select(
           setActiveSearchIndex(Math.max(boundedSearchIndex - 1, 0));
           return;
         }
-        if (event.key === 'Enter' && !requestedOpen) {
-          event.preventDefault();
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        if (!requestedOpen) {
           handleOpenChange(true);
-          return;
-        }
-        const nextValue =
-          activeSearchOption?.value ??
-          (mode === 'tags' ? search.trim() : undefined);
-        if (event.key === 'Enter' && nextValue) {
-          event.preventDefault();
-          handleValueChange(nextValue);
+        } else if (activeSearchOption) {
+          handleValueChange(activeSearchOption.value);
           if (!isMultiple) handleOpenChange(false);
+        } else if (mode === 'tags' && addTokens(search)) {
+          clearAfterSelection();
         }
       }}
     />
@@ -990,6 +1004,7 @@ export const Select = forwardRef(function Select(
           {/* biome-ignore lint/a11y/noStaticElementInteractions: pointer interactions on the trigger shell keep focus on the inline combobox input. */}
           <div
             ref={mergedTriggerRef}
+            onBlur={triggerBlur}
             role="presentation"
             data-tao-control=""
             dir={direction}
@@ -1094,6 +1109,8 @@ export const Select = forwardRef(function Select(
           <TaoPortalScope asChild direction={direction}>
             <Popover.Content
               data-tao-select-content=""
+              ref={popupRef}
+              onBlur={popupBlur}
               data-tao-size={resolvedSize}
               data-tao-popup-width={
                 popupMatchSelectWidth === false ? 'content' : undefined
@@ -1116,7 +1133,13 @@ export const Select = forwardRef(function Select(
                 event.preventDefault();
                 const interactedOutside = interactedOutsideRef.current;
                 interactedOutsideRef.current = false;
-                if (!interactedOutside) inputRef.current?.focus();
+                const input = inputRef.current;
+                if (
+                  !interactedOutside &&
+                  input &&
+                  input.ownerDocument.activeElement === input.ownerDocument.body
+                )
+                  input.focus();
               }}
             >
               <PopupMenu
@@ -1160,9 +1183,8 @@ export const Select = forwardRef(function Select(
       disabled={resolvedDisabled}
       open={open}
       onOpenChange={handleOpenChange}
-      name={isMultiple ? undefined : name}
     >
-      <RadixSelect.Trigger asChild>
+      <RadixSelect.Trigger asChild onBlur={triggerBlur}>
         <div
           ref={mergedTriggerRef}
           tabIndex={resolvedDisabled ? -1 : 0}
@@ -1231,12 +1253,14 @@ export const Select = forwardRef(function Select(
           {trailingIcons}
         </div>
       </RadixSelect.Trigger>
-      {isMultiple && hiddenInputs}
+      {hiddenInputs}
 
       <RadixSelect.Portal container={container}>
         <TaoPortalScope asChild direction={direction}>
           <RadixSelect.Content
             data-tao-select-content=""
+            ref={popupRef}
+            onBlur={popupBlur}
             data-tao-size={resolvedSize}
             data-tao-popup-width={
               popupMatchSelectWidth === false ? 'content' : undefined

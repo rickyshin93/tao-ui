@@ -399,7 +399,7 @@ test.each([
         onChange={onChange}
       />,
     );
-    const option = screen.getByRole('button', { name: target, exact: true });
+    const option = screen.getByRole('button', { name: target });
     expect(option).toBeDisabled();
     await userEvent.click(option);
     expect(onChange).not.toHaveBeenCalled();
@@ -435,7 +435,7 @@ test.each([
         onChange={onChange}
       />,
     );
-    const option = screen.getByRole('button', { name: target, exact: true });
+    const option = screen.getByRole('button', { name: target });
     expect(option).not.toBeDisabled();
     await userEvent.click(option);
     expect(onChange).toHaveBeenLastCalledWith(expect.anything(), text);
@@ -453,24 +453,16 @@ test('date picker can navigate through a partially allowed month and year', asyn
       onChange={onChange}
     />,
   );
-  await userEvent.click(
-    screen.getByRole('button', { name: 'Jun', exact: true }),
-  );
-  const month = screen.getByRole('button', { name: 'Jun', exact: true });
+  await userEvent.click(screen.getByRole('button', { name: 'Jun' }));
+  const month = screen.getByRole('button', { name: 'Jun' });
   expect(month).not.toBeDisabled();
   await userEvent.click(month);
-  await userEvent.click(
-    screen.getByRole('button', { name: '2026', exact: true }),
-  );
-  const year = screen.getByRole('button', { name: '2026', exact: true });
+  await userEvent.click(screen.getByRole('button', { name: '2026' }));
+  const year = screen.getByRole('button', { name: '2026' });
   expect(year).not.toBeDisabled();
   await userEvent.click(year);
-  await userEvent.click(
-    screen.getByRole('button', { name: 'Jun', exact: true }),
-  );
-  await userEvent.click(
-    screen.getByRole('button', { name: 'Jun', exact: true }),
-  );
+  await userEvent.click(screen.getByRole('button', { name: 'Jun' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Jun' }));
   expect(screen.getByRole('button', { name: '2026-06-14' })).toBeDisabled();
   await userEvent.click(screen.getByRole('button', { name: '2026-06-16' }));
   expect(onChange).toHaveBeenLastCalledWith(expect.anything(), '2026-06-16');
@@ -604,19 +596,13 @@ test('date picker navigation panels keep months and years with selectable days e
       onChange={onChange}
     />,
   );
-  await userEvent.click(
-    screen.getByRole('button', { name: 'Jun', exact: true }),
-  );
-  await userEvent.click(
-    screen.getByRole('button', { name: '2026', exact: true }),
-  );
-  const year = screen.getByRole('button', { name: '2023', exact: true });
+  await userEvent.click(screen.getByRole('button', { name: 'Jun' }));
+  await userEvent.click(screen.getByRole('button', { name: '2026' }));
+  const year = screen.getByRole('button', { name: '2023' });
   expect(year).not.toBeDisabled();
   await userEvent.click(year);
-  await userEvent.click(
-    screen.getByRole('button', { name: 'Jun', exact: true }),
-  );
-  const month = screen.getByRole('button', { name: 'Feb', exact: true });
+  await userEvent.click(screen.getByRole('button', { name: 'Jun' }));
+  const month = screen.getByRole('button', { name: 'Feb' });
   expect(month).not.toBeDisabled();
   await userEvent.click(month);
   await userEvent.click(screen.getByRole('button', { name: '2023-02-01' }));
@@ -648,15 +634,9 @@ test('showTime.format sets the default date-time display format', async () => {
 
 test('choosing a year from the date panel keeps the viewed month', async () => {
   render(<DatePicker open defaultValue={dayjs('2024-02-29')} />);
-  await userEvent.click(
-    screen.getByRole('button', { name: '2024', exact: true }),
-  );
-  await userEvent.click(
-    screen.getByRole('button', { name: '2027', exact: true }),
-  );
-  expect(
-    screen.getByRole('button', { name: 'Feb', exact: true }),
-  ).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: '2024' }));
+  await userEvent.click(screen.getByRole('button', { name: '2027' }));
+  expect(screen.getByRole('button', { name: 'Feb' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: '2027-02-28' })).toBeEnabled();
 });
 
@@ -689,9 +669,7 @@ test('time edits and recreated controlled values keep the navigated month', asyn
       defaultValue={dayjs('2026-01-15 10:00:00')}
     />,
   );
-  await userEvent.click(
-    screen.getByRole('button', { name: 'Next', exact: true }),
-  );
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }));
   await userEvent.click(
     within(screen.getByRole('group', { name: 'Hour' })).getByRole('button', {
       name: '11',
@@ -703,9 +681,7 @@ test('time edits and recreated controlled values keep the navigated month', asyn
   const { rerender } = render(
     <DatePicker mobile={false} open value={dayjs('2026-01-15')} />,
   );
-  await userEvent.click(
-    screen.getByRole('button', { name: 'Next', exact: true }),
-  );
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }));
   rerender(<DatePicker mobile={false} open value={dayjs('2026-01-15')} />);
   expect(title()).toBe('Feb2026');
 });

@@ -3,7 +3,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Dropdown } from '../../src/components/dropdown/dropdown';
 
-afterEach(() => rs.useRealTimers());
+afterEach(() => {
+  rs.useRealTimers();
+});
 const menu = { items: [{ key: 'edit', label: 'Edit' }] };
 
 test('a touch tap opens a hover Dropdown and touch leave keeps the menu usable', () => {

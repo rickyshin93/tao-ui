@@ -32,6 +32,7 @@ export type ButtonShape = 'default' | 'circle' | 'round';
 
 export interface ButtonProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'disabled'> {
+  [attribute: `data-${string}`]: string | number | boolean | undefined;
   /** Visual emphasis for the action. */
   variant?: ButtonVariant;
   /** Control height and horizontal spacing. Inherits from TaoProvider. */

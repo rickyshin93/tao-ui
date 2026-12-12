@@ -1,4 +1,4 @@
 {
   "extends": "../tsconfig.json",
-  "include": [".", "../rstest.setup.ts"]
+  "include": [".", "../rstest.setup.ts", "../src/env.d.ts"]
 }

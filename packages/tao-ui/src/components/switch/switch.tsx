@@ -4,14 +4,18 @@ import {
   forwardRef,
   type ReactNode,
   type Ref,
+  useMemo,
+  useRef,
   useState,
 } from 'react';
 import { useTaoConfig } from '../../provider/tao-provider';
+import { mergeRefs } from '../../utils/refs';
 import {
   cx,
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
+import { useNativeFormReset } from '../../utils/use-native-form-reset';
 import './switch.css';
 
 export type SwitchSemanticPart = 'root' | 'handle';
@@ -71,6 +75,15 @@ export const Switch = forwardRef(function Switch(
   );
   const resolvedChecked = controlled ? (checked ?? false) : internalChecked;
 
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const mergedRef = useMemo(() => mergeRefs(buttonRef, ref), [ref]);
+  useNativeFormReset(
+    () => buttonRef.current?.form,
+    () => {
+      if (!controlled) setInternalChecked(defaultChecked ?? false);
+    },
+  );
+
   const handleChange = () => {
     const next = !resolvedChecked;
     if (!controlled) setInternalChecked(next);
@@ -81,7 +94,7 @@ export const Switch = forwardRef(function Switch(
     <button
       {...ariaProps}
       aria-busy={loading || undefined}
-      ref={ref}
+      ref={mergedRef}
       type="button"
       role="switch"
       aria-checked={resolvedChecked}

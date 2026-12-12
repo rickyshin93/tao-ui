@@ -156,16 +156,21 @@ export const Calendar = forwardRef<CalendarRef, CalendarProps>((props, ref) => {
         date.isAfter(validRange[1], 'day'))
     ) ||
     !!props.disabledDate?.(date);
-  // A month stays selectable while any of its days is.
-  const monthDisabled = (date: Dayjs) => {
-    for (
-      let day = date.startOf('month');
-      day.isSame(date, 'month');
-      day = day.add(1, 'day')
-    )
-      if (!disabled(day)) return false;
-    return true;
+  const availableDate = (date: Dayjs, period: 'month' | 'year') => {
+    if (config.disabled) return;
+    if (!disabled(date)) return date;
+    const first = date.startOf(period);
+    const last = date.endOf(period);
+    let next = date.add(1, 'day');
+    let previous = date.subtract(1, 'day');
+    while (next <= last || previous >= first) {
+      if (next <= last && !disabled(next)) return next;
+      if (previous >= first && !disabled(previous)) return previous;
+      next = next.add(1, 'day');
+      previous = previous.subtract(1, 'day');
+    }
   };
+  const monthDisabled = (date: Dayjs) => !availableDate(date, 'month');
   const select = (date: Dayjs, source: CalendarSelectInfo['source']) => {
     if (config.disabled) return;
     if (props.value === undefined) setValue(date);
@@ -194,6 +199,10 @@ export const Calendar = forwardRef<CalendarRef, CalendarProps>((props, ref) => {
           ? validRange[1]
           : date
       : date;
+  const navigate = (year: number, month: number, source: 'year' | 'month') => {
+    const next = availableDate(clamp(withMonth(year, month)), source);
+    if (next) select(next, source);
+  };
   const firstYear = validRange?.[0].year() ?? value.year() - 10;
   const lastYear = validRange?.[1].year() ?? value.year() + 10;
   const minMonth =
@@ -275,9 +284,7 @@ export const Calendar = forwardRef<CalendarRef, CalendarProps>((props, ref) => {
             size="medium"
             style={{ width: 'auto', minWidth: '6em' }}
             value={String(value.year())}
-            onChange={(year) =>
-              select(clamp(withMonth(Number(year), value.month())), 'year')
-            }
+            onChange={(year) => navigate(Number(year), value.month(), 'year')}
             options={Array.from(
               { length: lastYear - firstYear + 1 },
               (_, index) => ({
@@ -296,11 +303,17 @@ export const Calendar = forwardRef<CalendarRef, CalendarProps>((props, ref) => {
               style={{ width: 'auto', minWidth: '6em' }}
               value={String(value.month())}
               onChange={(month) =>
-                select(clamp(withMonth(value.year(), Number(month))), 'month')
+                navigate(value.year(), Number(month), 'month')
               }
               options={months
-                .map((month, index) => ({ label: month, value: String(index) }))
-                .slice(minMonth, maxMonth + 1)}
+                .slice(minMonth, maxMonth + 1)
+                .map((month, index) => ({
+                  label: month,
+                  value: String(index + minMonth),
+                  disabled:
+                    !!props.disabledDate &&
+                    monthDisabled(withMonth(value.year(), index + minMonth)),
+                }))}
             />
           )}
           <Segmented<CalendarMode>
@@ -326,9 +339,7 @@ export const Calendar = forwardRef<CalendarRef, CalendarProps>((props, ref) => {
             value={value}
             monthLabels={months}
             disabledDate={monthDisabled}
-            onSelect={(date) =>
-              select(clamp(withMonth(date.year(), date.month())), 'month')
-            }
+            onSelect={(date) => navigate(date.year(), date.month(), 'month')}
             renderCell={(date) => renderCell(date, 'month')}
             className={names?.content}
             style={styles?.content}

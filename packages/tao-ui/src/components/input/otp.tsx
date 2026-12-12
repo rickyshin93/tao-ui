@@ -4,6 +4,7 @@ import {
   type HTMLAttributes,
   type HTMLInputTypeAttribute,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useImperativeHandle,
@@ -78,8 +79,11 @@ export const OTP = forwardRef<OTPRef, OTPProps>(function OTP(props, ref) {
     throw new RangeError('Input.OTP length must be a positive integer');
   const ctx = useTaoConfig();
   const fieldChange = useContext(FormFieldChangeContext);
-  const format = (text: string) =>
-    Array.from(formatter ? formatter(text) : text).slice(0, length);
+  const format = useCallback(
+    (text: string) =>
+      Array.from(formatter ? formatter(text) : text).slice(0, length),
+    [formatter, length],
+  );
   const formattedValue =
     'value' in props ? format(value ?? '').join('') : undefined;
   const [innerValue, setInnerValue] = useState(() =>
@@ -108,6 +112,24 @@ export const OTP = forwardRef<OTPRef, OTPProps>(function OTP(props, ref) {
       setDraft(null);
     }
   }, [length]);
+  useEffect(() => {
+    const form = inputs.current[0]?.form;
+    if (!form) return;
+    const reset = (event: Event) => {
+      queueMicrotask(() => {
+        if (event.defaultPrevented) return;
+        composing.current = null;
+        setDraft(null);
+        setInnerValue(
+          formattedValue === undefined
+            ? format(defaultValue)
+            : Array.from(formattedValue),
+        );
+      });
+    };
+    form.addEventListener('reset', reset);
+    return () => form.removeEventListener('reset', reset);
+  }, [defaultValue, format, formattedValue]);
   const classNames =
     typeof customClassNames === 'function'
       ? customClassNames({ props })
@@ -128,6 +150,7 @@ export const OTP = forwardRef<OTPRef, OTPProps>(function OTP(props, ref) {
   }));
   const update = (index: number, text: string) => {
     const chars = format(text);
+    if (text && !chars.length) return;
     const next = Array.from({ length }, (_, i) => cells[i] ?? '');
     if (!chars.length) next[index] = '';
     else
@@ -218,7 +241,8 @@ export const OTP = forwardRef<OTPRef, OTPProps>(function OTP(props, ref) {
               }}
               onPaste={(event) => {
                 event.preventDefault();
-                update(index, event.clipboardData.getData('text'));
+                const text = event.clipboardData.getData('text');
+                if (text) update(index, text);
               }}
               onKeyDown={(event) => {
                 if (

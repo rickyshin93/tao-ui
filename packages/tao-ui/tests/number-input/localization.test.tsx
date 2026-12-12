@@ -131,3 +131,94 @@ test('locale grouping threshold and arbitrary precision are retained by Statisti
   );
   expect(container.textContent).toBe('٩٬٠٠٧٬١٩٩٬٢٥٤٬٧٤٠٬٩٩٣٬١٢٣٬٤٥٦٬٧٨٩٫٠٠٠');
 });
+
+test.each([
+  ['en-US', { decimalSeparator: ',' }, '1.234.567,89'],
+  ['en-US', { thousandsSeparator: '.' }, '1.234.567,89'],
+  ['de-DE', { decimalSeparator: '.' }, '1,234,567.89'],
+  ['de-DE', { thousandsSeparator: ',' }, '1,234,567.89'],
+] as const)(
+  'a single separator override in %s (%j) preserves the amount on blur',
+  (locale, props, expected) => {
+    const onChange = rstest.fn();
+    const onBlur = rstest.fn();
+    const { container } = render(
+      <TaoProvider locale={{ numberLocale: locale }}>
+        <InputNumber
+          {...props}
+          defaultValue="1234567.89"
+          onChange={onChange}
+          onBlur={onBlur}
+        />
+        <Statistic
+          value="1234567.89"
+          decimalSeparator={
+            'decimalSeparator' in props ? props.decimalSeparator : undefined
+          }
+          groupSeparator={
+            'thousandsSeparator' in props ? props.thousandsSeparator : undefined
+          }
+        />
+      </TaoProvider>,
+    );
+    const input = screen.getByRole('textbox');
+    fireEvent.focus(input);
+    fireEvent.blur(input);
+    expect(onBlur).toHaveBeenCalledExactlyOnceWith('1234567.89');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input).toHaveValue(expected);
+    expect(
+      container.querySelector('[data-tao-statistic-value]')?.textContent,
+    ).toBe(expected);
+  },
+);
+
+test('two explicit identical separators fail instead of changing the number', () => {
+  expect(() =>
+    render(<InputNumber decimalSeparator="," thousandsSeparator="," />),
+  ).toThrow('different');
+});
+
+test('astral digit grouping and selection survive a locale change', () => {
+  const value = '1234567.89';
+  const locale = 'en-u-nu-mathbold';
+  const view = render(<InputNumber value={value} locale="en-US" />);
+  const input = screen.getByRole<HTMLInputElement>('textbox');
+  fireEvent.focus(input);
+  input.setSelectionRange(2, 5);
+  view.rerender(<InputNumber value={value} locale={locale} />);
+  expect(input).toHaveValue(
+    new Intl.NumberFormat(locale).format(Number(value)),
+  );
+  expect(
+    input.value
+      .substring(input.selectionStart!, input.selectionEnd!)
+      .replaceAll(',', ''),
+  ).toBe('𝟐𝟑𝟒');
+});
+
+test('multi-character grouping wins over the alternative ASCII decimal on blur', () => {
+  const onBlur = rstest.fn();
+  render(
+    <InputNumber
+      locale="de-DE"
+      thousandsSeparator=".."
+      defaultValue="1234.50"
+      onBlur={onBlur}
+    />,
+  );
+  const input = screen.getByRole('textbox');
+  expect(input).toHaveValue('1..234,50');
+  fireEvent.focus(input);
+  fireEvent.blur(input);
+  expect(onBlur).toHaveBeenCalledExactlyOnceWith('1234.50');
+});
+
+test.each(['1', '７', '٣', '..'])(
+  'rejects a grouping symbol that would corrupt the amount: %s',
+  (separator) => {
+    expect(() =>
+      render(<InputNumber locale="en-US" thousandsSeparator={separator} />),
+    ).toThrow(RangeError);
+  },
+);

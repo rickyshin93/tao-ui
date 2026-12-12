@@ -21,7 +21,9 @@ import {
   type SemanticClassNames,
   type SemanticStyles,
 } from '../../utils/semantic';
+import { typedKey } from '../../utils/typed-key';
 import { Empty } from '../empty/empty';
+import { getPageBounds } from '../pagination/page-bounds';
 import { type ListPagination, ListPaginationControl } from './list-pagination';
 
 export type { ListPagination } from './list-pagination';
@@ -311,16 +313,17 @@ function ListRoot<T>(
   const [pageSize, setPageSize] = useState(paging.defaultPageSize ?? 10);
   const total = paging.total ?? dataSource.length;
   const resolvedPageSize = paging.pageSize ?? pageSize;
-  const current = Math.max(
-    1,
-    Math.min(paging.current ?? page, Math.ceil(total / resolvedPageSize)),
+  const { boundedCurrent: current } = getPageBounds(
+    total,
+    resolvedPageSize,
+    paging.current ?? page,
   );
   if (pagination && paging.current === undefined && page !== current)
     setPage(current);
   const start = (current - 1) * resolvedPageSize;
   const data =
     pagination && total <= dataSource.length
-      ? dataSource.slice(start, start + resolvedPageSize)
+      ? dataSource.slice(start, Math.min(total, start + resolvedPageSize))
       : dataSource;
   const spinner =
     typeof loading === 'boolean' ? { spinning: loading } : loading;
@@ -360,8 +363,8 @@ function ListRoot<T>(
           configuredKey ??
           (value as { key?: Key })?.key ??
           (isValidElement(rendered) ? rendered.key : null) ??
-          index;
-        return <Fragment key={key}>{rendered}</Fragment>;
+          start + index;
+        return <Fragment key={typedKey(key)}>{rendered}</Fragment>;
       })
     : children;
   return (

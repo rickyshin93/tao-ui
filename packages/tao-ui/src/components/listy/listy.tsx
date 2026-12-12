@@ -13,6 +13,8 @@ import {
 } from 'react';
 import { useTaoDirection } from '../../provider/tao-context';
 import { cx } from '../../utils/semantic';
+import { typedKey } from '../../utils/typed-key';
+import { getAlignedScrollTop, getVirtualRange } from '../tree/virtual-list';
 import './listy.css';
 
 export type ScrollAlign = 'top' | 'bottom' | 'auto';
@@ -66,7 +68,6 @@ export interface ListyProps<T = Record<string, unknown>, K extends Key = Key> {
 }
 
 const ITEM_HEIGHT = 46;
-const OVERSCAN = 4;
 
 type FlatEntry<T, K extends Key> =
   | {
@@ -78,6 +79,7 @@ type FlatEntry<T, K extends Key> =
       kind: 'item';
       item: T;
       index: number;
+      groupIndex?: number;
       key: Key;
     };
 
@@ -125,8 +127,6 @@ function ListyRoot<T, K extends Key = Key>(
 
   const [direction, directionRef] = useTaoDirection(directionProp);
   const holderRef = useRef<HTMLDivElement>(null);
-  const itemNodes = useRef(new Map<Key, HTMLElement>());
-  const groupNodes = useRef(new Map<Key, HTMLElement>());
   const [scrollTop, setScrollTop] = useState(0);
 
   const flatEntries = useMemo<FlatEntry<T, K>[]>(() => {
@@ -152,6 +152,7 @@ function ListyRoot<T, K extends Key = Key>(
     const out: FlatEntry<T, K>[] = [];
     for (const gk of order) {
       const entries = buckets.get(gk)!;
+      const groupIndex = out.length;
       out.push({
         kind: 'group',
         groupKey: gk,
@@ -167,6 +168,7 @@ function ListyRoot<T, K extends Key = Key>(
           kind: 'item',
           item,
           index,
+          groupIndex,
           key: resolveRowKey(item, index, rowKey),
         });
       }
@@ -174,116 +176,119 @@ function ListyRoot<T, K extends Key = Key>(
     return out;
   }, [group, items, rowKey]);
 
+  const isVirtualActive = virtual && height !== undefined && height > 0;
   useImperativeHandle(
     ref,
     () => ({
       scrollTo(config) {
         const holder = holderRef.current;
         if (!holder) return;
+        const scroll = (top: number) => {
+          holder.scrollTop = top;
+          if (isVirtualActive) setScrollTop(holder.scrollTop);
+        };
         if (typeof config === 'number') {
-          holder.scrollTop = config;
-          if (virtual) setScrollTop(config);
+          scroll(config);
           return;
         }
-        if ('key' in config) {
-          const el = itemNodes.current.get(config.key);
-          if (el) {
-            el.scrollIntoView({
+        if ('key' in config || 'groupKey' in config) {
+          const index = flatEntries.findIndex((entry) =>
+            'key' in config
+              ? entry.kind === 'item' && entry.key === config.key
+              : entry.kind === 'group' && entry.groupKey === config.groupKey,
+          );
+          if (index < 0) return;
+          const entry = flatEntries[index];
+          const rows = holder.children as HTMLCollectionOf<HTMLElement>;
+          const node = isVirtualActive ? undefined : rows[index];
+          if (
+            node &&
+            height === undefined &&
+            holder.scrollHeight <= holder.clientHeight
+          ) {
+            node.scrollIntoView({
               block: alignToBlock(config.align),
               inline: 'nearest',
             });
-          } else if (virtual) {
-            const idx = flatEntries.findIndex(
-              (entry) => entry.kind === 'item' && entry.key === config.key,
-            );
-            if (idx >= 0) {
-              const nextTop = idx * ITEM_HEIGHT + (config.offset ?? 0);
-              holder.scrollTop = nextTop;
-              setScrollTop(nextTop);
-            }
+            return;
           }
+          const viewHeight = holder.clientHeight || height || 0;
+          const itemHeight = node?.offsetHeight ?? ITEM_HEIGHT;
+          const headerHeight =
+            sticky && entry.kind === 'item' && entry.groupIndex !== undefined
+              ? isVirtualActive
+                ? ITEM_HEIGHT
+                : rows[entry.groupIndex].offsetHeight
+              : 0;
+          // A pinned heading moves with the viewport. Its first row stays in flow.
+          const itemTop =
+            node && sticky && entry.kind === 'group'
+              ? rows[index + 1].offsetTop - itemHeight
+              : (node?.offsetTop ?? index * ITEM_HEIGHT);
+          scroll(
+            getAlignedScrollTop({
+              itemTop,
+              itemHeight,
+              align: config.align,
+              offset: config.offset,
+              inset: headerHeight + itemHeight <= viewHeight ? headerHeight : 0,
+              height: viewHeight,
+              scrollTop: holder.scrollTop,
+              totalHeight: isVirtualActive
+                ? flatEntries.length * ITEM_HEIGHT
+                : holder.scrollHeight,
+            }),
+          );
           return;
         }
-        if ('groupKey' in config) {
-          const el = groupNodes.current.get(config.groupKey);
-          if (el) {
-            el.scrollIntoView({
-              block: alignToBlock(config.align),
-              inline: 'nearest',
-            });
-          } else if (virtual) {
-            const idx = flatEntries.findIndex(
-              (entry) =>
-                entry.kind === 'group' && entry.groupKey === config.groupKey,
-            );
-            if (idx >= 0) {
-              const nextTop = idx * ITEM_HEIGHT + (config.offset ?? 0);
-              holder.scrollTop = nextTop;
-              setScrollTop(nextTop);
-            }
-          }
-          return;
-        }
-        if (config.top !== undefined) {
-          holder.scrollTop = config.top;
-          if (virtual) setScrollTop(config.top);
-        }
+        if (config.top !== undefined) scroll(config.top);
         if (config.left !== undefined) {
           holder.scrollLeft =
-            !virtual && direction === 'rtl'
-              ? -Math.abs(config.left)
-              : config.left;
+            direction === 'rtl' ? -Math.abs(config.left) : config.left;
         }
       },
     }),
-    [direction, flatEntries, virtual],
+    [direction, flatEntries, height, isVirtualActive, sticky],
   );
 
   const classes =
     typeof classNames === 'function' ? classNames({ props }) : classNames;
   const semanticStyles =
     typeof styles === 'function' ? styles({ props }) : styles;
-  const rawWidth = !virtual ? scrollWidth : undefined;
-
-  const isVirtualActive = virtual && height !== undefined && height > 0;
-  const visibleCount = isVirtualActive
-    ? Math.ceil(height / ITEM_HEIGHT) + OVERSCAN * 2
-    : flatEntries.length;
-  const startIndex = isVirtualActive
-    ? Math.max(0, Math.floor(scrollTop / ITEM_HEIGHT) - OVERSCAN)
-    : 0;
-  const endIndex = isVirtualActive
-    ? Math.min(flatEntries.length, startIndex + visibleCount)
-    : flatEntries.length;
-  const renderedEntries = isVirtualActive
-    ? flatEntries.slice(startIndex, endIndex)
+  const range = isVirtualActive
+    ? getVirtualRange({
+        scrollTop,
+        height,
+        itemHeight: ITEM_HEIGHT,
+        count: flatEntries.length,
+      })
+    : null;
+  const renderedEntries = range
+    ? flatEntries.slice(range.start, range.end)
     : flatEntries;
+  const first = renderedEntries[0];
+  // Keep the owning header in the window even when its rows span many screens.
+  const pinned =
+    range && sticky && first?.kind === 'item' && first.groupIndex !== undefined
+      ? flatEntries[first.groupIndex]
+      : null;
 
-  const itemStyle: CSSProperties | undefined =
-    scrollWidth !== undefined
-      ? {
-          ...(virtual ? { width: scrollWidth } : { minWidth: scrollWidth }),
-          ...semanticStyles?.item,
-        }
-      : semanticStyles?.item;
-
-  const groupStyle: CSSProperties | undefined =
-    scrollWidth !== undefined
-      ? {
-          ...(virtual ? { width: scrollWidth } : { minWidth: scrollWidth }),
-          ...semanticStyles?.groupHeader,
-        }
-      : semanticStyles?.groupHeader;
+  const entryStyle: CSSProperties = {
+    ...(scrollWidth !== undefined
+      ? virtual
+        ? { width: scrollWidth }
+        : { minWidth: scrollWidth }
+      : {}),
+    ...(range && { height: ITEM_HEIGHT }),
+  };
+  const itemStyle = { ...entryStyle, ...semanticStyles?.item };
+  const groupStyle = { ...entryStyle, ...semanticStyles?.groupHeader };
 
   const renderEntry = (entry: FlatEntry<T, K>) => {
     if (entry.kind === 'group') {
       return (
         <div
-          key={`group-${String(entry.groupKey)}`}
-          ref={(el) => {
-            if (el) groupNodes.current.set(entry.groupKey, el);
-            else groupNodes.current.delete(entry.groupKey);
-          }}
+          key={`group-${typedKey(entry.groupKey)}`}
           className={cx(
             `${prefixCls}-group-header`,
             sticky && `${prefixCls}-group-header-sticky`,
@@ -298,11 +303,7 @@ function ListyRoot<T, K extends Key = Key>(
     }
     return (
       <div
-        key={entry.key}
-        ref={(el) => {
-          if (el) itemNodes.current.set(entry.key, el);
-          else itemNodes.current.delete(entry.key);
-        }}
+        key={typedKey(entry.key)}
         className={cx(
           `${prefixCls}-item`,
           'tao-listy-item-slot',
@@ -329,7 +330,7 @@ function ListyRoot<T, K extends Key = Key>(
         style={{
           maxHeight: height,
           overflowY: height !== undefined ? 'auto' : undefined,
-          overflowX: rawWidth || scrollWidth ? 'auto' : undefined,
+          overflowX: scrollWidth ? 'auto' : undefined,
           ...semanticStyles?.root,
           ...style,
         }}
@@ -338,19 +339,22 @@ function ListyRoot<T, K extends Key = Key>(
           onScroll?.(event);
         }}
       >
-        {isVirtualActive ? (
+        {range ? (
           <div
             style={{
-              height: flatEntries.length * ITEM_HEIGHT,
+              height: range.totalHeight,
               position: 'relative',
               minWidth: scrollWidth,
             }}
           >
             <div
               style={{
-                transform: `translateY(${startIndex * ITEM_HEIGHT}px)`,
+                position: 'absolute',
+                insetInline: 0,
+                top: range.offsetTop - (pinned ? ITEM_HEIGHT : 0),
               }}
             >
+              {pinned && renderEntry(pinned)}
               {renderedEntries.map(renderEntry)}
             </div>
           </div>

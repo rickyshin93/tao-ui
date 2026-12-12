@@ -113,3 +113,31 @@ test('gradients clone stops, compare by value and render CSS', () => {
     { color: expect.any(Color), percent: 0 },
   ]);
 });
+
+test('numeric zero represents opaque black', () => {
+  const black = new Color(0);
+  expect(black.cleared).toBe(false);
+  expect(black.toHexString()).toBe('#000000');
+});
+
+test.each([
+  ['#12345', '#000000'],
+  ['#1234567', '#000000'],
+  ['rgb(-10 50 255 / -0.1)', '#0032ff00'],
+  ['hsl(-120deg 100% 50%)', '#0000ff'],
+  ['hsl(0.5turn 100% 50%)', '#00ffff'],
+  ['hsl(200grad 100% 50%)', '#00ffff'],
+  ['hsl(3.141592653589793rad 100% 50%)', '#00ffff'],
+  ['rgb(1e2 0 0)', '#640000'],
+])('parses color channel boundaries for %s', (input, expected) => {
+  expect(new Color(input).toHexString()).toBe(expected);
+});
+
+test('RGB and HSB channel objects accept percentages like their string forms', () => {
+  expect(new Color({ r: '50%', g: '100%', b: '0%' }).toHexString()).toBe(
+    '#80ff00',
+  );
+  expect(new Color({ h: 120, s: '100%', b: '50%' }).toHexString()).toBe(
+    '#008000',
+  );
+});

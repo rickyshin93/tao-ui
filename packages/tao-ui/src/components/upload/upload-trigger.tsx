@@ -60,7 +60,9 @@ export function UploadTrigger(props: UploadTriggerProps) {
     const current = latest.current;
     const accepts = createFileFilter(current.accept, current.directory);
     if (current.directory) {
-      current.onFiles(await traverseFileTree(items, (file) => accepts(file)));
+      const found = await traverseFileTree(items, (file) => accepts(file));
+      if (input.current && !latest.current.disabled && latest.current.directory)
+        latest.current.onFiles(found);
       return;
     }
     const accepted = files.filter((file) => accepts(file, true));
@@ -103,7 +105,13 @@ export function UploadTrigger(props: UploadTriggerProps) {
       onKeyDown={
         interactive && openFileDialogOnClick
           ? (event) => {
-              if (event.key === 'Enter') open(event);
+              if (
+                event.target !== event.currentTarget ||
+                (event.key !== 'Enter' && event.key !== ' ')
+              )
+                return;
+              event.preventDefault();
+              if (!event.repeat) open(event);
             }
           : undefined
       }

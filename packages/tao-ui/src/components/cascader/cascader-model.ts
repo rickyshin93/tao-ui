@@ -19,7 +19,6 @@ export interface FilledCascaderFieldNames {
 
 export const SHOW_PARENT = 'SHOW_PARENT';
 export const SHOW_CHILD = 'SHOW_CHILD';
-const VALUE_SPLIT = '__TAO_CASCADER_SPLIT__';
 /** Marks a search result with the original option path. */
 export const SEARCH_PATH = Symbol('cascaderSearchPath');
 
@@ -36,7 +35,7 @@ export function fillCascaderFieldNames(fieldNames?: {
 }
 
 export function toPathKey(path: readonly unknown[]) {
-  return path.join(VALUE_SPLIT);
+  return JSON.stringify(path);
 }
 
 export function isLeafOption(option: Option, fields: FilledCascaderFieldNames) {
@@ -82,9 +81,9 @@ export function buildPathEntities(
       children: fields.children,
     },
     (node, _pos, parent) =>
-      parent
-        ? `${parent.key}${VALUE_SPLIT}${node[fields.value]}`
-        : String(node[fields.value]),
+      toPathKey(
+        [...(parent?.nodes ?? []), node].map((item) => item[fields.value]),
+      ),
   );
 }
 

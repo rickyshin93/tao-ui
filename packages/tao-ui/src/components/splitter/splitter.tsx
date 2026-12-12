@@ -188,9 +188,9 @@ export function Splitter({
   const { locale } = useTaoConfig();
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const { panels, panelChildren } = useMemo(() => {
+  const { panels, panelKeys } = useMemo(() => {
     const nextPanels: SplitterPanelProps[] = [];
-    const nextPanelChildren: ReactNode[] = [];
+    const keys: string[] = [];
     const childArray = Children.toArray(children);
 
     for (const child of childArray) {
@@ -202,12 +202,12 @@ export function Splitter({
 
         if (panelChild.type === Panel && panelChild.props) {
           nextPanels.push(panelChild.props);
-          nextPanelChildren.push(panelChild.props.children);
+          keys.push(String(child.key));
         }
       }
     }
 
-    return { panels: nextPanels, panelChildren: nextPanelChildren };
+    return { panels: nextPanels, panelKeys: keys };
   }, [children]);
 
   const panelCount = panels.length;
@@ -216,6 +216,29 @@ export function Splitter({
   // ---- Size state ----
   const [sizes, setSizes] = useState<number[]>([]);
   const [containerSize, setContainerSize] = useState(0);
+
+  const [order, setOrder] = useState(panelKeys);
+  if (
+    order.length !== panelCount ||
+    order.some((key, i) => key !== panelKeys[i])
+  ) {
+    setOrder(panelKeys);
+    // Reconcile before commit so changing the panel count never unmounts surviving editors.
+    if (sizes.length && panelCount) {
+      const previous = new Map(order.map((key, i) => [key, sizes[i]]));
+      const available =
+        containerSize > 0
+          ? Math.max(0, containerSize - (panelCount - 1))
+          : sizes.reduce((sum, size) => sum + size, 0);
+      const weights = panelKeys.map(
+        (key, i) =>
+          previous.get(key) ??
+          parseSize(panels[i].defaultSize, available) ??
+          available / panelCount,
+      );
+      setSizes(allocateSizes(panels, weights, available));
+    } else if (!panelCount) setSizes([]);
+  }
 
   // Observe container size
   useEffect(() => {
@@ -250,11 +273,11 @@ export function Splitter({
     null,
   );
   useEffect(() => {
-    // A drag belongs to the orientation and panel count where it started.
+    // A drag belongs to the original pair of panels on the original axis.
     void orientation;
-    void panelCount;
+    void order;
     return () => activeDrag.current?.cleanup();
-  }, [orientation, panelCount]);
+  }, [orientation, order]);
   useEffect(() => {
     const drag = activeDrag.current;
     if (drag && !canResizeBetween(panels, drag.index)) drag.cleanup();
@@ -482,15 +505,14 @@ export function Splitter({
         );
 
         return (
-          // biome-ignore lint/suspicious/noArrayIndexKey: Splitter panels are positional layout slots; their order defines resize handles.
-          <div key={i} style={{ display: 'contents' }}>
+          <div key={panelKeys[i]} style={{ display: 'contents' }}>
             <div
               data-tao-splitter-panel=""
               data-tao-collapsed={isCollapsed || undefined}
               className={cx(classNames?.panel, panel.className)}
               style={{ ...sizeStyle, ...styles?.panel, ...panel.style }}
             >
-              {panelChildren[i]}
+              {panel.children}
             </div>
             {i < panelCount - 1 && (
               // biome-ignore lint/a11y/useSemanticElements: an interactive splitter separator needs a focusable div with drag handlers.

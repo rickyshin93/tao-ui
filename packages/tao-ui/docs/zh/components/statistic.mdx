@@ -189,7 +189,9 @@ export default function Example() {
 
 ## 地区格式
 
-地区分组、小数符号和数字字符继承 `TaoProvider.locale.numberLocale`，也可用组件 `locale="fr-FR"` 覆盖。显式分隔符和自定义 formatter 优先；数字输入在本地化显示的同时保留规范 ASCII 字符串及精度。
+地区分组、小数符号和数字字符继承 `TaoProvider.locale.numberLocale`，也可用组件 `locale="fr-FR"` 覆盖。显式分隔符和自定义 `formatter` 优先。
+
+只设置一个分隔符时，组件会自动避开冲突。如果显式将 `decimalSeparator` 和 `groupSeparator` 设为相同的非空字符，组件会抛出 `RangeError`。
 
 ## API
 

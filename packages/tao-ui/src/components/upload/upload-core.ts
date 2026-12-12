@@ -14,23 +14,18 @@ export const getUid = () => `tao-upload-${seed}-${++counter}`;
 export function matchesAccept(file: File, accept?: string): boolean {
   if (!accept) return true;
   const name = file.name.toLowerCase();
-  const mime = file.type || '';
+  const mime = file.type.toLowerCase();
   const baseMime = mime.replace(/\/.*$/, '');
   return accept.split(',').some((raw) => {
-    const type = raw.trim();
+    const type = raw.trim().toLowerCase();
     if (/^\*(\/\*)?$/.test(type)) return true;
     if (type.startsWith('.')) {
-      const extension = type.toLowerCase();
       const aliases =
-        extension === '.jpg' || extension === '.jpeg'
-          ? ['.jpg', '.jpeg']
-          : [extension];
+        type === '.jpg' || type === '.jpeg' ? ['.jpg', '.jpeg'] : [type];
       return aliases.some((alias) => name.endsWith(alias));
     }
     if (type.endsWith('/*')) return baseMime === type.replace(/\/.*$/, '');
-    if (mime === type) return true;
-    // A bare word is not a valid accept token; skip it instead of rejecting.
-    return /^\w+$/.test(type);
+    return type.includes('/') && mime === type;
   });
 }
 

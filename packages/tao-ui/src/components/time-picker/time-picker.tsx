@@ -10,6 +10,7 @@ import {
   type HTMLAttributes,
   type KeyboardEvent,
   type ReactNode,
+  useId,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -20,6 +21,7 @@ import { useTaoConfig, useTaoDirection } from '../../provider/tao-context';
 import { TaoPortalScope } from '../../provider/tao-portal-scope';
 import { mergeRefs } from '../../utils/refs';
 import { cx } from '../../utils/semantic';
+import { useNativeFormReset } from '../../utils/use-native-form-reset';
 import { Button } from '../button/button';
 import {
   formatPickerDate,
@@ -418,11 +420,18 @@ function TimePickerCore(props: CoreProps) {
       : typeof display === 'function'
         ? display(date)
         : formatPickerDate(date, display, dayjsLocale);
-  const parseTime = (input: string) => {
+  const parseTime = (input: string, base?: Dayjs | null) => {
     for (const item of formats.length ? formats : [baseFormat]) {
       if (typeof item !== 'string') continue;
       const parsed = parsePickerDate(input, item, dayjsLocale, numberLocale);
-      if (parsed.isValid()) return parsed;
+      if (parsed.isValid())
+        return base
+          ? base
+              .hour(parsed.hour())
+              .minute(parsed.minute())
+              .second(parsed.second())
+              .millisecond(parsed.millisecond())
+          : parsed;
     }
     return null;
   };
@@ -437,13 +446,50 @@ function TimePickerCore(props: CoreProps) {
   const [edits, setEdits] = useState<(Dayjs | null | undefined)[]>([]);
   const [texts, setTexts] = useState<(string | null)[]>([null, null]);
   const [confirmed, setConfirmed] = useState([false, false]);
-  const [active, setActive] = useState(0);
+  const [activeIndex, setActive] = useState(0);
+  const active =
+    range && disabledFields[activeIndex] ? 1 - activeIndex : activeIndex;
+  const [source, setSource] = useState({ value, disabledFields, open });
+  const replaced = fields.some(
+    (i) => !Object.is(source.value?.[i]?.valueOf(), value?.[i]?.valueOf()),
+  );
+  const lockChanged = fields.some(
+    (i) => source.disabledFields[i] !== disabledFields[i],
+  );
+  if (source.open !== open || replaced || lockChanged) {
+    setSource({ value, disabledFields, open });
+    const closing = source.open && !open;
+    if (closing || replaced || lockChanged) {
+      const keep = (i: number) =>
+        !replaced &&
+        !disabledFields[i] &&
+        (!closing || (preserveInvalidOnBlur && edits[i] === null));
+      setEdits(edits.map((date, i) => (keep(i) ? date : undefined)));
+      setTexts(texts.map((text, i) => (keep(i) ? text : null)));
+      setConfirmed([false, false]);
+    }
+  }
+  if (allDisabled && innerOpen) setInnerOpen(false);
   const session = fields.map((index) =>
-    edits[index] === undefined ? (committed[index] ?? null) : edits[index],
+    disabledFields[index] || edits[index] === undefined
+      ? (committed[index] ?? null)
+      : edits[index],
   );
 
   const rootRef = useRef<HTMLDivElement>(null);
+  useNativeFormReset(
+    () => rootRef.current?.closest('form'),
+    () => {
+      if (value === undefined) setInnerValue(defaultValue);
+      setEdits([]);
+      setTexts([null, null]);
+      setConfirmed([false, false]);
+      setActive(0);
+      setInnerOpen(false);
+    },
+  );
   const popupRef = useRef<HTMLDivElement>(null);
+  const popupId = useId();
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const [resolvedDirection, directionRef] = useTaoDirection(directionProp);
   const mergedRootRef = useMemo(
@@ -459,14 +505,18 @@ function TimePickerCore(props: CoreProps) {
     },
   }));
 
-  const rulesFor = (index: number): TimeRules => {
+  const rulesFor = (
+    index: number,
+    date = session[index] ?? defaultOpenValue[index] ?? dayjs(),
+  ): TimeRules => {
     const other = 1 - index;
-    const date = session[index] ?? defaultOpenValue[index] ?? dayjs();
     const custom =
       disabledTime?.(
         date,
         index,
-        confirmed[other] ? (session[other] ?? undefined) : undefined,
+        confirmed[other] || disabledFields[other]
+          ? (session[other] ?? undefined)
+          : undefined,
       ) ?? {};
     return {
       use12Hours: columns.meridiem,
@@ -486,16 +536,42 @@ function TimePickerCore(props: CoreProps) {
 
   const setOpen = (next: boolean) => {
     if (next === open) return;
-    setEdits([]);
-    setConfirmed([false, false]);
     setInnerOpen(next);
     onOpenChange?.(next);
   };
 
-  const submit = (values: (Dayjs | null)[]) => {
-    let next = values;
-    if (range && order && next[0] && next[1] && next[0].isAfter(next[1]))
-      next = [next[1], next[0]];
+  const activeRules = rulesFor(active);
+  const validField = (index: number) => {
+    if (disabledFields[index]) return true;
+    const date = session[index];
+    if (!date) return allowEmpty[index] && !texts[index]?.trim();
+    return !isTimeDisabled(
+      date,
+      index === active ? activeRules : rulesFor(index),
+    );
+  };
+  const reverse =
+    range &&
+    order &&
+    session[0] &&
+    session[1] &&
+    session[0].isAfter(session[1]);
+  const ordered = reverse ? [session[1], session[0]] : session;
+  const canSubmit = () =>
+    fields.every(validField) &&
+    (!reverse ||
+      ordered.every(
+        (date, index) =>
+          !disabledFields[index] &&
+          date &&
+          !isTimeDisabled(date, rulesFor(index, date)),
+      ));
+  const canConfirm = (index: number) =>
+    range && !confirmed[1 - index] && !disabledFields[1 - index]
+      ? validField(index)
+      : canSubmit();
+
+  const submit = (next: (Dayjs | null)[]) => {
     setTexts([null, null]);
     if (value === undefined) setInnerValue(next);
     if (next.some((date, index) => !sameTime(date, committed[index] ?? null)))
@@ -504,24 +580,28 @@ function TimePickerCore(props: CoreProps) {
 
   const close = (reason: 'submit' | 'escape' | 'outside') => {
     if (!open) return;
-    if (reason === 'outside' && !needConfirm) {
-      if (session.every((date, index) => date || allowEmpty[index]))
-        submit(session);
-    } else if (reason !== 'submit' && !preserveInvalidOnBlur) {
+    if (reason === 'outside' && !needConfirm && canSubmit()) {
+      submit(ordered);
+    } else if (reason === 'escape') {
+      setEdits([]);
       setTexts([null, null]);
     }
     setOpen(false);
   };
 
-  const updateDraft = (index: number, date: Dayjs) => {
-    const next = [...session];
+  const updateDraft = (index: number, date: Dayjs | null) => {
+    const next = [...edits];
     next[index] = date;
     setEdits(next);
-    onDraftChange?.(next, next.map(formatTime), index);
+    if (date && onDraftChange) {
+      const values = [...session];
+      values[index] = date;
+      onDraftChange(values, values.map(formatTime), index);
+    }
   };
 
   const confirm = (index: number, fromOk = false) => {
-    if (!session[index] && !allowEmpty[index]) return;
+    if (!canConfirm(index)) return;
     if (fromOk) onConfirm?.(session);
     const other = 1 - index;
     if (range && !confirmed[other] && !disabledFields[other]) {
@@ -532,30 +612,28 @@ function TimePickerCore(props: CoreProps) {
       inputRefs.current[other]?.focus();
       return;
     }
-    submit(session);
+    submit(ordered);
     close('submit');
   };
 
-  const typed = (index: number) => {
-    const input = texts[index];
-    if (input == null || !input.trim()) return undefined;
-    const parsed = parseTime(input.trim());
-    return parsed && !isTimeDisabled(parsed, rulesFor(index)) ? parsed : null;
+  const handleBlur = (event: FocusEvent<HTMLElement>, index: number) => {
+    const next = event.relatedTarget;
+    if (next instanceof Node && popupRef.current?.contains(next)) return;
+    if (next instanceof Node && rootRef.current?.contains(next)) {
+      if (event.currentTarget === popupRef.current) return;
+    } else if (open) {
+      // Commit first so Form.Item validates the value that just left the field.
+      close('outside');
+    } else if (
+      texts[index] !== null &&
+      !(preserveInvalidOnBlur && edits[index] === null)
+    ) {
+      // A controlled popup may have rejected every request to open.
+      setTexts([null, null]);
+      setEdits([]);
+    }
+    onBlur?.(event, { range: range ? RANGE[index] : undefined });
   };
-
-  // Focus leaving both the field and the popup closes it. The check runs
-  // after focus settles, against the latest render.
-  const latestClose = useRef(close);
-  latestClose.current = close;
-  const checkFocusLeave = () =>
-    setTimeout(() => {
-      const target = document.activeElement;
-      if (
-        !rootRef.current?.contains(target) &&
-        !popupRef.current?.contains(target)
-      )
-        latestClose.current('outside');
-    });
 
   // ---- Appearance ----------------------------------------------------------
   const resolvedSize = size === 'middle' ? 'medium' : (size ?? config.size);
@@ -569,11 +647,11 @@ function TimePickerCore(props: CoreProps) {
   const showClear =
     allowClear !== false &&
     !clearConfig.disabled &&
+    !disabledFields.some((disabled, index) => disabled && committed[index]) &&
     !allDisabled &&
     committed.some(Boolean);
   const now = dayjs();
-  const activeRules = rulesFor(active);
-  const nowBlocked = isTimeDisabled(now, activeRules);
+  const nowBlocked = showNow && isTimeDisabled(now, rulesFor(active, now));
   const [side, align] =
     placement === 'topLeft'
       ? (['top', 'start'] as const)
@@ -601,7 +679,10 @@ function TimePickerCore(props: CoreProps) {
                 variant="bare"
                 disabled={nowBlocked}
                 onClick={() => {
-                  submit([now]);
+                  const current = dayjs();
+                  if (isTimeDisabled(current, rulesFor(active, current)))
+                    return;
+                  submit([current]);
                   close('submit');
                 }}
               >
@@ -611,7 +692,7 @@ function TimePickerCore(props: CoreProps) {
             {showOk && (
               <Button
                 size="small"
-                disabled={!session[active] && !allowEmpty[active]}
+                disabled={!canConfirm(active)}
                 onClick={() => confirm(active, true)}
               >
                 {lang?.ok ?? config.locale.ok}
@@ -637,7 +718,9 @@ function TimePickerCore(props: CoreProps) {
         meridiemLabels={meridiemLabels}
         cellRender={cellRender}
         onSelect={(date) => {
-          setTexts([null, null]);
+          setTexts(
+            texts.map((text, index) => (index === active ? null : text)),
+          );
           updateDraft(active, date);
         }}
         className={popupNames?.content}
@@ -651,7 +734,7 @@ function TimePickerCore(props: CoreProps) {
 
   const renderInput = (index: number) => {
     const disabled = disabledFields[index];
-    const fieldText = texts[index];
+    const fieldText = disabled ? null : texts[index];
     return (
       // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the free-text field keeps the textbox role while announcing and owning its popup state (Modal reads aria-expanded to leave Escape to it).
       <input
@@ -661,7 +744,9 @@ function TimePickerCore(props: CoreProps) {
         }}
         id={ids[index]}
         name={name}
-        autoFocus={index === 0 ? autoFocus : undefined}
+        autoFocus={
+          index === disabledFields.indexOf(false) ? autoFocus : undefined
+        }
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledby}
         aria-describedby={ariaDescribedby}
@@ -671,6 +756,7 @@ function TimePickerCore(props: CoreProps) {
         aria-busy={status === 'validating' || undefined}
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-controls={open ? popupId : undefined}
         autoComplete="off"
         data-tao-time-picker-input={range ? RANGE[index] : ''}
         data-tao-active={(range && open && active === index) || undefined}
@@ -689,19 +775,22 @@ function TimePickerCore(props: CoreProps) {
           setOpen(true);
           onFocus?.(event, { range: range ? RANGE[index] : undefined });
         }}
-        onBlur={(event) => {
-          onBlur?.(event, { range: range ? RANGE[index] : undefined });
-          checkFocusLeave();
-        }}
+        onBlur={(event) => handleBlur(event, index)}
         onChange={(event) => {
           const next = [...texts];
           next[index] = event.target.value;
           setTexts(next);
           setOpen(true);
           const input = event.target.value.trim();
-          const parsed = input ? parseTime(input) : null;
-          if (parsed && !isTimeDisabled(parsed, rulesFor(index)))
-            updateDraft(index, parsed);
+          const parsed = input
+            ? parseTime(input, committed[index] ?? defaultOpenValue[index])
+            : null;
+          updateDraft(
+            index,
+            parsed && !isTimeDisabled(parsed, rulesFor(index, parsed))
+              ? parsed
+              : null,
+          );
         }}
         onKeyDown={(event) => {
           onKeyDown?.(event);
@@ -710,9 +799,10 @@ function TimePickerCore(props: CoreProps) {
           if (event.key === 'Enter') {
             event.preventDefault();
             if (!open) setOpen(true);
-            else if (typed(index) !== null) confirm(index);
-          } else if (event.key === 'ArrowDown' && open) {
+            else confirm(index);
+          } else if (event.key === 'ArrowDown') {
             event.preventDefault();
+            if (!open) return setOpen(true);
             popupRef.current
               ?.querySelector<HTMLElement>('[role="option"][tabindex="0"]')
               ?.focus();
@@ -743,8 +833,7 @@ function TimePickerCore(props: CoreProps) {
       onClick={(event) => {
         rest.onClick?.(event);
         if (event.target instanceof HTMLInputElement || allDisabled) return;
-        const index = disabledFields[active] ? 1 - active : active;
-        inputRefs.current[index]?.focus();
+        inputRefs.current[active]?.focus();
       }}
       onMouseDown={(event) => {
         rest.onMouseDown?.(event);
@@ -793,6 +882,8 @@ function TimePickerCore(props: CoreProps) {
           onClick={(event) => {
             event.stopPropagation();
             submit(fields.map(() => null));
+            setEdits([]);
+            setConfirmed([false, false]);
             onClear?.();
           }}
         >
@@ -815,6 +906,7 @@ function TimePickerCore(props: CoreProps) {
         <TaoPortalScope asChild direction={resolvedDirection}>
           <Popover.Content
             ref={popupRef}
+            id={popupId}
             data-tao-time-popup=""
             side={side}
             align={align}
@@ -833,6 +925,15 @@ function TimePickerCore(props: CoreProps) {
             }}
             onInteractOutside={(event) => {
               event.preventDefault();
+              const original = event.detail.originalEvent;
+              // Focus moving out of either surface is already handled by blur.
+              if (
+                original.type === 'focusin' &&
+                original.relatedTarget instanceof Node &&
+                (rootRef.current?.contains(original.relatedTarget) ||
+                  popupRef.current?.contains(original.relatedTarget))
+              )
+                return;
               if (!rootRef.current?.contains(event.target as Node))
                 close('outside');
             }}
@@ -841,7 +942,7 @@ function TimePickerCore(props: CoreProps) {
               if (!(event.target as HTMLElement).closest('input, textarea'))
                 event.preventDefault();
             }}
-            onBlur={checkFocusLeave}
+            onBlur={(event) => handleBlur(event, active)}
           >
             {panelRender ? panelRender(panel) : panel}
           </Popover.Content>
@@ -952,8 +1053,13 @@ export const TimeRangePicker = forwardRef<
     },
     focus: (target) => {
       const options = typeof target === 'object' ? target : undefined;
-      const index = typeof target === 'number' ? target : (options?.index ?? 0);
-      handle.current?.inputs[index]?.focus(options);
+      const index = typeof target === 'number' ? target : options?.index;
+      const inputs = handle.current?.inputs;
+      const input =
+        index === undefined
+          ? inputs?.find((field) => field && !field.disabled)
+          : inputs?.[index];
+      input?.focus(options);
     },
     blur: () => {
       for (const input of handle.current?.inputs ?? []) input?.blur();

@@ -149,10 +149,11 @@ export function TimeColumns({
       })),
       selected: value ? Number(!isAM(value.hour())) : null,
       set: (index) => {
-        const current = base.hour();
-        if (index === 0 && !isAM(current)) return base.hour(current - 12);
-        if (index === 1 && isAM(current)) return base.hour(current + 12);
-        return base;
+        const half = allHours.filter(
+          (unit) => isAM(unit.value) === (index === 0),
+        );
+        const target = (base.hour() % 12) + index * 12;
+        return base.hour(enabled(half, target));
       },
     });
 

@@ -33,7 +33,9 @@ beforeEach(() => {
     .spyOn(HTMLCanvasElement.prototype, 'toDataURL')
     .mockReturnValue('data:image/png;base64,dGVzdA==');
 });
-afterEach(() => rstest.restoreAllMocks());
+afterEach(() => {
+  rstest.restoreAllMocks();
+});
 
 test('Watermark mark styles preserve unitless values and numeric lengths', () => {
   const { container } = render(

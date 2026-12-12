@@ -82,3 +82,16 @@ test('isThousandSepBeforeCursor: no when char before is digit', () => {
 test('isThousandSepBeforeCursor: no at position 0', () => {
   expect(isThousandSepBeforeCursor('1,234', 0, ',')).toBe(false);
 });
+
+test('astral digits use DOM offsets without splitting a digit', () => {
+  expect(countAnchored('𝟏𝟐', 4, '')).toBe(2);
+  expect(findCursorAt('𝟏𝟐', 1, '')).toBe(2);
+  expect(
+    reposition({
+      before: '1234',
+      beforeCursor: 2,
+      after: '𝟏,𝟐𝟑𝟒',
+      thousandsSeparator: ',',
+    }),
+  ).toBe(5);
+});
