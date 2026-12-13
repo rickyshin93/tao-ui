@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { useTaoDirection } from '../../provider/tao-context';
 import { useTaoConfig } from '../../provider/tao-provider';
-import { useBreakpoint } from '../../utils/breakpoint';
+import { useOptionalBreakpoint } from '../../utils/breakpoint';
 import { getScrollLeft } from '../../utils/scroll-left';
 import { cx } from '../../utils/semantic';
 import { typedKey } from '../../utils/typed-key';
@@ -112,19 +112,20 @@ export function Table<T extends TableRecord = Record<string, unknown>>({
       ? ctx.locale.messages.tableEmpty
       : emptyTextProp;
   const resolvedSize = size ?? ctx.size;
-  const screens = useBreakpoint();
+  const hasResponsiveColumns = columnsProp.some((col) => col.responsive);
+  const screens = useOptionalBreakpoint(hasResponsiveColumns);
   // Columns with a `responsive` list render only when one of its breakpoints
   // matches; filtering here keeps sorting/filtering/colgroup/fixed-shadow
   // logic downstream untouched.
   const columns = useMemo(
     () =>
-      columnsProp.some((col) => col.responsive)
+      hasResponsiveColumns
         ? columnsProp.filter(
             (col) =>
               !col.responsive || col.responsive.some((bp) => screens[bp]),
           )
         : columnsProp,
-    [columnsProp, screens],
+    [columnsProp, hasResponsiveColumns, screens],
   );
   // Inherit variant from provider, but treat the framework default `outlined`
   // as `modern` so a bare <Table> uses the modern table skin by default.

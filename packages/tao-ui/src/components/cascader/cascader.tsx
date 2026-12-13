@@ -54,7 +54,7 @@ import {
 import '../../theme/control.css';
 import '../tree-select/select-engine.css';
 import './cascader.css';
-import { useBreakpoint } from '../../utils/breakpoint';
+import { useXsBreakpoint } from '../../utils/breakpoint';
 import { useMobileTitle } from '../../utils/field-label';
 import { Button } from '../button/button';
 import { Drawer } from '../drawer/drawer';
@@ -227,6 +227,7 @@ export type CascaderAutoProps<
   | (CascaderProps<OptionType, ValueField, true> & { multiple: true });
 
 type Option = Record<string, unknown>;
+const EMPTY_OPTIONS: Option[] = [];
 
 function ExpandIcon() {
   return (
@@ -253,7 +254,7 @@ function useCascaderValue(
     () => fillCascaderFieldNames(props.fieldNames),
     [fieldsKey],
   );
-  const options = (props.options ?? []) as Option[];
+  const options = (props.options ?? EMPTY_OPTIONS) as Option[];
   const entities = useMemo(
     () => buildPathEntities(options, fields),
     [options, fields],
@@ -262,7 +263,10 @@ function useCascaderValue(
   const [innerPaths, setInnerPaths] = useState(() =>
     toRawPaths(props.defaultValue),
   );
-  const rawPaths = controlled ? toRawPaths(props.value) : innerPaths;
+  const rawPaths = useMemo(
+    () => (controlled ? toRawPaths(props.value) : innerPaths),
+    [controlled, props.value, innerPaths],
+  );
   const stateOf = (paths: SingleValueType[]) =>
     getCascaderValueState(
       paths,
@@ -371,8 +375,8 @@ function InternalCascader<
   const classes = resolveSemantic(classNames, resolvedProps);
   const semanticStyles = resolveSemantic(styles, resolvedProps);
   const renderPopup = popupRender ?? dropdownRender;
-  const screens = useBreakpoint();
-  const requestedMobile = mobile ?? screens.xs;
+  const xs = useXsBreakpoint(mobile === undefined);
+  const requestedMobile = mobile ?? xs;
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   if (disabled && internalOpen) setInternalOpen(false);
   const open = !disabled && (openProp ?? internalOpen);
@@ -432,7 +436,29 @@ function InternalCascader<
         menuPaths.splice(index, 0, path);
     });
   }
-  const state = model.stateOf(menuPaths);
+  const valueState = useMemo(
+    () =>
+      getCascaderValueState(
+        value,
+        options,
+        fields,
+        entities,
+        multiple,
+        model.checkStrictly,
+      ),
+    [value, options, fields, entities, multiple, model.checkStrictly],
+  );
+  const state =
+    menuPaths === value
+      ? valueState
+      : getCascaderValueState(
+          menuPaths,
+          options,
+          fields,
+          entities,
+          multiple,
+          model.checkStrictly,
+        );
 
   // ---- search ----
   const searchConfig = typeof showSearch === 'object' ? showSearch : {};
@@ -451,13 +477,41 @@ function InternalCascader<
     setPreviousOpen(open);
     if (!open) setInternalSearch('');
   }
-  const searchOptions = searchCascaderOptions(
-    searchValue,
-    options,
-    fields,
-    searchConfig as never,
-    'tao-cascader',
-    !!props.changeOnSelect || multiple,
+  const enableHalfPath = !!props.changeOnSelect || multiple;
+  const {
+    filter: searchFilter,
+    render: searchRender,
+    sort: searchSort,
+    limit: searchLimit,
+  } = searchConfig;
+  const searchOptions = useMemo(
+    () =>
+      open && searchValue
+        ? searchCascaderOptions(
+            searchValue,
+            options,
+            fields,
+            {
+              filter: searchFilter,
+              render: searchRender,
+              sort: searchSort,
+              limit: searchLimit,
+            } as never,
+            'tao-cascader',
+            enableHalfPath,
+          )
+        : EMPTY_OPTIONS,
+    [
+      open,
+      searchValue,
+      options,
+      fields,
+      searchFilter,
+      searchRender,
+      searchSort,
+      searchLimit,
+      enableHalfPath,
+    ],
   );
 
   // ---- open ----
@@ -484,7 +538,7 @@ function InternalCascader<
     else model.commit(next);
   };
 
-  const { checkedKeys, halfKeys } = keySets(state);
+  const { checkedKeys, halfKeys } = useMemo(() => keySets(state), [state]);
   const menus = useCascaderMenus({
     options,
     searchOptions,
@@ -517,37 +571,56 @@ function InternalCascader<
   });
 
   // ---- display ----
-  const displayPaths = getDisplayPaths(
-    model.stateOf(value),
+  const { pathByKey, displayValues } = useMemo(() => {
+    const displayPaths = getDisplayPaths(
+      valueState,
+      entities,
+      fields,
+      model.checkStrictly,
+      model.strategy,
+    );
+    const byKey = new Map<string, SingleValueType>();
+    const values: SelectEngineDisplayValue[] = displayPaths.map((path) => {
+      const key = toPathKey(path);
+      byKey.set(key, path);
+      const entity = entities.map.get(key);
+      const matchedNodes =
+        entity &&
+        entity.nodes.length === path.length &&
+        entity.nodes.every((node, i) => node[fields.value] === path[i])
+          ? entity.nodes
+          : null;
+      const resolvedOptions = matchedNodes
+        ? matchedNodes
+        : toPathOptions(path, options, fields).map((item) => item.option);
+      const labels = resolvedOptions.map(
+        (option, i) => (option?.[fields.label] as ReactNode) ?? path[i],
+      );
+      const isDisabled = multiple
+        ? !!entity &&
+          (entity.nodes.some((node) => node.disabled) ||
+            !!entity.node.disableCheckbox)
+        : !!resolvedOptions.at(-1)?.disabled;
+      return {
+        key,
+        value: path.join('__TAO_CASCADER_SPLIT__'),
+        label: displayRender
+          ? displayRender(labels as string[], resolvedOptions as OptionType[])
+          : defaultDisplayRender(labels, multiple),
+        disabled: isDisabled,
+      };
+    });
+    return { pathByKey: byKey, displayValues: values };
+  }, [
+    valueState,
     entities,
     fields,
     model.checkStrictly,
     model.strategy,
-  );
-  const pathByKey = new Map(
-    displayPaths.map((path) => [toPathKey(path), path]),
-  );
-  const displayValues: SelectEngineDisplayValue[] = displayPaths.map((path) => {
-    const pathOptions = toPathOptions(path, options, fields);
-    const labels = pathOptions.map(
-      ({ option, value: cell }) =>
-        (option?.[fields.label] as ReactNode) ?? cell,
-    );
-    const key = toPathKey(path);
-    return {
-      key,
-      value: path.join('__TAO_CASCADER_SPLIT__'),
-      label: displayRender
-        ? displayRender(
-            labels as string[],
-            pathOptions.map(({ option }) => option) as OptionType[],
-          )
-        : defaultDisplayRender(labels, multiple),
-      disabled: multiple
-        ? locked(path)
-        : !!pathOptions.at(-1)?.option?.disabled,
-    };
-  });
+    options,
+    multiple,
+    displayRender,
+  ]);
 
   const navigateMobile = (event: ReactKeyboardEvent<HTMLElement>) => {
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;

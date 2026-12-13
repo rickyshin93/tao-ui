@@ -54,3 +54,12 @@ test('localized group punctuation stays unambiguous and explicit decimal wins', 
   expect(format('1234.56', options)).toBe('١٢٣٤,٥٦');
   expect(parse('١٢٣٤,٥٦', options)).toBe('1234.56');
 });
+
+test('resolveNumberFormat caches locale metadata and separates undefined from explicit en-US', () => {
+  const first = resolveNumberFormat('en-US');
+  const second = resolveNumberFormat('en-US');
+  expect(second).toBe(first);
+  expect(first.allowAsciiDecimal).toBe(true);
+  expect(resolveNumberFormat(undefined).allowAsciiDecimal).toBe(false);
+  expect(normalizeDigits('2026-11-06 12:30', first)).toBe('2026-11-06 12:30');
+});

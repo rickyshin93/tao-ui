@@ -1,6 +1,8 @@
 import { afterEach, expect, test } from '@rstest/core';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
+import { Select } from '../../src/components/select/select';
+import { Table } from '../../src/components/table/table';
 import {
   resolveResponsiveValue,
   useBreakpoint,
@@ -107,4 +109,101 @@ test('returns undefined when no entry matches', () => {
     undefined,
   );
   expect(resolveResponsiveValue({ md: 640 }, { xs: true })).toBeUndefined();
+});
+
+test('useIsMobile, Table without responsive columns and Select skip non-xs breakpoint resizes', () => {
+  let width = 600;
+  const listeners = new Set<() => void>();
+  const origMatchMedia = window.matchMedia;
+  const evalQuery = (query: string) => {
+    const min = /\(min-width:\s*(\d+)px\)/.exec(query);
+    const max = /\(max-width:\s*(\d+)px\)/.exec(query);
+    return (
+      (min ? width >= Number(min[1]) : true) &&
+      (max ? width <= Number(max[1]) : true)
+    );
+  };
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    value: (query: string): MediaQueryList =>
+      ({
+        get matches() {
+          return evalQuery(query);
+        },
+        media: query,
+        onchange: null,
+        addEventListener: (_type: string, fn: () => void) => {
+          listeners.add(fn);
+        },
+        removeEventListener: (_type: string, fn: () => void) => {
+          listeners.delete(fn);
+        },
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => true,
+      }) as unknown as MediaQueryList,
+  });
+
+  let mobileRenders = 0;
+  let tableCellRenders = 0;
+  let selectTagRenders = 0;
+  function Counter() {
+    mobileRenders += 1;
+    return <span>{useIsMobile() ? 'mobile' : 'desktop'}</span>;
+  }
+  const cols = [
+    {
+      title: 'Name',
+      dataIndex: 'name' as const,
+      render: (value: unknown) => {
+        tableCellRenders += 1;
+        return String(value);
+      },
+    },
+  ];
+  const rows = [{ id: '1', name: 'Row' }];
+  const options = [{ value: 'a', label: 'A' }];
+
+  try {
+    render(
+      <>
+        <Counter />
+        <Table columns={cols} dataSource={rows} rowKey="id" />
+        <Select
+          mode="multiple"
+          options={options}
+          defaultValue={['a']}
+          tagRender={(tagProps) => {
+            selectTagRenders += 1;
+            return <span>{tagProps.label}</span>;
+          }}
+        />
+      </>,
+    );
+    const initialMobile = mobileRenders;
+    const initialTable = tableCellRenders;
+    const initialSelect = selectTagRenders;
+
+    for (const nextWidth of [800, 1024, 1280, 1680, 1960]) {
+      act(() => {
+        width = nextWidth;
+        for (const fn of listeners) fn();
+      });
+    }
+    expect(mobileRenders).toBe(initialMobile);
+    expect(tableCellRenders).toBe(initialTable);
+    expect(selectTagRenders).toBe(initialSelect);
+
+    act(() => {
+      width = 400;
+      for (const fn of listeners) fn();
+    });
+    expect(mobileRenders).toBeGreaterThan(initialMobile);
+    expect(tableCellRenders).toBe(initialTable);
+  } finally {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: origMatchMedia,
+    });
+  }
 });

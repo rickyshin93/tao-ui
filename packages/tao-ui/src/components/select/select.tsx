@@ -33,7 +33,7 @@ import { SelectTags } from './select-tags';
 import { useSelectSelection } from './use-select-selection';
 import '../../theme/control.css';
 import './select.css';
-import { useBreakpoint } from '../../utils/breakpoint';
+import { useXsBreakpoint } from '../../utils/breakpoint';
 import type {
   SelectOption,
   SelectPlacement,
@@ -120,8 +120,8 @@ export const Select = forwardRef(function Select(
   const resolvedSize = size ?? ctx.size;
   const resolvedVariant = variant ?? ctx.variant;
   const resolvedDisabled = disabled ?? ctx.disabled;
-  const screens = useBreakpoint();
-  const requestedMobile = mobile ?? screens.xs;
+  const xs = useXsBreakpoint(mobile === undefined);
+  const requestedMobile = mobile ?? xs;
   const isOpenControlled = openProp !== undefined;
   const [openInternal, setOpenInternal] = useState(defaultOpen ?? false);
   const requestedOpen = isOpenControlled ? openProp : openInternal;

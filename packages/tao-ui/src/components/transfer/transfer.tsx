@@ -26,6 +26,9 @@ import './transfer.css';
 
 export type * from './transfer-types';
 
+const EMPTY_DATA: never[] = [];
+const EMPTY_KEYS: TransferKey[] = [];
+
 function TransferRoot<T extends TransferItem>(
   props: TransferProps<T>,
   ref: Ref<TransferRef>,
@@ -40,8 +43,8 @@ function TransferRoot<T extends TransferItem>(
     listStyle,
     operationStyle,
     disabled,
-    dataSource = [],
-    targetKeys = [],
+    dataSource = EMPTY_DATA as T[],
+    targetKeys = EMPTY_KEYS,
     selectedKeys,
     render,
     onChange,
@@ -105,20 +108,44 @@ function TransferRoot<T extends TransferItem>(
   useImperativeHandle(ref, () => ({ nativeElement: root.current! }));
   const [internalSelected, setSelected] = useState<TransferKey[]>([]);
   const selected = selectedKeys ?? internalSelected;
-  const records = dataSource.map((record) => {
-    const key = rowKey ? rowKey(record) : record.key;
-    if (key == null)
-      throw new Error('Transfer records require a key or a rowKey getter.');
-    return rowKey ? { ...record, key } : (record as KeyWise<T>);
-  });
-  const targetSet = new Set(targetKeys);
-  const recordMap = new Map(records.map((record) => [record.key, record]));
-  const source = records.filter((record) => !targetSet.has(record.key));
-  const target = targetKeys
-    .map((key) => recordMap.get(key))
-    .filter((record): record is KeyWise<T> => !!record);
-  const sourceSelected = selected.filter((key) => !targetSet.has(key));
-  const targetSelected = selected.filter((key) => targetSet.has(key));
+  const records = useMemo(
+    () =>
+      dataSource.map((record) => {
+        const key = rowKey ? rowKey(record) : record.key;
+        if (key == null)
+          throw new Error('Transfer records require a key or a rowKey getter.');
+        return rowKey ? { ...record, key } : (record as KeyWise<T>);
+      }),
+    [dataSource, rowKey],
+  );
+  const targetSet = useMemo(() => new Set(targetKeys), [targetKeys]);
+  const recordMap = useMemo(
+    () => new Map(records.map((record) => [record.key, record])),
+    [records],
+  );
+  const source = useMemo(
+    () => records.filter((record) => !targetSet.has(record.key)),
+    [records, targetSet],
+  );
+  const target = useMemo(
+    () =>
+      targetKeys
+        .map((key) => recordMap.get(key))
+        .filter((record): record is KeyWise<T> => !!record),
+    [targetKeys, recordMap],
+  );
+  const { sourceSelected, targetSelected } = useMemo(() => {
+    const left: TransferKey[] = [];
+    const right: TransferKey[] = [];
+    for (const key of selected) {
+      if (targetSet.has(key)) right.push(key);
+      else left.push(key);
+    }
+    return {
+      sourceSelected: left.length ? left : EMPTY_KEYS,
+      targetSelected: right.length ? right : EMPTY_KEYS,
+    };
+  }, [selected, targetSet]);
   const lastSelection = useRef<
     Partial<
       Record<TransferDirection, { key: TransferKey; keys: TransferKey[] }>

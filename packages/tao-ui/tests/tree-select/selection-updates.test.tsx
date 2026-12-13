@@ -207,3 +207,40 @@ test('a local disabled override enables both the TreeSelect input and its tree',
   fireEvent.click(screen.getByText('Alpha'));
   expect(change.mock.calls[0]?.[0]).toBe('a');
 });
+
+test('closed TreeSelect rerenders reuse memoized checked display values', () => {
+  const treeData = [
+    {
+      value: 'p',
+      title: 'Parent',
+      children: [
+        { value: 'c1', title: 'Child 1' },
+        { value: 'c2', title: 'Child 2' },
+      ],
+    },
+  ];
+  const value = ['c1', 'c2'];
+  const treeTitleRender = rs.fn((node: { title?: string }) => node.title);
+  const { rerender } = render(
+    <TreeSelect
+      treeData={treeData}
+      treeCheckable
+      multiple
+      value={value}
+      treeTitleRender={treeTitleRender}
+      placeholder="p1"
+    />,
+  );
+  expect(treeTitleRender).toHaveBeenCalledTimes(2);
+  rerender(
+    <TreeSelect
+      treeData={treeData}
+      treeCheckable
+      multiple
+      value={value}
+      treeTitleRender={treeTitleRender}
+      placeholder="p2"
+    />,
+  );
+  expect(treeTitleRender).toHaveBeenCalledTimes(2);
+});

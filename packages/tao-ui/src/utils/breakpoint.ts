@@ -112,6 +112,24 @@ function getServerSnapshot(): TaoBreakpointMap {
   return EMPTY_SCREENS;
 }
 
+const noopSubscribe = () => () => {};
+
+function getIsMobileSnapshot(): boolean {
+  return cachedScreens.xs === true;
+}
+
+function getIsMobileServerSnapshot(): boolean {
+  return false;
+}
+
+function getXsSnapshot(): boolean | undefined {
+  return cachedScreens.xs;
+}
+
+function getXsServerSnapshot(): boolean | undefined {
+  return undefined;
+}
+
 /**
  * Current breakpoint matches, e.g. `{ sm: true, md: true }` at 800px.
  *
@@ -122,9 +140,31 @@ export function useBreakpoint(): TaoBreakpointMap {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
+/** Subscribes to breakpoints only when `enabled` is true. */
+export function useOptionalBreakpoint(enabled: boolean): TaoBreakpointMap {
+  return useSyncExternalStore(
+    enabled ? subscribe : noopSubscribe,
+    enabled ? getSnapshot : getServerSnapshot,
+    getServerSnapshot,
+  );
+}
+
 /** True below the `sm` breakpoint (< 576px, i.e. phones). */
 export function useIsMobile(): boolean {
-  return useBreakpoint().xs === true;
+  return useSyncExternalStore(
+    subscribe,
+    getIsMobileSnapshot,
+    getIsMobileServerSnapshot,
+  );
+}
+
+/** `xs` breakpoint match (`undefined` before mount); ignores larger breakpoints. */
+export function useXsBreakpoint(enabled = true): boolean | undefined {
+  return useSyncExternalStore(
+    enabled ? subscribe : noopSubscribe,
+    enabled ? getXsSnapshot : getXsServerSnapshot,
+    getXsServerSnapshot,
+  );
 }
 
 /**

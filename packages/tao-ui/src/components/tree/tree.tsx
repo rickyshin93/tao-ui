@@ -321,14 +321,16 @@ function sameKeys(a: readonly Key[], b: readonly Key[]) {
   return a.length === b.length && a.every((key, i) => key === b[i]);
 }
 
+const EMPTY_KEYS: Key[] = [];
+
 function parseChecked(
   value: TreeProps['checkedKeys'],
 ): { checked: Key[]; halfChecked: Key[] } | null {
-  if (Array.isArray(value)) return { checked: value, halfChecked: [] };
+  if (Array.isArray(value)) return { checked: value, halfChecked: EMPTY_KEYS };
   if (value && typeof value === 'object')
     return {
-      checked: value.checked ?? [],
-      halfChecked: value.halfChecked ?? [],
+      checked: value.checked ?? EMPTY_KEYS,
+      halfChecked: value.halfChecked ?? EMPTY_KEYS,
     };
   return null;
 }
@@ -460,6 +462,10 @@ export const TreeView = forwardRef(function TreeView(
   const expandedKeys = expandedControlled
     ? syncedExpanded.value
     : innerExpanded;
+  const expandedKeySet = useMemo(
+    () => new Set(expandedKeys.map(String)),
+    [expandedKeys],
+  );
 
   // ---- selected ----
   const [innerSelected, setInnerSelected] = useState<Key[]>(
@@ -479,25 +485,44 @@ export const TreeView = forwardRef(function TreeView(
   const [innerChecked, setInnerChecked] = useState(
     () =>
       parseChecked(props.defaultCheckedKeys) ?? {
-        checked: [],
-        halfChecked: [],
+        checked: EMPTY_KEYS,
+        halfChecked: EMPTY_KEYS,
       },
   );
   const checkedSource = parseChecked(props.checkedKeys) ?? innerChecked;
+  const checkedInput = checkedSource.checked;
+  const halfCheckedInput = checkedSource.halfChecked;
   const { checkedKeys, halfCheckedKeys } = useMemo(() => {
-    if (!checkable) return { checkedKeys: [], halfCheckedKeys: [] };
+    if (!checkable)
+      return { checkedKeys: EMPTY_KEYS, halfCheckedKeys: EMPTY_KEYS };
     if (checkStrictly)
       return {
-        checkedKeys: checkedSource.checked,
-        halfCheckedKeys: checkedSource.halfChecked,
+        checkedKeys: checkedInput,
+        halfCheckedKeys: halfCheckedInput,
       };
-    return conductCheck(checkedSource.checked, true, entities);
-  }, [checkable, checkStrictly, checkedSource, entities]);
+    return conductCheck(checkedInput, true, entities);
+  }, [checkable, checkStrictly, checkedInput, halfCheckedInput, entities]);
+  const checkedKeySet = useMemo(
+    () => new Set(checkedKeys.map(String)),
+    [checkedKeys],
+  );
+  const halfCheckedKeySet = useMemo(
+    () => new Set(halfCheckedKeys.map(String)),
+    [halfCheckedKeys],
+  );
 
   // ---- loading ----
   const [innerLoaded, setInnerLoaded] = useState<Key[]>([]);
   const loadedKeys = props.loadedKeys ?? innerLoaded;
+  const loadedKeySet = useMemo(
+    () => new Set(loadedKeys.map(String)),
+    [loadedKeys],
+  );
   const [loadingKeys, setLoadingKeys] = useState<Key[]>([]);
+  const loadingKeySet = useMemo(
+    () => new Set(loadingKeys.map(String)),
+    [loadingKeys],
+  );
   const loadingRef = useRef(new Set<string>());
   const loadedRef = useCommittedRef(loadedKeys);
 
@@ -519,30 +544,31 @@ export const TreeView = forwardRef(function TreeView(
   );
 
   // ---- node state ----
+  const dropKeyId = drop ? String(drop.key) : null;
+  const activeKeyId = activeKey !== null ? String(activeKey) : null;
   const nodeProps = (entity: TreeEntity<AnyNode>): TreeNodeProps => {
     const { key, node } = entity;
+    const id = String(key);
     const hasChildren = !!getNodeChildren(node, fieldNames)?.length;
-    const loaded = hasKey(loadedKeys, key);
+    const loaded = loadedKeySet.has(id);
     const title = getNodeTitle(node, fieldNames) as TreeNodeProps['title'];
+    const isDropTarget = dropKeyId !== null && dropKeyId === id;
     return {
       ...(node as unknown as TreeNodeProps),
       eventKey: key,
       title,
       data: node as unknown as DataNode,
-      expanded: hasKey(expandedKeys, key),
-      selected: selectedKeySet.has(String(key)),
-      checked: hasKey(checkedKeys, key),
-      halfChecked: hasKey(halfCheckedKeys, key),
+      expanded: expandedKeySet.has(id),
+      selected: selectedKeySet.has(id),
+      checked: checkedKeySet.has(id),
+      halfChecked: halfCheckedKeySet.has(id),
       loaded,
-      loading: hasKey(loadingKeys, key),
-      dragOver:
-        !!drop && String(drop.key) === String(key) && drop.position === 0,
-      dragOverGapTop:
-        !!drop && String(drop.key) === String(key) && drop.position === -1,
-      dragOverGapBottom:
-        !!drop && String(drop.key) === String(key) && drop.position === 1,
+      loading: loadingKeySet.has(id),
+      dragOver: isDropTarget && drop!.position === 0,
+      dragOverGapTop: isDropTarget && drop!.position === -1,
+      dragOverGapBottom: isDropTarget && drop!.position === 1,
       pos: entity.pos,
-      active: activeKey !== null && String(activeKey) === String(key),
+      active: activeKeyId !== null && activeKeyId === id,
       isLeaf: isLeafNode(node.isLeaf, loadData, hasChildren, loaded),
       disabled:
         disabled || !!node.disabled || !!internals?.isNodeDisabled?.(node),
@@ -616,8 +642,8 @@ export const TreeView = forwardRef(function TreeView(
   ) => {
     if (disabled) return;
     const key = entity.key;
-    const target = !hasKey(expandedKeys, key);
-    const next = target ? arrAdd(expandedKeys, key) : arrDel(expandedKeys, key);
+    const target = !expandedKeySet.has(String(key));
+    const next = target ? [...expandedKeys, key] : arrDel(expandedKeys, key);
     setExpanded(next);
     props.onExpand?.([...next], {
       node: eventNode(entity),
@@ -952,12 +978,14 @@ export const TreeView = forwardRef(function TreeView(
     dragRef.current = null;
     setDrag(null);
   };
+  const isDragging = !!drag;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cleanDrag only writes to refs and state setters.
   useEffect(() => {
-    if (!drag) return;
+    if (!isDragging) return;
     const end = () => cleanDrag();
     window.addEventListener('dragend', end);
     return () => window.removeEventListener('dragend', end);
-  });
+  }, [isDragging]);
   useEffect(() => () => clearTimeout(expandTimer.current), []);
 
   const computeDrop = (
@@ -1415,9 +1443,15 @@ export const TreeView = forwardRef(function TreeView(
             !disabled &&
             activeKey === null
           ) {
-            const visibleSelected = selectedKeys.find((key) =>
-              flattenNodes.some((row) => String(row.key) === String(key)),
-            );
+            let visibleSelected: Key | undefined;
+            if (selectedKeys.length) {
+              const visibleKeys = new Set(
+                flattenNodes.map((row) => String(row.key)),
+              );
+              visibleSelected = selectedKeys.find((key) =>
+                visibleKeys.has(String(key)),
+              );
+            }
             changeActive(visibleSelected ?? flattenNodes[0]?.key ?? null);
           }
           props.onFocus?.(event);

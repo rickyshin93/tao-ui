@@ -7,6 +7,16 @@ description: Version history for @rockshin/tao-ui, including CSS imports, browse
 
 User-facing changes for `@rockshin/tao-ui`, listed by release. Dates use UTC+8.
 
+## 0.3.2
+
+2026-12-13
+
+- Speed up rendering and lookup in Tree, Transfer, Cascader, TreeSelect and Menu, including large lists and selected-key checks.
+- Cache `Intl.NumberFormat` instances used for number and percent formatting, and reuse parsed locale data in number inputs.
+- Narrow breakpoint subscriptions so `useIsMobile`, Table, Select and Cascader only update for the breakpoints they use.
+
+[Compare changes](https://github.com/rickyshin93/tao-ui/compare/v0.3.1...v0.3.2)
+
 ## 0.3.1
 
 2026-12-13

@@ -7,6 +7,16 @@ description: 查看 @rockshin/tao-ui 各版本的更新，包括样式导入、�
 
 按版本记录 `@rockshin/tao-ui` 的用户可见变更。日期使用 UTC+8。
 
+## 0.3.2
+
+2026-12-13
+
+- 优化 Tree、Transfer、Cascader、TreeSelect 和 Menu 的渲染与查找性能，大列表和已选键判断更快。
+- 缓存数字与百分比格式化使用的 `Intl.NumberFormat` 实例，数字输入复用语言环境解析结果。
+- 收窄断点订阅范围，`useIsMobile`、Table、Select 和 Cascader 只在关心的断点变化时更新。
+
+[查看版本差异](https://github.com/rickyshin93/tao-ui/compare/v0.3.1...v0.3.2)
+
 ## 0.3.1
 
 2026-12-13

@@ -260,3 +260,40 @@ test('searching identical leaf values under different parents keeps one active r
   expect(item('A / City')).not.toHaveAttribute('data-tao-active');
   expect(input).toHaveAttribute('aria-activedescendant', result.id);
 });
+
+test('closed Cascader rerenders reuse memoized display values and skip optionRender', () => {
+  const options = [
+    {
+      value: 'a',
+      label: 'A',
+      children: [{ value: 'a1', label: 'A1' }],
+    },
+  ];
+  const value = [['a', 'a1']];
+  const displayRender = rstest.fn((labels: string[]) => labels.join(' / '));
+  const optionRender = rstest.fn((option: { label?: string }) => option.label);
+  const { rerender } = render(
+    <Cascader
+      options={options}
+      multiple
+      value={value}
+      displayRender={displayRender}
+      optionRender={optionRender}
+      placeholder="p1"
+    />,
+  );
+  expect(displayRender).toHaveBeenCalledTimes(1);
+  expect(optionRender).toHaveBeenCalledTimes(0);
+  rerender(
+    <Cascader
+      options={options}
+      multiple
+      value={value}
+      displayRender={displayRender}
+      optionRender={optionRender}
+      placeholder="p2"
+    />,
+  );
+  expect(displayRender).toHaveBeenCalledTimes(1);
+  expect(optionRender).toHaveBeenCalledTimes(0);
+});

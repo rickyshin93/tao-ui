@@ -282,3 +282,35 @@ test('a virtual tree only references an active descendant while its row is mount
   fireEvent.scroll(tree, { target: { scrollTop: 0 } });
   expect(tree).toHaveAttribute('aria-activedescendant', active);
 });
+
+test('controlled checkedKeys updates recompute conducted parent check state', () => {
+  const data = [
+    {
+      key: 'p',
+      title: 'Parent',
+      children: [
+        { key: 'c1', title: 'Child 1' },
+        { key: 'c2', title: 'Child 2' },
+      ],
+    },
+  ];
+  const { rerender } = render(
+    <Tree
+      treeData={data}
+      checkable
+      defaultExpandAll
+      checkedKeys={['c1']}
+    />,
+  );
+  const parentCheckbox = screen.getByRole('checkbox', { name: 'Parent' });
+  expect(parentCheckbox).toHaveAttribute('aria-checked', 'mixed');
+  rerender(
+    <Tree
+      treeData={data}
+      checkable
+      defaultExpandAll
+      checkedKeys={['c1', 'c2']}
+    />,
+  );
+  expect(parentCheckbox).toHaveAttribute('aria-checked', 'true');
+});

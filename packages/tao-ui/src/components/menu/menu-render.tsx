@@ -3,6 +3,7 @@ import {
   type ReactNode,
   useCallback,
   useId,
+  useMemo,
   useState,
 } from 'react';
 import type { TaoSize } from '../../provider/tao-context';
@@ -105,6 +106,7 @@ export interface RenderCtx {
   onAction: (item: MenuItemType) => void;
   /** Multi-select: current keys + toggler. */
   selectedKeys: string[];
+  selectedKeySet?: ReadonlySet<string>;
   multiple: boolean;
   selectable: boolean;
   onToggle: (key: string) => void;
@@ -322,7 +324,11 @@ export function renderMenuItems(items: MenuItem[], ctx: RenderCtx): ReactNode {
             key={item.key}
             disabled={item.disabled}
             textValue={textValue}
-            checked={ctx.selectedKeys.includes(item.key)}
+            checked={
+              ctx.selectedKeySet
+                ? ctx.selectedKeySet.has(item.key)
+                : ctx.selectedKeys.includes(item.key)
+            }
             // Keep the menu open so several items can be checked in one visit.
             onSelect={(event: Event) => event.preventDefault()}
             onCheckedChange={() => {
@@ -434,6 +440,7 @@ export function useMenuController(
   const selectedKeys = isSelControlled
     ? (menu.selectedKeys ?? [])
     : selInternal;
+  const selectedKeySet = useMemo(() => new Set(selectedKeys), [selectedKeys]);
 
   const commitSel = useCallback(
     (next: string[], changedKey: string) => {
@@ -472,6 +479,7 @@ export function useMenuController(
     styles: semantic.styles,
     onAction,
     selectedKeys,
+    selectedKeySet,
     multiple,
     selectable,
     onToggle: toggleKey,

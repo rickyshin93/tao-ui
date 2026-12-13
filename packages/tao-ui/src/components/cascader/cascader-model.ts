@@ -126,24 +126,33 @@ export interface CascaderValueState {
 
 export function getCascaderValueState(
   rawPaths: readonly SingleValueType[],
-  options: readonly Option[],
+  _options: readonly Option[],
   fields: FilledCascaderFieldNames,
   entities: TreeEntities<Option>,
   multiple: boolean,
   checkStrictly: boolean,
 ): CascaderValueState {
   const exists: SingleValueType[] = [];
+  const existKeys: string[] = [];
   const missing: SingleValueType[] = [];
   for (const path of rawPaths) {
-    (toPathOptions(path, options, fields).every((item) => item.option)
-      ? exists
-      : missing
-    ).push(path);
+    const key = toPathKey(path);
+    const entity = entities.map.get(key);
+    const found =
+      !!entity &&
+      entity.nodes.length === path.length &&
+      entity.nodes.every((node, i) => node[fields.value] === path[i]);
+    if (found) {
+      exists.push(path);
+      existKeys.push(key);
+    } else {
+      missing.push(path);
+    }
   }
   if (!multiple || !rawPaths.length || checkStrictly)
     return { checked: exists, half: [], missing };
   const { checkedKeys, halfCheckedKeys } = conductCheck(
-    exists.map(toPathKey),
+    existKeys,
     true,
     entities,
   );
@@ -251,11 +260,12 @@ export function searchCascaderOptions(
 ): Option[] {
   if (!search) return [];
   const fieldNames = { ...fields } as never;
+  const lowerSearch = search.toLowerCase();
   const filter =
     config.filter ??
-    ((text: string, path: Option[]) =>
+    ((_text: string, path: Option[]) =>
       path.some((option) =>
-        String(option[fields.label]).toLowerCase().includes(text.toLowerCase()),
+        String(option[fields.label]).toLowerCase().includes(lowerSearch),
       ));
   const render =
     config.render ??

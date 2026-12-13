@@ -38,7 +38,6 @@ import {
   formatStrategyKeys,
   getEntity,
   getNodeChildren,
-  hasKey,
   isCheckDisabled,
   type TreeEntity,
 } from '../tree/tree-model';
@@ -426,65 +425,108 @@ function InternalTreeSelect<
     (value: unknown) => getEntity(entities, value as Key),
     [entities],
   );
-  const nodeValue = (entity: TreeEntity<Node>) =>
-    (entity.node[valueField] as SafeKey | undefined) ?? (entity.key as SafeKey);
+  const nodeValue = useCallback(
+    (entity: TreeEntity<Node>) =>
+      (entity.node[valueField] as SafeKey | undefined) ??
+      (entity.key as SafeKey),
+    [valueField],
+  );
 
-  const getLabel = (node: Node): ReactNode => {
-    const fields = treeNodeLabelProp
-      ? [treeNodeLabelProp]
-      : treeFieldNames._title;
-    for (const field of fields) {
-      const label = node[field];
-      if (label !== undefined)
-        return typeof label === 'function' ? label(node) : (label as ReactNode);
-    }
-    return undefined;
-  };
+  const getLabel = useCallback(
+    (node: Node): ReactNode => {
+      const fields = treeNodeLabelProp
+        ? [treeNodeLabelProp]
+        : treeFieldNames._title;
+      for (const field of fields) {
+        const label = node[field];
+        if (label !== undefined)
+          return typeof label === 'function'
+            ? label(node)
+            : (label as ReactNode);
+      }
+      return undefined;
+    },
+    [treeNodeLabelProp, treeFieldNames._title],
+  );
 
   // ---- value ----
   const isControlled = 'value' in props;
   const [innerValue, setInnerValue] = useState<Labeled[]>(() =>
     toLabeledValues(props.defaultValue),
   );
-  const mixedValues = isControlled ? toLabeledValues(props.value) : innerValue;
-  const fullValues = mixedValues.filter((item) => !item.halfChecked);
-  const halfValues = mixedValues.filter((item) => item.halfChecked);
-  const rawValues = fullValues.map((item) => item.value as SafeKey);
+  const mixedValues = useMemo(
+    () => (isControlled ? toLabeledValues(props.value) : innerValue),
+    [isControlled, props.value, innerValue],
+  );
+  const { fullValues, halfValues, rawValues } = useMemo(() => {
+    const full: Labeled[] = [];
+    const half: Labeled[] = [];
+    const raw: SafeKey[] = [];
+    for (const item of mixedValues) {
+      if (item.halfChecked) half.push(item);
+      else {
+        full.push(item);
+        raw.push(item.value as SafeKey);
+      }
+    }
+    return { fullValues: full, halfValues: half, rawValues: raw };
+  }, [mixedValues]);
 
-  const [checkedValues, halfCheckedValues] = (() => {
-    const checked = fullValues.map((item) => item.value as SafeKey);
+  const [checkedValues, halfCheckedValues] = useMemo(() => {
     const half = halfValues.map((item) => item.value as SafeKey);
-    const missing = checked.filter((value) => !entityOf(value));
-    if (!conduction) return [checked, half];
-    const result = conductCheck(checked, true, entities);
+    if (!conduction) return [rawValues, half];
+    const missing = rawValues.filter((value) => !entityOf(value));
+    const result = conductCheck(rawValues, true, entities);
     return [
       [...new Set([...missing, ...(result.checkedKeys as SafeKey[])])],
       result.halfCheckedKeys as SafeKey[],
     ];
-  })();
+  }, [rawValues, halfValues, conduction, entityOf, entities]);
+  const checkedValueSet = useMemo(
+    () => new Set(checkedValues.map(String)),
+    [checkedValues],
+  );
+  const checkedKeysProp = useMemo(
+    () => ({ checked: checkedValues, halfChecked: halfCheckedValues }),
+    [checkedValues, halfCheckedValues],
+  );
 
-  const selectionLabels = mergedLabelInValue
-    ? new Map(fullValues.map((item) => [item.value, item.label]))
-    : undefined;
-  const toDisplay = (draft: Labeled[]): Labeled[] =>
-    draft.map((item) => {
-      let label = item.label ?? selectionLabels?.get(item.value);
-      const entity = entityOf(item.value);
-      if (entity) {
-        label = treeTitleRender
-          ? treeTitleRender(entity.node as OptionType)
-          : (label ?? getLabel(entity.node));
-      } else if (label === undefined) {
-        label = mixedValues.find((value) => value.value === item.value)?.label;
-      }
-      return {
-        label,
-        value: item.value,
-        halfChecked: item.halfChecked,
-      };
-    });
+  const selectionLabels = useMemo(
+    () =>
+      mergedLabelInValue
+        ? new Map(fullValues.map((item) => [item.value, item.label]))
+        : undefined,
+    [mergedLabelInValue, fullValues],
+  );
+  const mixedLabelMap = useMemo(() => {
+    const map = new Map<SafeKey | undefined, ReactNode>();
+    for (const item of mixedValues) {
+      if (!map.has(item.value)) map.set(item.value, item.label);
+    }
+    return map;
+  }, [mixedValues]);
+  const toDisplay = useCallback(
+    (draft: Labeled[]): Labeled[] =>
+      draft.map((item) => {
+        let label = item.label ?? selectionLabels?.get(item.value);
+        const entity = entityOf(item.value);
+        if (entity) {
+          label = treeTitleRender
+            ? treeTitleRender(entity.node as OptionType)
+            : (label ?? getLabel(entity.node));
+        } else if (label === undefined) {
+          label = mixedLabelMap.get(item.value);
+        }
+        return {
+          label,
+          value: item.value,
+          halfChecked: item.halfChecked,
+        };
+      }),
+    [selectionLabels, entityOf, treeTitleRender, getLabel, mixedLabelMap],
+  );
 
-  const displayValues = ((): SelectEngineDisplayValue[] => {
+  const displayValues = useMemo((): SelectEngineDisplayValue[] => {
     const keys = formatStrategyKeys(checkedValues, strategy, entities);
     const values = keys.map((key) => {
       const entity = entityOf(key);
@@ -506,7 +548,16 @@ function InternalTreeSelect<
         ? isCheckDisabled(entityOf(item.value)?.node)
         : !!entityOf(item.value)?.node.disabled,
     }));
-  })();
+  }, [
+    checkedValues,
+    strategy,
+    entities,
+    entityOf,
+    nodeValue,
+    toDisplay,
+    isMultiple,
+    checkable,
+  ]);
 
   const mergedMaxCount =
     isMultiple &&
@@ -550,7 +601,10 @@ function InternalTreeSelect<
     )
       return false;
     const remainingHalf = treeCheckStrictly
-      ? halfValues.filter((item) => !nextRaw.includes(item.value!))
+      ? (() => {
+          const nextRawSet = new Set(nextRaw);
+          return halfValues.filter((item) => !nextRawSet.has(item.value!));
+        })()
       : [];
     if (!isControlled) {
       setInnerValue([
@@ -657,19 +711,18 @@ function InternalTreeSelect<
     const entity = entityOf((node as { key?: Key }).key ?? node[valueField]);
     if (!entity) return;
     if (checkable && isCheckDisabled(entity.node)) return;
-    selectOption(entity.key, !hasKey(checkedValues, entity.key));
+    selectOption(entity.key, !checkedValueSet.has(String(entity.key)));
     if (!isMultiple) setOpen(false);
   };
 
   // ---- popup tree ----
+  const lowerSearch = searchValue.toLowerCase();
   const matchesSearch = useCallback(
     (node: Node) =>
       typeof filterTreeNode === 'function'
         ? filterTreeNode(searchValue, legacyNode(node) as Node)
-        : String(node[treeNodeFilterProp])
-            .toLowerCase()
-            .includes(searchValue.toLowerCase()),
-    [filterTreeNode, searchValue, treeNodeFilterProp],
+        : String(node[treeNodeFilterProp]).toLowerCase().includes(lowerSearch),
+    [filterTreeNode, searchValue, lowerSearch, treeNodeFilterProp],
   );
   const filteredTreeData = useMemo(() => {
     if (!searchValue || filterTreeNode === false) return treeData;
@@ -705,7 +758,6 @@ function InternalTreeSelect<
       ? searchExpandedKeys
       : expandedKeys;
 
-  const lowerSearch = searchValue.toLowerCase();
   const highlight = (node: EventDataNode<Node>) =>
     !!lowerSearch &&
     String(node[treeNodeFilterProp]).toLowerCase().includes(lowerSearch);
@@ -770,7 +822,7 @@ function InternalTreeSelect<
   const leafCountOnly = strategy === SHOW_CHILD && conduction;
   const remainingLeaves = new Map<Key, number>();
   const countNewLeaves = (entity: TreeEntity<Node>): number => {
-    if (isCheckDisabled(entity.node) || hasKey(checkedValues, entity.key))
+    if (isCheckDisabled(entity.node) || checkedValueSet.has(String(entity.key)))
       return 0;
     const cached = remainingLeaves.get(entity.key);
     if (cached !== undefined) return cached;
@@ -785,7 +837,8 @@ function InternalTreeSelect<
   };
   const isNodeDisabled = (node: Node) => {
     const value = node[valueField] as SafeKey;
-    if (leftMaxCount === null || hasKey(checkedValues, value)) return false;
+    if (leftMaxCount === null || checkedValueSet.has(String(value)))
+      return false;
     if (leftMaxCount <= 0) return true;
     if (leafCountOnly) {
       const entity = entityOf(value);
@@ -832,8 +885,7 @@ function InternalTreeSelect<
         loadData(node as unknown as TreeSelectLegacyDataNode)
     : undefined;
 
-  const tree =
-    filteredTreeData.length === 0 ? (
+  const tree = !open ? null : filteredTreeData.length === 0 ? (
       <div id={popupId} role="listbox" data-tao-select-engine-empty="">
         {notFoundContent}
       </div>
@@ -884,7 +936,7 @@ function InternalTreeSelect<
         }
         checkable={checkable}
         checkStrictly
-        checkedKeys={{ checked: checkedValues, halfChecked: halfCheckedValues }}
+        checkedKeys={checkedKeysProp}
         selectedKeys={!checkable ? checkedValues : []}
         defaultExpandAll={treeDefaultExpandAll}
         expandedKeys={mergedExpandedKeys}
@@ -964,7 +1016,7 @@ function InternalTreeSelect<
           (checkable && isCheckDisabled(node))
         )
           return;
-        selectOption(entity.key, !hasKey(checkedValues, entity.key));
+        selectOption(entity.key, !checkedValueSet.has(String(entity.key)));
         if (!isMultiple) setOpen(false);
       }}
       activeDescendantId={
@@ -998,9 +1050,11 @@ function InternalTreeSelect<
         ) : null
       }
       popup={
-        <div data-tao-tree-select-popup="">
-          {renderPopup ? renderPopup(tree) : tree}
-        </div>
+        tree ? (
+          <div data-tao-tree-select-popup="">
+            {renderPopup ? renderPopup(tree) : tree}
+          </div>
+        ) : null
       }
       popupAttributes={{ 'data-tao-tree-select-dropdown': '' }}
       scrollTo={(arg) => treeRef.current?.scrollTo(arg as never)}

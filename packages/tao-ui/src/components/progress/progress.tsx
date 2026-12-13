@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { useTaoDirection } from '../../provider/tao-context';
 import { useTaoConfig } from '../../provider/tao-provider';
+import { formatLocalePercent } from '../../utils/intl-format';
 import { mergeRefs } from '../../utils/refs';
 import {
   cx,
@@ -92,10 +93,11 @@ const clamp = (percent = 0) => Math.min(100, Math.max(0, percent || 0));
 function formatPercent(percent: number, locale: string | undefined) {
   const [digits, exponent = '0'] = String(percent).split('e');
   const fractionDigits = (digits.split('.')[1]?.length ?? 0) - Number(exponent);
-  return new Intl.NumberFormat(locale ?? 'en-US', {
-    style: 'percent',
-    maximumFractionDigits: Math.min(20, Math.max(0, fractionDigits)),
-  }).format(percent / 100);
+  return formatLocalePercent(
+    percent / 100,
+    locale,
+    Math.min(20, Math.max(0, fractionDigits)),
+  );
 }
 
 function gradientStops(gradient: ProgressGradient) {

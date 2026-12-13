@@ -4,6 +4,7 @@ import {
   type ReactNode,
   type UIEventHandler,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -87,6 +88,10 @@ export function useCascaderMenus(props: CascaderMenusOptions) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeCells, setActiveCells] = useState<(string | number)[]>([]);
   const [loading, setLoading] = useState<SingleValueType[]>([]);
+  const loadingKeySet = useMemo(
+    () => new Set(loading.map(toPathKey)),
+    [loading],
+  );
   const firstKey = firstValue ? toPathKey(firstValue) : '';
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: single mode re-opens along the selected path.
@@ -272,7 +277,7 @@ export function useCascaderMenus(props: CascaderMenusOptions) {
     const leaf = isLeafOption(option, fields);
     const fullPath = fullPathOf(option, prev);
     const key = toPathKey(fullPath);
-    const isLoading = loading.some((path) => toPathKey(path) === key);
+    const isLoading = loadingKeySet.has(key);
     const checked = checkedKeys.has(key);
     const halfChecked = halfKeys.has(key);
     const optionDisabled = disabled || !!option.disabled;
@@ -354,7 +359,7 @@ export function useCascaderMenus(props: CascaderMenusOptions) {
     );
   };
 
-  const menus = (
+  const menus = open ? (
     <div
       ref={containerRef}
       data-tao-cascader-menus=""
@@ -379,6 +384,12 @@ export function useCascaderMenus(props: CascaderMenusOptions) {
         );
       })}
     </div>
+  ) : (
+    <div
+      ref={containerRef}
+      data-tao-cascader-menus=""
+      data-tao-empty={isEmpty || undefined}
+    />
   );
 
   const activeKey =

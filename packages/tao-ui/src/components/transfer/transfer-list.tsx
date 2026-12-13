@@ -1,5 +1,16 @@
-import { type MouseEvent, useState } from 'react';
+import {
+  type CSSProperties,
+  type ChangeEvent,
+  memo,
+  type MouseEvent,
+  type ReactNode,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTaoConfig } from '../../provider/tao-provider';
+import { formatLocaleNumber } from '../../utils/intl-format';
 import { typedKey } from '../../utils/typed-key';
 import { Checkbox } from '../checkbox/checkbox';
 import { DropdownCore as Dropdown } from '../dropdown/dropdown-core';
@@ -11,9 +22,100 @@ import { TransferSearch } from './transfer-parts';
 import type {
   RenderedItem,
   TransferItem,
+  TransferKey,
   TransferListProps,
   TransferSemanticPart,
 } from './transfer-types';
+
+interface TransferRowProps {
+  itemKey: TransferKey;
+  renderedEl: ReactNode;
+  renderedText: string;
+  labelText?: string;
+  isChecked: boolean;
+  rowDisabled: boolean;
+  showRemove?: boolean;
+  removeText: string;
+  itemClassName?: string;
+  itemStyle?: CSSProperties;
+  itemContentClassName?: string;
+  itemContentStyle?: CSSProperties;
+  itemIconClassName?: string;
+  itemIconStyle?: CSSProperties;
+  checkboxClassNames?: { indicator?: string; label?: string };
+  checkboxStyles?: { indicator?: CSSProperties; label?: CSSProperties };
+  onToggle: (
+    key: TransferKey,
+    checked: boolean,
+    event: ChangeEvent<HTMLInputElement>,
+  ) => void;
+  onRemove?: (key: TransferKey) => void;
+}
+
+const TransferListRow = memo(function TransferListRow({
+  itemKey,
+  renderedEl,
+  renderedText,
+  labelText,
+  isChecked,
+  rowDisabled,
+  showRemove,
+  removeText,
+  itemClassName,
+  itemStyle,
+  itemContentClassName,
+  itemContentStyle,
+  itemIconClassName,
+  itemIconStyle,
+  checkboxClassNames,
+  checkboxStyles,
+  onToggle,
+  onRemove,
+}: TransferRowProps) {
+  return (
+    <li
+      data-tao-transfer-item=""
+      data-tao-disabled={rowDisabled ? '' : undefined}
+      data-tao-checked={isChecked ? '' : undefined}
+      className={itemClassName}
+      style={itemStyle}
+    >
+      {showRemove ? (
+        <>
+          <span
+            data-tao-transfer-content=""
+            className={itemContentClassName}
+            style={itemContentStyle}
+          >
+            {renderedEl}
+          </span>
+          <button
+            data-tao-transfer-remove=""
+            type="button"
+            disabled={rowDisabled}
+            aria-label={`${removeText} ${renderedText}`}
+            onClick={() => onRemove?.(itemKey)}
+            className={itemIconClassName}
+            style={itemIconStyle}
+          >
+            ×
+          </button>
+        </>
+      ) : (
+        <Checkbox
+          aria-label={labelText}
+          checked={isChecked}
+          disabled={rowDisabled}
+          onChange={(event) => onToggle(itemKey, event.target.checked, event)}
+          classNames={checkboxClassNames}
+          styles={checkboxStyles}
+        >
+          {renderedEl}
+        </Checkbox>
+      )}
+    </li>
+  );
+});
 
 export function TransferList<T extends TransferItem>(
   props: TransferListProps<T>,
@@ -70,39 +172,48 @@ export function TransferList<T extends TransferItem>(
   const sizeChanged = pageSizing.configuredSize !== configuredSize;
   const pageSize = sizeChanged ? configuredSize : pageSizing.pageSize;
   if (sizeChanged) setPageSizing({ configuredSize, pageSize });
-  const renderedItems = dataSource
-    .map((item): RenderedItem<T> & { labelText?: string } => {
-      const rendered = render ? render(item) : (item.title ?? String(item.key));
-      if (
-        rendered != null &&
-        typeof rendered === 'object' &&
-        'value' in rendered
-      )
-        return {
-          item,
-          renderedEl: rendered.label,
-          renderedText: rendered.value,
-        };
-      const renderedText =
-        typeof rendered === 'string'
-          ? rendered
-          : (item.title ?? String(item.key));
-      return {
-        item,
-        renderedEl: rendered,
-        renderedText,
-        labelText: renderedText,
-      };
-    })
-    .filter(
-      ({ item, renderedText }) =>
-        !showSearch ||
-        !search ||
-        (filterOption
-          ? filterOption(search, item, direction)
-          : renderedText.includes(search)),
-    );
-  const filteredItems = renderedItems.map(({ item }) => item);
+  const renderedItems = useMemo(
+    () =>
+      dataSource
+        .map((item): RenderedItem<T> & { labelText?: string } => {
+          const rendered = render
+            ? render(item)
+            : (item.title ?? String(item.key));
+          if (
+            rendered != null &&
+            typeof rendered === 'object' &&
+            'value' in rendered
+          )
+            return {
+              item,
+              renderedEl: rendered.label,
+              renderedText: rendered.value,
+            };
+          const renderedText =
+            typeof rendered === 'string'
+              ? rendered
+              : (item.title ?? String(item.key));
+          return {
+            item,
+            renderedEl: rendered,
+            renderedText,
+            labelText: renderedText,
+          };
+        })
+        .filter(
+          ({ item, renderedText }) =>
+            !showSearch ||
+            !search ||
+            (filterOption
+              ? filterOption(search, item, direction)
+              : renderedText.includes(search)),
+        ),
+    [dataSource, render, showSearch, search, filterOption, direction],
+  );
+  const filteredItems = useMemo(
+    () => renderedItems.map(({ item }) => item),
+    [renderedItems],
+  );
   const { boundedCurrent: current } = getPageBounds(
     renderedItems.length,
     pageSize,
@@ -112,21 +223,27 @@ export function TransferList<T extends TransferItem>(
   const pageItems = pagination
     ? renderedItems.slice((current - 1) * pageSize, current * pageSize)
     : renderedItems;
-  const enabled = filteredItems
-    .filter((item) => !item.disabled)
-    .map((item) => item.key!);
+  const enabled = useMemo(
+    () =>
+      filteredItems
+        .filter((item) => !item.disabled)
+        .map((item) => item.key!),
+    [filteredItems],
+  );
   const enabledPage = pageItems
     .filter(({ item }) => !item.disabled)
     .map(({ item }) => item.key!);
-  const selectedCount = enabled.filter((key) =>
-    checkedKeys.includes(key),
-  ).length;
+  const checkedKeySet = useMemo(() => new Set(checkedKeys), [checkedKeys]);
+  let selectedCount = 0;
+  for (const key of enabled) {
+    if (checkedKeySet.has(key)) selectedCount += 1;
+  }
   const allSelected = enabled.length > 0 && selectedCount === enabled.length;
   const selectLabel =
     typeof selectAllLabel === 'function'
       ? selectAllLabel({ selectedCount, totalCount: filteredItems.length })
       : (selectAllLabel ??
-        `${selectedCount ? `${new Intl.NumberFormat(locale.numberLocale).format(selectedCount)}/` : ''}${itemCount ? itemCount(filteredItems.length) : `${filteredItems.length} ${filteredItems.length === 1 ? itemUnit : itemsUnit}`}`);
+        `${selectedCount ? `${formatLocaleNumber(selectedCount, locale.numberLocale)}/` : ''}${itemCount ? itemCount(filteredItems.length) : `${filteredItems.length} ${filteredItems.length === 1 ? itemUnit : itemsUnit}`}`);
   const clear = () => {
     setSearch('');
     setPage(1);
@@ -144,6 +261,42 @@ export function TransferList<T extends TransferItem>(
       : direction === 'left'
         ? locale.messages.source
         : locale.messages.target;
+  const itemActionRef = useRef({ onItemSelect, onItemRemove, filteredItems });
+  itemActionRef.current = { onItemSelect, onItemRemove, filteredItems };
+  const handleToggleRow = useCallback(
+    (
+      key: TransferKey,
+      checked: boolean,
+      event: ChangeEvent<HTMLInputElement>,
+    ) => {
+      itemActionRef.current.onItemSelect(
+        key,
+        checked,
+        {
+          shiftKey: (event.nativeEvent as globalThis.MouseEvent).shiftKey,
+        } as MouseEvent<Element>,
+        itemActionRef.current.filteredItems,
+      );
+    },
+    [],
+  );
+  const handleRemoveRow = useCallback((key: TransferKey) => {
+    itemActionRef.current.onItemRemove?.([key]);
+  }, []);
+  const checkboxClassNames = useMemo(
+    () =>
+      classNames?.itemIcon || classNames?.itemContent
+        ? { indicator: classNames?.itemIcon, label: classNames?.itemContent }
+        : undefined,
+    [classNames?.itemIcon, classNames?.itemContent],
+  );
+  const checkboxStyles = useMemo(
+    () =>
+      styles?.itemIcon || styles?.itemContent
+        ? { indicator: styles?.itemIcon, label: styles?.itemContent }
+        : undefined,
+    [styles?.itemIcon, styles?.itemContent],
+  );
   const semantic = (
     part: Exclude<TransferSemanticPart, 'root' | 'actions'>,
   ) => ({ className: classNames?.[part], style: styles?.[part] });
@@ -262,64 +415,27 @@ export function TransferList<T extends TransferItem>(
           >
             {pageItems.length ? (
               pageItems.map(({ item, renderedEl, renderedText, labelText }) => (
-                <li
+                <TransferListRow
                   key={typedKey(item.key!)}
-                  data-tao-transfer-item=""
-                  data-tao-disabled={disabled || item.disabled ? '' : undefined}
-                  data-tao-checked={
-                    checkedKeys.includes(item.key!) ? '' : undefined
-                  }
-                  {...semantic('item')}
-                >
-                  {showRemove ? (
-                    <>
-                      <span
-                        data-tao-transfer-content=""
-                        {...semantic('itemContent')}
-                      >
-                        {renderedEl}
-                      </span>
-                      <button
-                        data-tao-transfer-remove=""
-                        type="button"
-                        disabled={disabled || item.disabled}
-                        aria-label={`${remove} ${renderedText}`}
-                        onClick={() => onItemRemove?.([item.key!])}
-                        {...semantic('itemIcon')}
-                      >
-                        ×
-                      </button>
-                    </>
-                  ) : (
-                    <Checkbox
-                      aria-label={labelText}
-                      checked={checkedKeys.includes(item.key!)}
-                      disabled={disabled || item.disabled}
-                      onChange={(event) =>
-                        onItemSelect(
-                          item.key!,
-                          event.target.checked,
-                          {
-                            shiftKey: (
-                              event.nativeEvent as globalThis.MouseEvent
-                            ).shiftKey,
-                          } as MouseEvent<Element>,
-                          filteredItems,
-                        )
-                      }
-                      classNames={{
-                        indicator: classNames?.itemIcon,
-                        label: classNames?.itemContent,
-                      }}
-                      styles={{
-                        indicator: styles?.itemIcon,
-                        label: styles?.itemContent,
-                      }}
-                    >
-                      {renderedEl}
-                    </Checkbox>
-                  )}
-                </li>
+                  itemKey={item.key!}
+                  renderedEl={renderedEl}
+                  renderedText={renderedText}
+                  labelText={labelText}
+                  isChecked={checkedKeySet.has(item.key!)}
+                  rowDisabled={!!(disabled || item.disabled)}
+                  showRemove={showRemove}
+                  removeText={remove}
+                  itemClassName={classNames?.item}
+                  itemStyle={styles?.item}
+                  itemContentClassName={classNames?.itemContent}
+                  itemContentStyle={styles?.itemContent}
+                  itemIconClassName={classNames?.itemIcon}
+                  itemIconStyle={styles?.itemIcon}
+                  checkboxClassNames={checkboxClassNames}
+                  checkboxStyles={checkboxStyles}
+                  onToggle={handleToggleRow}
+                  onRemove={handleRemoveRow}
+                />
               ))
             ) : (
               <li data-tao-transfer-empty="">

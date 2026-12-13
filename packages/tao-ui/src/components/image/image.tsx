@@ -17,6 +17,7 @@ import {
   useState,
 } from 'react';
 import { useTaoInternalConfig } from '../../provider/tao-provider';
+import { formatLocalePercent } from '../../utils/intl-format';
 import { cx } from '../../utils/semantic';
 import {
   COMMON_PROPS,
@@ -91,8 +92,7 @@ export type ImageSemanticType = {
   };
 };
 type ImageMask =
-  | boolean
-  | { enabled?: boolean; blur?: boolean; closable?: boolean };
+  boolean | { enabled?: boolean; blur?: boolean; closable?: boolean };
 export type DeprecatedPreviewConfig = {
   visible?: boolean;
   rootClassName?: string;
@@ -124,8 +124,7 @@ export interface ImageProgressConfig {
   render?: (progress: ReactNode, percent: number) => ReactNode;
 }
 export type PlaceholderType =
-  | ReactNode
-  | { progress?: boolean | ImageProgressConfig };
+  ReactNode | { progress?: boolean | ImageProgressConfig };
 export interface ImageProps
   extends Omit<
     ImgHTMLAttributes<HTMLImageElement>,
@@ -302,9 +301,7 @@ function ImageProgress({
   const percent = hasPercent
     ? Math.max(0, Math.min(100, Math.round(progress.percent!)))
     : 0;
-  const percentText = new Intl.NumberFormat(locale.numberLocale ?? 'en-US', {
-    style: 'percent',
-  }).format(percent / 100);
+  const percentText = formatLocalePercent(percent / 100, locale.numberLocale);
   const progressAria = {
     'aria-labelledby': props['aria-labelledby'],
     'aria-describedby': props['aria-describedby'],
@@ -665,7 +662,7 @@ export function ImagePreviewGroup(props: PreviewGroupProps) {
       const index = state.items
         ? state.merged.findIndex((item) => item.src === src)
         : state.ids.indexOf(id);
-      const next = index < 0 ? 0 : index;
+      const next = Math.max(index, 0);
       keepIndex.current = true;
       setInternalCurrent(next);
       state.setOpen(true, next);

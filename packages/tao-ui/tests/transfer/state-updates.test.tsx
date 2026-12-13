@@ -242,3 +242,31 @@ test('one-way Remove current page is unavailable if every row on that page is di
     screen.getByRole('menuitem', { name: 'Remove all' }),
   ).not.toHaveAttribute('aria-disabled');
 });
+
+test('selection changes do not re-invoke render for unchanged Transfer rows', () => {
+  const dataSource = [
+    { key: 'a', title: 'Alpha' },
+    { key: 'b', title: 'Beta' },
+    { key: 'c', title: 'Gamma' },
+  ];
+  const targetKeys = ['c'];
+  const renderItem = rs.fn((item: { key: string; title: string }) => item.title);
+  const { rerender } = render(
+    <Transfer
+      dataSource={dataSource}
+      targetKeys={targetKeys}
+      selectedKeys={['a']}
+      render={renderItem}
+    />,
+  );
+  expect(renderItem).toHaveBeenCalledTimes(3);
+  rerender(
+    <Transfer
+      dataSource={dataSource}
+      targetKeys={targetKeys}
+      selectedKeys={['a', 'b']}
+      render={renderItem}
+    />,
+  );
+  expect(renderItem).toHaveBeenCalledTimes(3);
+});

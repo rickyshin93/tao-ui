@@ -452,7 +452,7 @@ const MentionsComponent = forwardRef<MentionsRef, MentionsProps>(
     const moveActive = (delta: 1 | -1) => {
       if (!visibleOptions.length) return;
       const len = visibleOptions.length;
-      let next = effectiveActiveIndex < 0 ? 0 : effectiveActiveIndex;
+      let next = Math.max(effectiveActiveIndex, 0);
       for (let i = 0; i < len; i += 1) {
         next = (next + delta + len) % len;
         if (!visibleOptions[next]?.disabled) {
