@@ -553,11 +553,11 @@
   ) {
     box-shadow: 0 0 0 var(--tao-ring-width) var(--tao-color-error-outline);
   }
-}
 
-@media (pointer: coarse) {
-  button[data-tao-button] {
-    min-height: 44px;
-    min-width: 44px;
+  @media (pointer: coarse) {
+    button[data-tao-button] {
+      min-height: 44px;
+      min-width: 44px;
+    }
   }
 }

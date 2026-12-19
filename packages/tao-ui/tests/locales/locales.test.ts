@@ -60,6 +60,9 @@ test('all 17 packs provide the full component dictionary and calendar metadata',
     expect(Object.keys(pack.messages).sort()).toEqual(
       Object.keys(locales.enUS.messages).sort(),
     );
+    for (const key of ['addTab', 'removeTab', 'action'] as const) {
+      expect(pack.messages[key]?.trim(), `${pack.locale}.${key}`).toBeTruthy();
+    }
     expect(pack.weekdays).toHaveLength(7);
     expect(pack.months).toHaveLength(12);
     expect(pack.pickerLocale.locale).toBe(pack.locale);

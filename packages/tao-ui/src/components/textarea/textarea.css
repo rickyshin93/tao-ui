@@ -105,27 +105,28 @@
     color: var(--tao-color-text-disabled);
     cursor: not-allowed;
   }
-}
-[data-tao-textarea] {
-  position: relative;
-}
-[data-tao-textarea] > [data-tao-input-clear] {
-  position: absolute;
-  inset-block-start: var(--tao-padding-xxs);
-  inset-inline-end: var(--tao-padding-xxs);
-}
-:where([data-tao-textarea]:has([data-tao-input-clear]) textarea) {
-  padding-inline-end: var(--tao-control-height);
-}
-:where([data-tao-textarea]:has(> [data-tao-input-count]) textarea) {
-  padding-inline-end: calc(
-    var(--tao-textarea-count-width, 0px) +
-    var(--tao-padding-md) +
-    var(--tao-padding-xs)
-  );
-}
-[data-tao-textarea] > [data-tao-input-count] {
-  position: absolute;
-  inset-block-end: var(--tao-padding-xxs);
-  inset-inline-end: var(--tao-padding-md);
+
+  [data-tao-textarea] {
+    position: relative;
+  }
+  [data-tao-textarea] > [data-tao-input-clear] {
+    position: absolute;
+    inset-block-start: var(--tao-padding-xxs);
+    inset-inline-end: var(--tao-padding-xxs);
+  }
+  :where([data-tao-textarea]:has([data-tao-input-clear]) textarea) {
+    padding-inline-end: var(--tao-control-height);
+  }
+  :where([data-tao-textarea]:has(> [data-tao-input-count]) textarea) {
+    padding-inline-end: calc(
+      var(--tao-textarea-count-width, 0px) +
+      var(--tao-padding-md) +
+      var(--tao-padding-xs)
+    );
+  }
+  [data-tao-textarea] > [data-tao-input-count] {
+    position: absolute;
+    inset-block-end: var(--tao-padding-xxs);
+    inset-inline-end: var(--tao-padding-md);
+  }
 }

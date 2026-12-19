@@ -161,7 +161,7 @@ const FloatButtonRoot = forwardRef<FloatButtonElement, FloatButtonProps>(
           (!hasLabel
             ? typeof tooltipProps.title === 'string'
               ? tooltipProps.title
-              : 'Action'
+              : config.locale.messages.action
             : undefined)
         }
         data-tao-float-button=""

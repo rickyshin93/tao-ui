@@ -7,6 +7,16 @@ description: 查看 @rockshin/tao-ui 各版本的更新，包括样式导入、�
 
 按版本记录 `@rockshin/tao-ui` 的用户可见变更。日期使用 UTC+8。
 
+## 0.3.3
+
+2026-12-19
+
+- 修复受控 Modal 关闭后未恢复到此前焦点的问题。
+- 本地化可编辑 Card 标签页和悬浮操作的无障碍标签，并统一 App、Empty 和 Input 的语言默认值。
+- 将触屏 Button 和 Textarea 样式放入组件 CSS 层，遵循组件库的层叠顺序。
+
+[查看版本差异](https://github.com/rickyshin93/tao-ui/compare/v0.3.2...v0.3.3)
+
 ## 0.3.2
 
 2026-12-13

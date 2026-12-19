@@ -76,35 +76,41 @@ for (const destroyOnHidden of [false, true]) {
   );
 }
 
-test.each([undefined, false])(
-  'custom interaction respects focusTriggerAfterClose=%s',
-  async (focusTriggerAfterClose) => {
-    function Example() {
-      const [open, setOpen] = useState(false);
-      return (
-        <>
-          <button type="button" onClick={() => setOpen(true)}>
-            Open modal
-          </button>
-          <Modal
-            open={open}
-            title="Restoring focus"
-            destroyOnHidden={false}
-            scrollLock={false}
-            focusTriggerAfterClose={focusTriggerAfterClose}
-            onClose={() => setOpen(false)}
-          />
-        </>
+for (const focusTriggerAfterClose of [undefined, false]) {
+  test.each([
+    { scrollLock: false, destroyOnHidden: false },
+    { scrollLock: true, destroyOnHidden: false },
+    { scrollLock: true, destroyOnHidden: true },
+  ])(
+    `closing respects focusTriggerAfterClose=${focusTriggerAfterClose} with %j`,
+    async ({ scrollLock, destroyOnHidden }) => {
+      function Example() {
+        const [open, setOpen] = useState(false);
+        return (
+          <>
+            <button type="button" onClick={() => setOpen(true)}>
+              Open modal
+            </button>
+            <Modal
+              open={open}
+              title="Restoring focus"
+              destroyOnHidden={destroyOnHidden}
+              scrollLock={scrollLock}
+              focusTriggerAfterClose={focusTriggerAfterClose}
+              onClose={() => setOpen(false)}
+            />
+          </>
+        );
+      }
+      render(<Example />);
+      const trigger = screen.getByRole('button', { name: 'Open modal' });
+      await userEvent.click(trigger);
+      await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
       );
-    }
-    render(<Example />);
-    const trigger = screen.getByRole('button', { name: 'Open modal' });
-    await userEvent.click(trigger);
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-    );
-    if (focusTriggerAfterClose === false) expect(trigger).not.toHaveFocus();
-    else await waitFor(() => expect(trigger).toHaveFocus());
-  },
-);
+      if (focusTriggerAfterClose === false) expect(trigger).not.toHaveFocus();
+      else await waitFor(() => expect(trigger).toHaveFocus());
+    },
+  );
+}

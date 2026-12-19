@@ -7,7 +7,7 @@ import {
   useImperativeHandle,
   useRef,
 } from 'react';
-import { useTaoConfig } from '../../provider/tao-provider';
+import { enUS, useTaoConfig } from '../../provider/tao-provider';
 import {
   cx,
   type SemanticClassNames,
@@ -99,10 +99,8 @@ const EmptyRoot = forwardRef<EmptyRef, EmptyProps>(function Empty(props, ref) {
   const names =
     typeof classNames === 'function' ? classNames({ props }) : classNames;
   const slots = typeof styles === 'function' ? styles({ props }) : styles;
-  const text =
-    description === undefined
-      ? (locale.emptyDescription ?? 'No data')
-      : description;
+  const emptyDescription = locale.emptyDescription ?? enUS.emptyDescription;
+  const text = description === undefined ? emptyDescription : description;
   const shownImage = image ?? defaultImage;
   return (
     <div
@@ -122,7 +120,7 @@ const EmptyRoot = forwardRef<EmptyRef, EmptyProps>(function Empty(props, ref) {
           {typeof shownImage === 'string' ? (
             <img
               src={shownImage}
-              alt={typeof text === 'string' ? text : 'empty'}
+              alt={typeof text === 'string' ? text : emptyDescription}
               draggable={false}
             />
           ) : (

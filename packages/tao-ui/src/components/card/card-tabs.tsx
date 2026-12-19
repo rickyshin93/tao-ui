@@ -6,7 +6,7 @@ import {
   useId,
   useState,
 } from 'react';
-import { useTaoDirection } from '../../provider/tao-context';
+import { useTaoConfig, useTaoDirection } from '../../provider/tao-context';
 import { cx } from '../../utils/semantic';
 
 export interface Tab {
@@ -175,6 +175,7 @@ export function CardTabs(props: CardTabsProps) {
 
   const autoId = useId();
   const baseId = id ?? autoId;
+  const { messages } = useTaoConfig().locale;
   const [direction, directionRef] = useTaoDirection(directionProp);
   const [innerActiveKey, setInnerActiveKey] = useState<string>(
     () => defaultActiveKey ?? items.find((i) => !i.disabled)?.key ?? '',
@@ -330,7 +331,9 @@ export function CardTabs(props: CardTabsProps) {
                     {closable && (
                       <button
                         type="button"
-                        aria-label={locale?.removeAriaLabel ?? 'remove'}
+                        aria-label={
+                          locale?.removeAriaLabel ?? messages.removeTab
+                        }
                         disabled={item.disabled}
                         className={cx(
                           'tao-card-tabs-tab-remove',
@@ -353,7 +356,7 @@ export function CardTabs(props: CardTabsProps) {
               {type === 'editable-card' && !hideAdd && (
                 <button
                   type="button"
-                  aria-label={locale?.addAriaLabel ?? 'Add tab'}
+                  aria-label={locale?.addAriaLabel ?? messages.addTab}
                   className="tao-card-tabs-nav-add"
                   onClick={(event) => onEdit?.(event, 'add')}
                 >

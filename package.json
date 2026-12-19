@@ -20,6 +20,7 @@
     "test:types": "bun run --filter @rockshin/tao-ui test:types",
     "test:package": "bun run --filter @rockshin/tao-ui test:package",
     "check:components": "bun run --filter @rockshin/tao-ui check:components",
+    "verify:tao-ui": "bun run --filter @rockshin/tao-ui verify",
     "docs:generate": "bun run --filter @rockshin/tao-ui docs:generate",
     "docs:check": "bun run --filter @rockshin/tao-ui docs:check",
     "doc": "bun run --filter @rockshin/tao-ui doc",

@@ -12,6 +12,8 @@
 - none
 
 ## Done
+- 2026-12-19 全部登记组件接入浏览器验证，新增导出覆盖检查，修复 Modal 关闭后键盘焦点丢失。React 18／19 无头 Chrome 回归通过，未发布。
+- 2026-12-19 新增 tao-ui 项目验证技能及导入、布局和国际化检查，修正按钮与文本域样式分层和组件本地化。React 18／19 定向测试与无头 Chrome 验收通过，未发布。
 - 2026-12-13 发布 `@rockshin/tao-ui@0.3.2`，包含 Tree／Transfer／Cascader／TreeSelect／Menu 渲染与查找性能优化、`Intl.NumberFormat` 缓存和断点订阅收窄，并固定依赖版本、升级工具链（Biome 2.6／Rslib 1.1／Rspress 2.2／Storybook 11）。发布 CI、npm 官方版本回查通过。
 - 2026-12-13 优化 Tree／Transfer／Cascader／TreeSelect／Menu 渲染与查找热路径，缓存 `Intl.NumberFormat` 与数字本地化解析，并收窄 `useIsMobile`／Table／Select／Cascader 断点订阅。全量 React 18／19 单测、类型契约、构建与包导出门禁全部通过，已随 0.3.2 发布。
 - 2026-12-13 发布 `@rockshin/tao-ui@0.3.1`，包含表单、输入、选择、分页及其他组件修复。发布 CI、npm 官方版本及包完整性通过；本地一次 Calendar 测试超时，完整套件重跑通过。
@@ -108,11 +110,6 @@
 - 2026-11-07 Fixed Checkbox native value, Switch provider sizing and two DirectoryTree modifier-selection defects; integrated the overlapping Transfer pagination repair. React 18/19 regressions and full gates passed on the combined working tree; no browser acceptance; released in 0.0.49. See `.logs/component-fixes-round6-selection-20261107/verification.md`.
 - 2026-11-07 Fixed six fifth-round defects: declarative Modal footer focus/action composition, Dropdown hover-only clicks/stale timers, and List falsy row keys/pagination rebound. React 18/19 regressions and all required gates passed; no browser acceptance this round; released in 0.0.49. See `.logs/component-fixes-round5-20261107/verification.md`.
 - 2026-11-07 Fixed five fourth-round defects: RadioGroup keyboard isolation, Tag disabled inheritance, Popconfirm action composition/disabled opening and Transfer default labels. React 18/19 regressions, full gates and native Chrome radio keyboard acceptance passed; released in 0.0.49. See `.logs/component-fixes-round4-20261107/verification.md`.
-- 2026-11-07 Fixed six third-round component state defects: controlled OTP editing, RadioGroup/Segmented/text-input/Upload form clearing, and Upload thumbnail recovery. React 18/19 regressions and all required gates passed; browser/device acceptance not performed; released in 0.0.49. See `.logs/component-fixes-round3-20261107/verification.md`.
-- 2026-11-07 Fixed five second-round review defects in Select controlled drafts/ReactNode labels, InputNumber exact bounds, Table field keys and imperative Modal button events. React 18/19 regressions and all required gates passed; no browser acceptance this round; released in 0.0.49. See `.logs/component-fixes-round2-20261107/verification.md`.
-- 2026-11-06 Fixed seven component review defects in Cascader, RangePicker, ColorPicker, Upload and App modal; scoped time-column scrolling to prevent mobile drawer jumps. Required gates, React 18/19 regressions and Chrome desktop/mobile RTL acceptance passed; released in 0.0.49. See `.logs/component-fixes-20261106/verification.md`.
-- 2026-11-06 Fixed valid manual date input previewing the calendar, range highlight and DatePicker time panel before commit. Required gates passed; latest date regression suite passed after concurrent range updates. Browser inspection blocked by connection timeouts; released in 0.0.49. See `.logs/date-input-sync-20261106/verification.md`.
-- 2026-11-06 Released `@rockshin/tao-ui@0.0.48`: 24px Form feedback spacing with stable single-line validation and unchanged font size. Project gates, Release/CI/Pages, npm integrity and local ai-portal desktop/mobile/RTL acceptance passed; generated release outputs cleaned. See `.logs/release-0.0.48/verification.md`.
 - 较早的已完成事项见 [STATUS-archive.md](STATUS-archive.md) 。
 
 ## Known issues

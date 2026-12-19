@@ -290,7 +290,10 @@ export function Modal({
   const trapFocus = focusable?.trap ?? true;
   const customInteraction = !scrollLock || !trapFocus;
   const openAutoFocus = (event: Event) => {
-    restoreFocusRef.current = document.activeElement as HTMLElement | null;
+    const owner = contentRef.current?.ownerDocument;
+    const active = owner?.activeElement;
+    restoreFocusRef.current =
+      active && active !== owner?.body ? (active as HTMLElement) : null;
     const button =
       focusable?.autoFocusButton !== undefined
         ? focusable.autoFocusButton
@@ -306,8 +309,16 @@ export function Modal({
   };
   const closeAutoFocus = (event: Event) => {
     const restore = focusable?.focusTriggerAfterClose ?? focusTriggerAfterClose;
-    if (restore !== undefined) event.preventDefault();
-    if (restore) restoreFocusRef.current?.focus();
+    // Controlled dialogs have no Radix Trigger to receive its default focus.
+    if (customInteraction && restore === undefined) return;
+    event.preventDefault();
+    const target = restoreFocusRef.current;
+    if (
+      restore !== false &&
+      target?.isConnected &&
+      (!prevOpen.current || !contentRef.current)
+    )
+      target.focus();
   };
   const contents = (
     <>

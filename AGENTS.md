@@ -14,6 +14,7 @@ Bun workspaces monorepo. Two publishable packages, each with its own build, docs
 - `bun run build` — both packages. `bun run build:tao-ui` / `bun run build:icons` for one.
 - `bun run lint`, `bun run typecheck`, `bun run test` — tao-ui quality gates.
 - `bun run doc`, `bun run storybook` — tao-ui docs and component explorer.
+- For a component fix, use [tao-ui-verify](.agents/skills/tao-ui-verify/SKILL.md) for focused React tests, source checks and a headless Chrome reproduction with evidence.
 - `bun run icons:check`, `bun run icons:verify` — icon drift/build/pack gate and the heavier consumer gate.
 - `bun run release <version>` — tao-ui release (main branch only). `bun run release:icons` — icon metadata guard.
 

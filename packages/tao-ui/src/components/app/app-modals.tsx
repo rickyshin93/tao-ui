@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useTaoConfig } from '../../provider/tao-provider';
+import { enUS, useTaoConfig } from '../../provider/tao-provider';
 import { useIsomorphicLayoutEffect as useClientLayoutEffect } from '../../utils/rc-compat';
 import { cx } from '../../utils/semantic';
 import { Button, type ButtonProps } from '../button/button';
@@ -108,7 +108,7 @@ function AppConfirm({ config, open, markOpen, close, remove }: DialogEntry) {
         if (!event.defaultPrevented) void run('cancel');
       }}
     >
-      {config.cancelText ?? locale.cancel ?? 'Cancel'}
+      {config.cancelText ?? locale.cancel ?? enUS.cancel}
     </Button>
   );
   const defaultFooter = (

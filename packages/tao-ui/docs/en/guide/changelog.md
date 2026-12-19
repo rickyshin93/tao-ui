@@ -7,6 +7,16 @@ description: Version history for @rockshin/tao-ui, including CSS imports, browse
 
 User-facing changes for `@rockshin/tao-ui`, listed by release. Dates use UTC+8.
 
+## 0.3.3
+
+2026-12-19
+
+- Restore focus to the previously focused element when a controlled Modal closes.
+- Localize accessible labels for editable Card tabs and floating actions, and use locale defaults consistently in App, Empty and Input.
+- Keep touch Button and Textarea styles in the component CSS layer so they respect the library's cascade order.
+
+[Compare changes](https://github.com/rickyshin93/tao-ui/compare/v0.3.2...v0.3.3)
+
 ## 0.3.2
 
 2026-12-13

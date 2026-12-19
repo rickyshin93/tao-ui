@@ -2,6 +2,9 @@ import { expect, test } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Alert } from '../../src/components/alert/alert';
+import { Card } from '../../src/components/card/card';
+import { Empty } from '../../src/components/empty/empty';
+import { FloatButton } from '../../src/components/float-button/float-button';
 import { Form } from '../../src/components/form';
 import { Input } from '../../src/components/input/input';
 import { Modal } from '../../src/components/modal';
@@ -13,6 +16,32 @@ import { Upload } from '../../src/components/upload/upload';
 import { frFR } from '../../src/locales/fr-FR';
 import { zhCN } from '../../src/locales/zh-CN';
 import { TaoProvider, useTaoConfig } from '../../src/provider/tao-provider';
+
+test('editable tabs, icon actions and image alternatives follow the active locale', () => {
+  const tree = (custom = false) => (
+    <TaoProvider locale={zhCN}>
+      <Card
+        tabList={[{ key: 'one', label: 'Inbox' }]}
+        tabProps={{
+          type: 'editable-card',
+          locale: custom ? { addAriaLabel: 'New inbox' } : undefined,
+        }}
+      />
+      <FloatButton aria-label={custom ? 'Send' : undefined} />
+      <Empty image="/empty.svg" description={custom ? 'Inbox zero' : null} />
+    </TaoProvider>
+  );
+  const { rerender } = render(tree());
+  for (const name of ['新增标签页', '移除标签页', '操作']) {
+    expect(screen.getByRole('button', { name })).toBeInTheDocument();
+  }
+  expect(screen.getByRole('img', { name: '暂无数据' })).toBeInTheDocument();
+  rerender(tree(true));
+  for (const name of ['New inbox', '移除标签页', 'Send']) {
+    expect(screen.getByRole('button', { name })).toBeInTheDocument();
+  }
+  expect(screen.getByRole('img', { name: 'Inbox zero' })).toBeInTheDocument();
+});
 
 test('provider language reaches empty states, upload and accessible component names', () => {
   render(

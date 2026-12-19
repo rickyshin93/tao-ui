@@ -183,6 +183,9 @@ export interface TaoMessages {
   loadingQrCode: string;
   loadingNotification: string;
   closeNotification: string;
+  addTab?: string;
+  removeTab?: string;
+  action?: string;
   floatingActions: string;
   breadcrumb: string;
   showMore: string;

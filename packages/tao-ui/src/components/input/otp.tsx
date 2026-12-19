@@ -12,7 +12,7 @@ import {
   useState,
 } from 'react';
 import { type TaoStatus, useTaoConfig } from '../../provider/tao-context';
-import type { TaoSize } from '../../provider/tao-provider';
+import { enUS, type TaoSize } from '../../provider/tao-provider';
 import {
   cx,
   type SemanticClassNames,
@@ -210,10 +210,10 @@ export const OTP = forwardRef<OTPRef, OTPProps>(function OTP(props, ref) {
               status={status}
               size={size}
               variant={variant}
-              aria-label={
-                ctx.locale.otpLabel?.(index + 1, length) ??
-                `Character ${index + 1} of ${length}`
-              }
+              aria-label={(ctx.locale.otpLabel ?? enUS.otpLabel)(
+                index + 1,
+                length,
+              )}
               aria-describedby={rest['aria-describedby']}
               aria-invalid={rest['aria-invalid']}
               aria-required={ariaRequired}

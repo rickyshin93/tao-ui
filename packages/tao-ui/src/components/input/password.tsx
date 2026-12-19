@@ -1,5 +1,5 @@
 import { forwardRef, type ReactNode, useState } from 'react';
-import { useTaoConfig } from '../../provider/tao-provider';
+import { enUS, useTaoConfig } from '../../provider/tao-provider';
 import { BaseInput, type InputProps } from './base-input';
 
 export interface VisibilityToggle {
@@ -38,8 +38,8 @@ export const Password = forwardRef<HTMLInputElement, PasswordProps>(
                 data-tao-input-action=""
                 aria-label={
                   visible
-                    ? (ctx.locale.hidePassword ?? 'Hide password')
-                    : (ctx.locale.showPassword ?? 'Show password')
+                    ? (ctx.locale.hidePassword ?? enUS.hidePassword)
+                    : (ctx.locale.showPassword ?? enUS.showPassword)
                 }
                 aria-pressed={visible}
                 tabIndex={config.tabIndex}

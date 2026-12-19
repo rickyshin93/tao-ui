@@ -36,6 +36,12 @@ The bilingual documentation site uses Rspress 2.1. Run `bun run doc --port 4173`
 
 ### @rockshin/tao-ui
 
+Run `bun run check:components` for the registry and source contracts. Public entry points re-export modules without loading CSS directly. Components and layouts avoid `@rc-component/*` imports, keep their styles in `@layer components` and take labels and hints from the provider or caller. The checks parse TypeScript and CSS and include negative fixtures.
+
+Run `bun run verify:tao-ui` from the root after `bun install` with Google Chrome installed. It runs the source checks, focused unit tests and headless Chrome scenarios on both React 18 and 19. The browser suite covers every registered component and its documented exports, including keyboard navigation, focus restoration, virtual scrolling, form validation and responsive Select interactions. `bun run check:components` rejects missing or duplicate coverage before launching a browser.
+
+Run `(cd packages/tao-ui && bun run verify:browser modal time-picker)` to check specific components. Omit the names to run all browser scenarios. Each run writes JSON results, measurements and screenshots to a new `.logs/tao-ui-verify-*/` directory. See the [verification skill](.agents/skills/tao-ui-verify/SKILL.md) for reproduction and regression steps.
+
 ```bash
 bun run --filter @rockshin/tao-ui build          # rslib build (ESM + d.ts + CSS)
 bun run --filter @rockshin/tao-ui test           # rstest, React 18 and React 19 projects
