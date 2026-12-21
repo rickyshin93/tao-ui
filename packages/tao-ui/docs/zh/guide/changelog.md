@@ -7,6 +7,14 @@ description: 查看 @rockshin/tao-ui 各版本的更新，包括样式导入、�
 
 按版本记录 `@rockshin/tao-ui` 的用户可见变更。日期使用 UTC+8。
 
+## 0.3.4
+
+2026-12-21
+
+- 修复 Button 在非 loading 状态下仍持续播放内置加载图标动画的问题。
+
+[查看版本差异](https://github.com/rickyshin93/tao-ui/compare/v0.3.3...v0.3.4)
+
 ## 0.3.3
 
 2026-12-19

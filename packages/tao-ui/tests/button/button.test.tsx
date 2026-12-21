@@ -154,6 +154,16 @@ test('loading with icon keeps both layers mounted (no DOM add/remove)', () => {
   expect(slot?.querySelector('[data-tao-button-spinner]')).toBeTruthy();
 });
 
+test('spins the built-in spinner only while loading', () => {
+  const css = readFileSync('src/components/button/button.css', 'utf8');
+  expect(css).toContain(
+    '[data-tao-button-icon][data-tao-loading] [data-tao-button-spinner]',
+  );
+  expect(css).not.toMatch(
+    /^\s*\[data-tao-button-spinner\]\s*\{\s*animation:/m,
+  );
+});
+
 test('loadingIcon overrides the built-in spinner', () => {
   render(
     <Button loading loadingIcon={<svg data-testid="custom" />}>

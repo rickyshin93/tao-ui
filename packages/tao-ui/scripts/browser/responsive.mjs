@@ -23,8 +23,22 @@ export async function responsive(page, snapshot, report) {
       overflow: document.documentElement.scrollWidth - window.innerWidth,
     };
   });
+  report.buttonSpinner = await page.evaluate(() => {
+    const animation = (label) => {
+      const button = [...document.querySelectorAll('[data-tao-button]')].find(
+        (el) => el.textContent?.includes(label),
+      );
+      const spinner = button?.querySelector('[data-tao-button-spinner]');
+      return spinner ? getComputedStyle(spinner).animationName : null;
+    };
+    return { idle: animation('Icon'), loading: animation('Busy') };
+  });
   report.mobile = layout;
   await snapshot('mobile');
+  assert.deepEqual(report.buttonSpinner, {
+    idle: 'none',
+    loading: 'tao-button-spin',
+  });
   assert.equal(layout.direction, 'column');
   assert.equal(layout.touch, true);
   assert.ok(layout.height >= 44, 'Touch button is shorter than 44px');

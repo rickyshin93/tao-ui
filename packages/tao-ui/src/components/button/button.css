@@ -532,7 +532,7 @@
     opacity: 1;
   }
 
-  [data-tao-button-spinner] {
+  [data-tao-button-icon][data-tao-loading] [data-tao-button-spinner] {
     animation: tao-button-spin calc(var(--tao-motion-unit) * 8) linear infinite;
   }
 

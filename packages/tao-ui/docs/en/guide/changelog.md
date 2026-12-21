@@ -7,6 +7,14 @@ description: Version history for @rockshin/tao-ui, including CSS imports, browse
 
 User-facing changes for `@rockshin/tao-ui`, listed by release. Dates use UTC+8.
 
+## 0.3.4
+
+2026-12-21
+
+- Stop the built-in Button loading spinner from animating while the button is not loading.
+
+[Compare changes](https://github.com/rickyshin93/tao-ui/compare/v0.3.3...v0.3.4)
+
 ## 0.3.3
 
 2026-12-19

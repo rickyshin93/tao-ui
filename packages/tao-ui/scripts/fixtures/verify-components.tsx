@@ -31,6 +31,12 @@ function Responsive() {
         <Button className="customer" size="small">
           Custom
         </Button>
+        <Button size="small" icon={<span aria-hidden="true">+</span>}>
+          Icon
+        </Button>
+        <Button size="small" loading>
+          Busy
+        </Button>
       </Stack>
       <Textarea allowClear showCount defaultValue="Notes" aria-label="Notes" />
       <Select
