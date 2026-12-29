@@ -1,6 +1,7 @@
 # STATUS
 
 ## Doing
+- 2026-12-30 准备发布 `@rockshin/tao-ui@0.3.5`。修复上传、表单、输入与选择、时间精度、轮播和预览交互。12 月 28 日的五项性能优化已用 Ego 对照 npm 旧包复测。React 18／19 定向回归和浏览器验收通过，待全量门禁和发布回查。
 - Commerce bilingual switch and responsive fixes implemented; desktop/mobile browser checks and required gates passed. Fixed customer action icon color and checked light/dark themes. Real-device and complete interaction acceptance remain open.
 
 ## Next
@@ -12,9 +13,10 @@
 - none
 
 ## Done
+- 2026-12-21 发布 `@rockshin/tao-ui@0.3.4`，修复 Button 非加载状态仍持续播放内置动画的问题。双版本回归、构建、发布门禁和 npm 版本回查通过。
+- 2026-12-19 移除 React Compiler、Babel 插件、Storybook 新手引导和图标包的 React DOM 类型依赖。Steps 改用 React 自带的 memo，双版本定向回归、独立类型检查和构建通过，未发布。
 - 2026-12-19 发布 `@rockshin/tao-ui@0.3.3`，修复 Modal 焦点恢复、组件本地化和样式分层，并新增全部登记组件的浏览器验证。React 18／19 无头 Chrome、发布 CI 与 npm 官方版本回查通过。
-- 2026-12-13 发布 `@rockshin/tao-ui@0.3.2`，包含 Tree／Transfer／Cascader／TreeSelect／Menu 渲染与查找性能优化、`Intl.NumberFormat` 缓存和断点订阅收窄，并固定依赖版本、升级工具链（Biome 2.6／Rslib 1.1／Rspress 2.2／Storybook 11）。发布 CI、npm 官方版本回查通过。
-- 2026-12-13 优化 Tree／Transfer／Cascader／TreeSelect／Menu 渲染与查找热路径，缓存 `Intl.NumberFormat` 与数字本地化解析，并收窄 `useIsMobile`／Table／Select／Cascader 断点订阅。全量 React 18／19 单测、类型契约、构建与包导出门禁全部通过，已随 0.3.2 发布。
+- 2026-12-13 发布 `@rockshin/tao-ui@0.3.2`，优化 Tree／Transfer／Cascader／TreeSelect／Menu、数字格式化与解析缓存、断点订阅，固定依赖版本并升级工具链（Biome 2.6／Rslib 1.1／Rspress 2.2／Storybook 11）。双版本回归、构建、发布 CI 和 npm 官方版本回查通过。
 - 2026-12-13 发布 `@rockshin/tao-ui@0.3.1`，包含表单、输入、选择、分页及其他组件修复。发布 CI、npm 官方版本及包完整性通过；本地一次 Calendar 测试超时，完整套件重跑通过。
 - 2026-12-13 修复日期与时间输入、弹层和移动抽屉失焦校验、锁定时间限制、分页越界与重复跳页、表格选择残留。React 18／19 定向回归、构建与无头 Chrome 复测通过，已随 0.3.1 发布。
 - 2026-12-13 修复复合表单项提前校验、输入法中断、自动补全与提及文本超长、异步树选项、锁定选项误删和移动端选择草稿重置。React 18／19 定向回归、构建与无头 Chrome 复测通过，已随 0.3.1 发布。
@@ -108,7 +110,6 @@
 - 2026-11-07 Fixed six OTP/Transfer/RangePicker review defects: OTP length/formatter updates, Transfer stale pages/missing selections/cancelled actions, and range period ordering. React 18/19 regressions and all required gates passed; no browser acceptance; released in 0.0.49. Concurrent review changes preserved. See `.logs/component-fixes-round6-otp-transfer-range-20261107/verification.md`.
 - 2026-11-07 Fixed Checkbox native value, Switch provider sizing and two DirectoryTree modifier-selection defects; integrated the overlapping Transfer pagination repair. React 18/19 regressions and full gates passed on the combined working tree; no browser acceptance; released in 0.0.49. See `.logs/component-fixes-round6-selection-20261107/verification.md`.
 - 2026-11-07 Fixed six fifth-round defects: declarative Modal footer focus/action composition, Dropdown hover-only clicks/stale timers, and List falsy row keys/pagination rebound. React 18/19 regressions and all required gates passed; no browser acceptance this round; released in 0.0.49. See `.logs/component-fixes-round5-20261107/verification.md`.
-- 2026-11-07 Fixed five fourth-round defects: RadioGroup keyboard isolation, Tag disabled inheritance, Popconfirm action composition/disabled opening and Transfer default labels. React 18/19 regressions, full gates and native Chrome radio keyboard acceptance passed; released in 0.0.49. See `.logs/component-fixes-round4-20261107/verification.md`.
 - 较早的已完成事项见 [STATUS-archive.md](STATUS-archive.md) 。
 
 ## Known issues

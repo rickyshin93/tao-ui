@@ -2,6 +2,7 @@
 
 ## Done
 
+- 2026-11-07 Fixed five fourth-round defects: RadioGroup keyboard isolation, Tag disabled inheritance, Popconfirm action composition/disabled opening and Transfer default labels. React 18/19 regressions, full gates and native Chrome radio keyboard acceptance passed; released in 0.0.49. See `.logs/component-fixes-round4-20261107/verification.md`.
 - 2026-11-07 Fixed six third-round component state defects: controlled OTP editing, RadioGroup/Segmented/text-input/Upload form clearing, and Upload thumbnail recovery. React 18/19 regressions and all required gates passed; browser/device acceptance not performed; released in 0.0.49. See `.logs/component-fixes-round3-20261107/verification.md`.
 - 2026-11-07 Fixed five second-round review defects in Select controlled drafts/ReactNode labels, InputNumber exact bounds, Table field keys and imperative Modal button events. React 18/19 regressions and all required gates passed; no browser acceptance this round; released in 0.0.49. See `.logs/component-fixes-round2-20261107/verification.md`.
 - 2026-11-06 Fixed seven component review defects in Cascader, RangePicker, ColorPicker, Upload and App modal; scoped time-column scrolling to prevent mobile drawer jumps. Required gates, React 18/19 regressions and Chrome desktop/mobile RTL acceptance passed; released in 0.0.49. See `.logs/component-fixes-20261106/verification.md`.

@@ -7,6 +7,22 @@ description: 查看 @rockshin/tao-ui 各版本的更新，包括样式导入、�
 
 按版本记录 `@rockshin/tao-ui` 的用户可见变更。日期使用 UTC+8。
 
+## 0.3.5
+
+2026-12-30
+
+- 修复 Upload 的 `beforeUpload` 返回空字符串时仍发送原文件的问题，现在会发送零字节文件。组件禁用、卸载或单文件被替换后，停止执行旧任务后续的准备回调。
+- 修复 Form 的校验结果被无关事件覆盖、Schema 和转换函数抛错后仍显示校验中等问题。`validateFirst="parallel"` 会在首个错误返回时结束等待。规则消息支持渲染 JSX，读取字段错误时保留可读文本。
+- Select、TreeSelect 和 Cascader 清空多选值时保留禁用项。修复 Select 键盘定位和输入法中断后的重置行为。
+- 修复 Input 和 Textarea 在输入法组字期间失焦时未执行长度限制的问题。数字输入框跟随当前所属表单重置草稿，保持只读值不变。
+- 编辑日期和时间时保留未修改部分的精度。修复 TimePicker 的区间排序、禁用时间判断和上下午选择。
+- 修复 Carousel 循环播放时表单字段重复提交的问题。恢复触摸和键盘翻页、自适应高度、点击选页、动画控制和自动播放暂停行为。自定义箭头和分页按钮可取消翻页。
+- 修复 Rate 焦点与 Tab 顺序、Slider 键盘操作结束回调和 Image 预览快捷键、切换与变换状态。React 暂停渲染时，交互继续使用当前可见界面的回调。
+- 修复 ScrollArea 在小数像素位置无法触底，以及 `dir="auto"` 容器内文字方向判断错误的问题。
+- 减少 Table 勾选、Transfer 分页、Select 高亮、RangePicker 预览和共享方向监听中的重复计算。移除 React Compiler 运行时依赖。
+
+[查看版本差异](https://github.com/rickyshin93/tao-ui/compare/v0.3.4...v0.3.5)
+
 ## 0.3.4
 
 2026-12-21

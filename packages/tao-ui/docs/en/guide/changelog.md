@@ -7,6 +7,22 @@ description: Version history for @rockshin/tao-ui, including CSS imports, browse
 
 User-facing changes for `@rockshin/tao-ui`, listed by release. Dates use UTC+8.
 
+## 0.3.5
+
+2026-12-30
+
+- Use an empty string returned by Upload's `beforeUpload` as a zero-byte payload. Stop pending preparation hooks when the component is disabled, unmounted or a newer single-file selection takes over.
+- Keep Form validation results across unrelated events, report schema and transform failures, and let `validateFirst="parallel"` return the first error without waiting for slower checks. Render JSX rule messages and return readable text in field snapshots.
+- Preserve disabled selections when clearing multiple values in Select, TreeSelect and Cascader. Fix Select keyboard navigation and reset interrupted input composition.
+- Honor Input and Textarea length limits when composition ends on blur. Reset numeric drafts with their current form and keep read-only values unchanged.
+- Preserve date and time precision when editing visible units. Fix TimePicker range ordering, disabled times and AM/PM selection.
+- Prevent duplicate form fields in looping Carousels. Restore touch and keyboard navigation, adaptive height, click selection, animation controls and autoplay pauses. Respect cancellation in custom arrows and dots.
+- Fix Rate focus and tab order, Slider keyboard completion and Image preview shortcuts, navigation and transforms. Keep callbacks tied to the visible UI during suspended renders.
+- Detect the end of ScrollArea at fractional scroll positions and resolve text direction inside `dir="auto"` containers.
+- Reduce repeated work in Table selection, Transfer pagination, Select highlighting, RangePicker previews and shared direction tracking. Remove the React Compiler runtime dependency.
+
+[Compare changes](https://github.com/rickyshin93/tao-ui/compare/v0.3.4...v0.3.5)
+
 ## 0.3.4
 
 2026-12-21
