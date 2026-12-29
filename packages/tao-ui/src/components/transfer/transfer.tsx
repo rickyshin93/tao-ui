@@ -11,7 +11,7 @@ import { useTaoDirection } from '../../provider/tao-context';
 import { useTaoConfig } from '../../provider/tao-provider';
 import { mergeRefs } from '../../utils/refs';
 import { cx } from '../../utils/semantic';
-import { TransferList } from './transfer-list';
+import { enabledKeys, TransferList } from './transfer-list';
 import { TransferOperation, TransferSearch } from './transfer-parts';
 import type {
   KeyWise,
@@ -108,23 +108,24 @@ function TransferRoot<T extends TransferItem>(
   useImperativeHandle(ref, () => ({ nativeElement: root.current! }));
   const [internalSelected, setSelected] = useState<TransferKey[]>([]);
   const selected = selectedKeys ?? internalSelected;
-  const records = useMemo(
-    () =>
-      dataSource.map((record) => {
-        const key = rowKey ? rowKey(record) : record.key;
-        if (key == null)
-          throw new Error('Transfer records require a key or a rowKey getter.');
-        return rowKey ? { ...record, key } : (record as KeyWise<T>);
-      }),
-    [dataSource, rowKey],
-  );
+  const { records, recordMap } = useMemo(() => {
+    const recordMap = new Map<TransferKey, KeyWise<T>>();
+    const records = dataSource.map((record) => {
+      const key = rowKey ? rowKey(record) : record.key;
+      if (key == null)
+        throw new Error('Transfer records require a key or a rowKey getter.');
+      const item = rowKey ? { ...record, key } : (record as KeyWise<T>);
+      recordMap.set(key, item);
+      return item;
+    });
+    return { records, recordMap };
+  }, [dataSource, rowKey]);
   const targetSet = useMemo(() => new Set(targetKeys), [targetKeys]);
-  const recordMap = useMemo(
-    () => new Map(records.map((record) => [record.key, record])),
-    [records],
-  );
   const source = useMemo(
-    () => records.filter((record) => !targetSet.has(record.key)),
+    () =>
+      targetSet.size
+        ? records.filter((record) => !targetSet.has(record.key))
+        : records,
     [records, targetSet],
   );
   const target = useMemo(
@@ -147,9 +148,7 @@ function TransferRoot<T extends TransferItem>(
     };
   }, [selected, targetSet]);
   const lastSelection = useRef<
-    Partial<
-      Record<TransferDirection, { key: TransferKey; keys: TransferKey[] }>
-    >
+    Partial<Record<TransferDirection, { key: TransferKey; items: T[] }>>
   >({});
   const updateSelection = (side: TransferDirection, next: TransferKey[]) => {
     const nextSource = side === 'left' ? next : sourceSelected;
@@ -231,28 +230,32 @@ function TransferRoot<T extends TransferItem>(
         }}
         onItemSelect={(key, check, event, filteredItems = sectionData) => {
           if (resolvedDisabled || !canSelect(key)) return;
-          const enabled = filteredItems
-            .filter(
-              (record) =>
-                !record.disabled && record.key != null && canSelect(record.key),
-            )
-            .map((record) => record.key!);
           const previous = lastSelection.current[side];
           const selection = new Set(checked);
-          const sameData =
-            previous?.keys.length === enabled.length &&
-            previous.keys.every((value, i) => value === enabled[i]);
-          const start = previous ? enabled.indexOf(previous.key) : -1;
-          const end = enabled.indexOf(key);
-          const keys =
-            event?.shiftKey && sameData && start >= 0 && end >= 0
-              ? enabled.slice(Math.min(start, end), Math.max(start, end) + 1)
-              : [key];
+          let keys = [key];
+          if (event?.shiftKey && previous) {
+            const enabled = enabledKeys(filteredItems).filter(canSelect);
+            const prior =
+              previous.items === filteredItems
+                ? enabled
+                : enabledKeys(previous.items);
+            const sameData =
+              prior === enabled ||
+              (prior.length === enabled.length &&
+                prior.every((value, i) => value === enabled[i]));
+            const start = enabled.indexOf(previous.key);
+            const end = enabled.indexOf(key);
+            if (sameData && start >= 0 && end >= 0)
+              keys = enabled.slice(
+                Math.min(start, end),
+                Math.max(start, end) + 1,
+              );
+          }
           for (const value of keys) {
             if (check) selection.add(value);
             else selection.delete(value);
           }
-          lastSelection.current[side] = { key, keys: enabled };
+          lastSelection.current[side] = { key, items: filteredItems };
           updateSelection(side, [...selection]);
         }}
         onItemSelectAll={(keys, check) => {

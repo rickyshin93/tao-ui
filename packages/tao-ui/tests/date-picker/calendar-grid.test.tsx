@@ -1,7 +1,46 @@
-import { expect, test } from '@rstest/core';
+import { expect, rstest, test } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import dayjs from 'dayjs';
 import { CalendarGrid } from '../../src/components/date-picker/calendar/calendar-grid';
+
+test('range previews reuse date labels and keep committed days selected', () => {
+  const month = dayjs('2026-06-01');
+  const start = dayjs('2026-06-17T23:59:59');
+  const end = dayjs('2026-06-19T00:00:00');
+  const disabled = rstest.fn((date: dayjs.Dayjs) => date.date() === 20);
+  const grid = (hoverDate: dayjs.Dayjs) => (
+    <CalendarGrid
+      viewDate={month}
+      rangeStart={start}
+      rangeEnd={null}
+      committedRange={[start, end]}
+      hoverDate={hoverDate}
+      disabledDate={disabled}
+      onSelect={() => {}}
+    />
+  );
+  const { rerender } = render(grid(end));
+  const format = rstest.spyOn(dayjs.prototype, 'format');
+  try {
+    disabled.mockClear();
+    rerender(grid(month.date(15)));
+    expect(format).not.toHaveBeenCalledWith('YYYY-MM-DD');
+    expect(disabled).toHaveBeenCalledTimes(42);
+  } finally {
+    format.mockRestore();
+  }
+  const day = (date: number) =>
+    screen.getByRole('button', { name: `2026-06-${date}` });
+  expect(day(15)).toHaveAttribute('data-tao-range-start');
+  expect(day(16)).toHaveAttribute('data-tao-in-range');
+  expect(day(17)).toHaveAttribute('data-tao-range-end');
+  expect(day(17).tabIndex).toBe(0);
+  expect(day(20)).toBeDisabled();
+  for (const date of [17, 18, 19]) {
+    expect(day(date).parentElement).toHaveAttribute('aria-selected', 'true');
+  }
+  expect(day(15).parentElement).toHaveAttribute('aria-selected', 'false');
+});
 
 test('arrow keys move calendar focus by day', () => {
   render(

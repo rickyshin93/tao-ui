@@ -21,6 +21,7 @@ import { Radio } from '../radio/radio';
 import { TableFilterDropdown } from './table-filter';
 import { ExpandIcon, SortIcon, TableLoadingSpinner } from './table-icons';
 import {
+  createSelectedRows,
   getCellValue,
   getRowKey,
   resolveRowClassName,
@@ -182,8 +183,9 @@ export function Table<T extends TableRecord = Record<string, unknown>>({
   const selectionColWidth = rowSelection?.columnWidth ?? 48;
   const selectionType = rowSelection?.type ?? 'checkbox';
   const selectionName = useId();
+  const hasSelection = rowSelection != null;
   const isSelectionControlled =
-    rowSelection != null && 'selectedRowKeys' in rowSelection;
+    hasSelection && 'selectedRowKeys' in rowSelection;
   const [internalSelectedKeys, setInternalSelectedKeys] = useState<React.Key[]>(
     [],
   );
@@ -196,70 +198,57 @@ export function Table<T extends TableRecord = Record<string, unknown>>({
     ? (rowSelection.selectedRowKeys ?? [])
     : internalSelectedKeys;
   const selectedKeySet = useMemo(() => new Set(selectedKeys), [selectedKeys]);
-  const disabledRows = rowSelection
+  const getSelectedRows = useMemo(
+    () => createSelectedRows(dataSource, rowKey),
+    [dataSource, rowKey],
+  );
+  const pageKeys = useMemo(
+    () =>
+      hasSelection
+        ? paginatedData.map((record) => getRowKey(record, rowKey))
+        : [],
+    [hasSelection, paginatedData, rowKey],
+  );
+  const disabledRows = rowSelection?.getCheckboxProps
     ? paginatedData.map(
         (record) => rowSelection.getCheckboxProps?.(record)?.disabled,
       )
     : [];
-  const selectablePageKeys = rowSelection
-    ? paginatedData
-        .filter((_, index) => !disabledRows[index])
-        .map((record) => getRowKey(record, rowKey))
-    : [];
+  const selectablePageKeys = disabledRows.length
+    ? pageKeys.filter((_, index) => !disabledRows[index])
+    : pageKeys;
 
-  const handleSelectRow = useCallback(
-    (key: React.Key) => {
-      let nextKeys: React.Key[];
-      if (selectionType === 'radio') {
-        nextKeys = [key];
-      } else {
-        nextKeys = selectedKeySet.has(key)
+  function updateSelection(nextKeys: React.Key[], keySet?: Set<React.Key>) {
+    if (!isSelectionControlled) setInternalSelectedKeys(nextKeys);
+    rowSelection?.onChange?.(
+      [...nextKeys],
+      getSelectedRows(
+        keySet ?? new Set(nextKeys),
+        pageKeys,
+        paginatedData,
+        tableData.sourceOffset,
+      ),
+    );
+  }
+
+  function handleSelectRow(key: React.Key) {
+    updateSelection(
+      selectionType === 'radio'
+        ? [key]
+        : selectedKeySet.has(key)
           ? selectedKeys.filter((k) => k !== key)
-          : [...selectedKeys, key];
-      }
-      if (!isSelectionControlled) setInternalSelectedKeys(nextKeys);
-      if (!rowSelection?.onChange) return;
-      const nextKeySet = new Set(nextKeys);
-      const nextRows = dataSource.filter((r) =>
-        nextKeySet.has(getRowKey(r, rowKey)),
-      );
-      rowSelection.onChange([...nextKeys], nextRows);
-    },
-    [
-      rowSelection,
-      selectionType,
-      isSelectionControlled,
-      selectedKeys,
-      selectedKeySet,
-      dataSource,
-      rowKey,
-    ],
-  );
+          : [...selectedKeys, key],
+    );
+  }
 
-  const handleSelectAll = useCallback(
-    (checked: boolean) => {
-      const nextKeySet = new Set(selectedKeys);
-      for (const key of selectablePageKeys) {
-        if (checked) nextKeySet.add(key);
-        else nextKeySet.delete(key);
-      }
-      const nextKeys = [...nextKeySet];
-      if (!isSelectionControlled) setInternalSelectedKeys(nextKeys);
-      if (!rowSelection?.onChange) return;
-      const nextRows = dataSource.filter((record) =>
-        nextKeySet.has(getRowKey(record, rowKey)),
-      );
-      rowSelection.onChange([...nextKeys], nextRows);
-    },
-    [
-      rowSelection,
-      selectedKeys,
-      selectablePageKeys,
-      dataSource,
-      rowKey,
-      isSelectionControlled,
-    ],
-  );
+  function handleSelectAll(checked: boolean) {
+    const next = new Set(selectedKeys);
+    for (const key of selectablePageKeys) {
+      if (checked) next.add(key);
+      else next.delete(key);
+    }
+    updateSelection([...next], next);
+  }
 
   // ---- Expandable rows ----
   const expandColWidth = expandable?.columnWidth ?? 48;
@@ -618,7 +607,9 @@ export function Table<T extends TableRecord = Record<string, unknown>>({
               </tr>
             ) : (
               paginatedData.map((record, rowIdx) => {
-                const key = getRowKey(record, rowKey);
+                const key = rowSelection
+                  ? pageKeys[rowIdx]
+                  : getRowKey(record, rowKey);
                 const isSelected = selectedKeySet.has(key);
                 const rowProps = onRow?.(record, rowIdx) ?? {};
                 const rowExpandable =

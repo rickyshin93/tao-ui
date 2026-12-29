@@ -66,6 +66,70 @@ export function useTaoInternalConfig(): TaoConfigContextValue {
   return useContext(TaoConfigContext);
 }
 
+type DirectionListener = (direction: TaoDirection | undefined) => void;
+const directionSources = new WeakMap<
+  Element,
+  ReturnType<typeof watchDirection>
+>();
+
+function readDirection(target: Element): TaoDirection | undefined {
+  for (
+    let node: Element | null = target;
+    node;
+    node = getComposedParent(node)
+  ) {
+    const inline = (node as HTMLElement).style?.direction;
+    if (inline === 'rtl' || inline === 'ltr') return inline;
+    const dir = node.getAttribute('dir');
+    if (dir === 'rtl' || dir === 'ltr') return dir;
+  }
+  // Leave the provider fallback to each subscriber, including across portals.
+  return getComputedStyle(target).direction === 'rtl' ? 'rtl' : undefined;
+}
+
+function watchDirection(target: Element) {
+  const listeners = new Set<DirectionListener>();
+  let direction = readDirection(target);
+  const observer = new MutationObserver((records) => {
+    // Only dir="auto" depends on descendant text.
+    if (records.some((record) => record.attributeName === 'dir')) {
+      observer.disconnect();
+      observeAncestors();
+    }
+    const next = readDirection(target);
+    if (next === direction) return;
+    direction = next;
+    for (const listener of listeners) listener(next);
+  });
+  function observeAncestors() {
+    for (
+      let node: Element | null = target;
+      node;
+      node = getComposedParent(node)
+    ) {
+      const auto = node.getAttribute('dir') === 'auto';
+      observer.observe(node, {
+        attributes: true,
+        attributeFilter: ['dir', 'style', 'class'],
+        childList: auto,
+        characterData: auto,
+        subtree: auto,
+      });
+    }
+  }
+  observeAncestors();
+  return (listener: DirectionListener) => {
+    listeners.add(listener);
+    listener(direction);
+    return () => {
+      listeners.delete(listener);
+      if (listeners.size) return;
+      observer.disconnect();
+      directionSources.delete(target);
+    };
+  };
+}
+
 /** Resolve DOM inheritance at a component's source, before it creates portals. */
 export function useTaoDirection(
   explicit?: TaoDirection | 'auto',
@@ -75,55 +139,20 @@ export function useTaoDirection(
   const [element, setElement] = useState<HTMLElement | null>(null);
   const [inherited, setInherited] = useState<TaoDirection>();
   useLayoutEffect(() => {
-    if ((explicit && explicit !== 'auto') || !element) return;
+    if (!element || (explicit && explicit !== 'auto')) return;
     // Components writing their resolved dir read the parent to avoid feedback.
-    // External triggers and dir="auto" must resolve from their own DOM instead.
     const target =
       source === 'self' || explicit === 'auto'
         ? element
         : getComposedParent(element);
     if (!target) return;
-    const update = () => {
-      let resolved: TaoDirection | undefined;
-      for (
-        let ancestor: Element | null = target;
-        ancestor;
-        ancestor = getComposedParent(ancestor)
-      ) {
-        const inlineDir = (ancestor as HTMLElement).style?.direction;
-        if (inlineDir === 'rtl' || inlineDir === 'ltr') {
-          resolved = inlineDir;
-          break;
-        }
-        const attrDir = ancestor.getAttribute('dir');
-        if (attrDir === 'rtl' || attrDir === 'ltr') {
-          resolved = attrDir;
-          break;
-        }
-      }
-      const computed = getComputedStyle(target).direction;
-      const value =
-        resolved ?? (computed === 'rtl' ? 'rtl' : (contextDirection ?? 'ltr'));
-      setInherited(value === 'rtl' ? 'rtl' : 'ltr');
-      for (
-        let ancestor: Element | null = target;
-        ancestor;
-        ancestor = getComposedParent(ancestor)
-      ) {
-        const auto = ancestor.getAttribute('dir') === 'auto';
-        observer.observe(ancestor, {
-          attributes: true,
-          attributeFilter: ['dir', 'style', 'class'],
-          childList: auto,
-          characterData: auto,
-          subtree: auto,
-        });
-      }
-    };
-    const observer = new MutationObserver(update);
-    update();
-    return () => observer.disconnect();
-  }, [element, explicit, contextDirection, source]);
+    let subscribe = directionSources.get(target);
+    if (!subscribe) {
+      subscribe = watchDirection(target);
+      directionSources.set(target, subscribe);
+    }
+    return subscribe(setInherited);
+  }, [element, explicit, source]);
   return [
     (explicit === 'auto' ? undefined : explicit) ??
       inherited ??

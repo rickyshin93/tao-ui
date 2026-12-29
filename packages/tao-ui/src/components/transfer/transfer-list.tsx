@@ -117,6 +117,14 @@ const TransferListRow = memo(function TransferListRow({
   );
 });
 
+export function enabledKeys(items: TransferItem[]) {
+  const keys: TransferKey[] = [];
+  for (const item of items) {
+    if (item.key != null && !item.disabled) keys.push(item.key);
+  }
+  return keys;
+}
+
 export function TransferList<T extends TransferItem>(
   props: TransferListProps<T>,
 ) {
@@ -172,72 +180,84 @@ export function TransferList<T extends TransferItem>(
   const sizeChanged = pageSizing.configuredSize !== configuredSize;
   const pageSize = sizeChanged ? configuredSize : pageSizing.pageSize;
   if (sizeChanged) setPageSizing({ configuredSize, pageSize });
-  const renderedItems = useMemo(
-    () =>
-      dataSource
-        .map((item): RenderedItem<T> & { labelText?: string } => {
-          const rendered = render
-            ? render(item)
-            : (item.title ?? String(item.key));
-          if (
-            rendered != null &&
-            typeof rendered === 'object' &&
-            'value' in rendered
-          )
-            return {
-              item,
-              renderedEl: rendered.label,
-              renderedText: rendered.value,
-            };
-          const renderedText =
-            typeof rendered === 'string'
-              ? rendered
-              : (item.title ?? String(item.key));
-          return {
-            item,
-            renderedEl: rendered,
-            renderedText,
-            labelText: renderedText,
-          };
-        })
-        .filter(
-          ({ item, renderedText }) =>
-            !showSearch ||
-            !search ||
-            (filterOption
-              ? filterOption(search, item, direction)
-              : renderedText.includes(search)),
-        ),
-    [dataSource, render, showSearch, search, filterOption, direction],
+  const renderItem = useCallback(
+    (item: T): RenderedItem<T> & { labelText?: string } => {
+      const rendered = render ? render(item) : (item.title ?? String(item.key));
+      if (rendered && typeof rendered === 'object' && 'value' in rendered)
+        return {
+          item,
+          renderedEl: rendered.label,
+          renderedText: rendered.value,
+        };
+      const renderedText =
+        typeof rendered === 'string'
+          ? rendered
+          : (item.title ?? String(item.key));
+      return {
+        item,
+        renderedEl: rendered,
+        renderedText,
+        labelText: renderedText,
+      };
+    },
+    [render],
   );
-  const filteredItems = useMemo(
-    () => renderedItems.map(({ item }) => item),
-    [renderedItems],
+  const query = showSearch ? search : '';
+  // Only default text search can depend on a renderer's off-page values.
+  const searchRendered = !!query && !filterOption && !!render;
+  const searchable = useMemo(
+    () => (searchRendered ? dataSource.map(renderItem) : undefined),
+    [dataSource, renderItem, searchRendered],
   );
+  const { filteredItems, matches } = useMemo(() => {
+    if (!query) return { filteredItems: dataSource };
+    if (searchable) {
+      const matches = searchable.filter(({ renderedText }) =>
+        renderedText.includes(query),
+      );
+      return { filteredItems: matches.map(({ item }) => item), matches };
+    }
+    const filteredItems = dataSource.filter((item) =>
+      filterOption
+        ? filterOption(query, item, direction)
+        : (item.title ?? String(item.key)).includes(query),
+    );
+    return { filteredItems };
+  }, [query, searchable, dataSource, filterOption, direction]);
   const { boundedCurrent: current } = getPageBounds(
-    renderedItems.length,
+    filteredItems.length,
     pageSize,
     page,
   );
   if (pagination && page !== current) setPage(current);
-  const pageItems = pagination
-    ? renderedItems.slice((current - 1) * pageSize, current * pageSize)
-    : renderedItems;
-  const enabled = useMemo(
-    () =>
-      filteredItems
-        .filter((item) => !item.disabled)
-        .map((item) => item.key!),
-    [filteredItems],
+  const start = (current - 1) * pageSize;
+  const end = start + pageSize;
+  const paged = !!pagination;
+  const pageItems = useMemo(
+    () => (paged ? filteredItems.slice(start, end) : filteredItems),
+    [paged, filteredItems, start, end],
   );
-  const enabledPage = pageItems
-    .filter(({ item }) => !item.disabled)
-    .map(({ item }) => item.key!);
+  const renderPage = paged && !renderList;
+  const rows = useMemo(() => {
+    if (matches) return renderPage ? matches.slice(start, end) : matches;
+    return (renderPage ? pageItems : filteredItems).map(renderItem);
+  }, [renderPage, pageItems, filteredItems, matches, start, end, renderItem]);
+  const enabled = useMemo(() => enabledKeys(filteredItems), [filteredItems]);
+  const enabledPage = useMemo(
+    () => (paged ? enabledKeys(pageItems) : enabled),
+    [paged, pageItems, enabled],
+  );
   const checkedKeySet = useMemo(() => new Set(checkedKeys), [checkedKeys]);
-  let selectedCount = 0;
-  for (const key of enabled) {
-    if (checkedKeySet.has(key)) selectedCount += 1;
-  }
+  const selectedCount = useMemo(() => {
+    if (!checkedKeySet.size) return 0;
+    let count = 0;
+    for (const key of enabled) {
+      if (!checkedKeySet.has(key)) continue;
+      count++;
+      if (count === checkedKeySet.size) break;
+    }
+    return count;
+  }, [enabled, checkedKeySet]);
   const allSelected = enabled.length > 0 && selectedCount === enabled.length;
   const selectLabel =
     typeof selectAllLabel === 'function'
@@ -252,7 +272,7 @@ export function TransferList<T extends TransferItem>(
   const customBody = renderList?.({
     ...props,
     filteredItems,
-    filteredRenderItems: renderedItems,
+    filteredRenderItems: rows,
     selectedKeys: checkedKeys,
   });
   const sectionName =
@@ -413,8 +433,8 @@ export function TransferList<T extends TransferItem>(
             {...semantic('list')}
             onScroll={onScroll}
           >
-            {pageItems.length ? (
-              pageItems.map(({ item, renderedEl, renderedText, labelText }) => (
+            {rows.length ? (
+              rows.map(({ item, renderedEl, renderedText, labelText }) => (
                 <TransferListRow
                   key={typedKey(item.key!)}
                   itemKey={item.key!}

@@ -96,6 +96,66 @@ test('a local DOM direction overrides an outer provider and follows attribute ch
   );
 });
 
+test('siblings share direction reads and unsubscribe independently', async () => {
+  const read = rstest.spyOn(globalThis, 'getComputedStyle');
+  try {
+    const { container, rerender } = render(
+      <>
+        <Rate />
+        <Rate />
+        <Rate direction="ltr" />
+      </>,
+    );
+    const reads = () =>
+      read.mock.calls.filter(([element]) => element === container).length;
+    expect(reads()).toBe(1);
+    container.className = 'compact';
+    await waitFor(() => expect(reads()).toBe(2));
+    container.dir = 'rtl';
+    await waitFor(() => {
+      expect(
+        Array.from(container.children, (el) => el.getAttribute('dir')),
+      ).toEqual(['rtl', 'rtl', 'ltr']);
+    });
+    rerender(<Rate />);
+    container.dir = 'ltr';
+    await waitFor(() =>
+      expect(container.firstElementChild).toHaveAttribute('dir', 'ltr'),
+    );
+    rerender(<span />);
+    container.removeAttribute('dir');
+    read.mockClear();
+    rerender(<Rate />);
+    expect(reads()).toBe(1);
+  } finally {
+    read.mockRestore();
+  }
+});
+
+test('portals sharing a DOM parent keep their own provider fallback', async () => {
+  const target = document.createElement('div');
+  const portals = (first: 'ltr' | 'rtl') => (
+    <>
+      <TaoProvider direction={first}>
+        {createPortal(<Rate />, target)}
+      </TaoProvider>
+      <TaoProvider direction="ltr">
+        {createPortal(<Rate />, target)}
+      </TaoProvider>
+    </>
+  );
+  const directions = () =>
+    Array.from(target.children, (node) => node.getAttribute('dir'));
+  const { rerender } = render(portals('rtl'));
+  expect(directions()).toEqual(['rtl', 'ltr']);
+  target.dir = 'rtl';
+  await waitFor(() => expect(directions()).toEqual(['rtl', 'rtl']));
+  target.removeAttribute('dir');
+  await waitFor(() => expect(directions()).toEqual(['rtl', 'ltr']));
+  rerender(portals('ltr'));
+  expect(directions()).toEqual(['ltr', 'ltr']);
+});
+
 test('explicit engine direction overrides DOM inheritance without losing imperative refs', () => {
   const ref = createRef<CascaderRef>();
   const { container } = render(

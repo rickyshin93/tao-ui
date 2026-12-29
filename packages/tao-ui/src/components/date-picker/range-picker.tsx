@@ -346,7 +346,10 @@ export const RangePicker = forwardRef(function RangePicker(
   ]);
   const panelStep = picker === 'year' ? 10 : 1;
   const panelUnit = picker === 'date' ? 'month' : 'year';
-  const viewDateEnd = viewDateStart.add(panelStep, panelUnit);
+  const viewDateEnd = useMemo(
+    () => viewDateStart.add(panelStep, panelUnit),
+    [viewDateStart, panelStep, panelUnit],
+  );
 
   const rangeStart = startDisabled
     ? (resolvedValue?.[0] ?? null)

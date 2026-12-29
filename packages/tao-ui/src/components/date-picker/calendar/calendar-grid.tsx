@@ -6,6 +6,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -76,7 +77,31 @@ export function CalendarGrid({
     ...mondayFirst.slice(weekdayOffset),
     ...mondayFirst.slice(0, weekdayOffset),
   ];
-  const weeks = getCalendarWeeks(viewDate, weekStartsOn);
+  const buttonRefs = useRef(new Map<string, HTMLButtonElement>());
+  const weeks = useMemo(
+    () =>
+      getCalendarWeeks(viewDate, weekStartsOn).map((week) =>
+        week.map((date) => {
+          const key = date.format('YYYY-MM-DD');
+          // Dayjs boundaries preserve local days across daylight-saving changes.
+          const start = date.startOf('day').valueOf();
+          const end = date.endOf('day').valueOf();
+          return {
+            date,
+            key,
+            start,
+            end,
+            contains: (other: Dayjs) =>
+              start <= other.valueOf() && other.valueOf() <= end,
+            ref: (element: HTMLButtonElement | null) => {
+              if (element) buttonRefs.current.set(key, element);
+              else buttonRefs.current.delete(key);
+            },
+          };
+        }),
+      ),
+    [viewDate, weekStartsOn],
+  );
   const today = dayjs();
   const currentMonth = viewDate.month();
   const isRangeMode = rangeStart !== undefined; // distinguish from single picker
@@ -92,28 +117,28 @@ export function CalendarGrid({
     if (maxDate && date.isAfter(maxDate, 'day')) return true;
     return false;
   };
-  const dates = weeks.flat();
+  const dates = useMemo(() => weeks.flat(), [weeks]);
+  const disabledDays = new Set<Dayjs>();
+  for (const { date } of dates) {
+    if (isDisabled(date)) disabledDays.add(date);
+  }
+  const enabledDay = (candidate: Dayjs) =>
+    dates.find(
+      (cell) => cell.contains(candidate) && !disabledDays.has(cell.date),
+    )?.date;
   const preferredFocus =
-    [value, rangeStart, today]
-      .filter((candidate) => candidate != null)
-      .map((candidate) =>
-        dates.find(
-          (date) => date.isSame(candidate, 'day') && !isDisabled(date),
-        ),
-      )
-      .find((date) => date != null) ??
-    dates.find((date) => date.month() === currentMonth && !isDisabled(date)) ??
-    dates.find((date) => !isDisabled(date)) ??
+    (value && enabledDay(value)) ??
+    (rangeStart && enabledDay(rangeStart)) ??
+    enabledDay(today) ??
+    dates.find(
+      ({ date }) => date.month() === currentMonth && !disabledDays.has(date),
+    )?.date ??
+    dates.find(({ date }) => !disabledDays.has(date))?.date ??
     viewDate;
   const [focusedDate, setFocusedDate] = useState(preferredFocus);
   const focusedDateRef = useRef(focusedDate);
-  const buttonRefs = useRef(new Map<string, HTMLButtonElement>());
   const shouldRestoreFocus = useRef(false);
-  const tabStop = dates.some(
-    (date) => date.isSame(focusedDateRef.current, 'day') && !isDisabled(date),
-  )
-    ? focusedDateRef.current
-    : preferredFocus;
+  const tabStop = enabledDay(focusedDateRef.current) ?? preferredFocus;
 
   useEffect(() => {
     if (!tabStop.isSame(focusedDateRef.current, 'day')) {
@@ -189,24 +214,6 @@ export function CalendarGrid({
 
   const effectiveRange = getEffectiveRange();
 
-  const isInRange = (date: Dayjs): boolean => {
-    if (!effectiveRange) return false;
-    return (
-      date.isAfter(effectiveRange[0], 'day') &&
-      date.isBefore(effectiveRange[1], 'day')
-    );
-  };
-
-  const isRangeStart = (date: Dayjs): boolean => {
-    if (!effectiveRange) return false;
-    return date.isSame(effectiveRange[0], 'day');
-  };
-
-  const isRangeEnd = (date: Dayjs): boolean => {
-    if (!effectiveRange) return false;
-    return date.isSame(effectiveRange[1], 'day');
-  };
-
   return (
     <table
       data-tao-calendar-grid=""
@@ -228,50 +235,49 @@ export function CalendarGrid({
       </thead>
       <tbody>
         {weeks.map((week) => (
-          <tr key={week[0]?.format('YYYY-MM-DD')}>
+          <tr key={week[0].key}>
             {weekColumn && (
-              <td data-tao-calendar-week="">{weekColumn.render(week[0])}</td>
+              <td data-tao-calendar-week="">
+                {weekColumn.render(week[0].date)}
+              </td>
             )}
-            {week.map((date) => {
+            {week.map(({ date, key, start, end, contains, ref }) => {
               const isOtherMonth = date.month() !== currentMonth;
-              const disabled = isDisabled(date);
-              const isSelected =
-                !isRangeMode && value && date.isSame(value, 'day');
-              const isToday = date.isSame(today, 'day');
+              const disabled = disabledDays.has(date);
+              const isSelected = !isRangeMode && value && contains(value);
+              const isToday = contains(today);
               // Range states only apply to current month cells
-              const inRange = !isOtherMonth && isInRange(date);
-              const rStart = !isOtherMonth && isRangeStart(date);
-              const rEnd = !isOtherMonth && isRangeEnd(date);
+              const range = !isOtherMonth && effectiveRange;
+              const inRange =
+                range && start > range[0].valueOf() && end < range[1].valueOf();
+              const rStart = range && contains(range[0]);
+              const rEnd = range && contains(range[1]);
 
               return (
                 // biome-ignore lint/a11y/useFocusableInteractive: each gridcell contains the focusable date button, which owns roving keyboard navigation.
                 <td
                   role="gridcell"
-                  key={date.format('YYYY-MM-DD')}
+                  key={key}
                   data-tao-calendar-cell=""
                   aria-selected={
                     isRangeMode
                       ? !isOtherMonth &&
                         (selectedStart && selectedEnd
-                          ? !date.isBefore(selectedStart, 'day') &&
-                            !date.isAfter(selectedEnd, 'day')
+                          ? end >= selectedStart.valueOf() &&
+                            start <= selectedEnd.valueOf()
                           : !!committedRange &&
                             !!selectedEndpoint?.isSame(date, 'day'))
                       : !!isSelected
                   }
                 >
                   <button
-                    ref={(element) => {
-                      const key = date.format('YYYY-MM-DD');
-                      if (element) buttonRefs.current.set(key, element);
-                      else buttonRefs.current.delete(key);
-                    }}
+                    ref={ref}
                     type="button"
                     className={cellClassName}
                     style={cellStyle}
                     data-tao-calendar-cell-button={renderCell ? undefined : ''}
                     data-tao-calendar-custom-cell={renderCell ? '' : undefined}
-                    data-tao-calendar-date={date.format('YYYY-MM-DD')}
+                    data-tao-calendar-date={key}
                     data-tao-selected={isSelected || undefined}
                     data-tao-today={isToday || undefined}
                     data-tao-other-month={isOtherMonth || undefined}
@@ -280,7 +286,7 @@ export function CalendarGrid({
                     data-tao-range-start={rStart || undefined}
                     data-tao-range-end={rEnd || undefined}
                     disabled={disabled}
-                    tabIndex={!disabled && date.isSame(tabStop, 'day') ? 0 : -1}
+                    tabIndex={!disabled && contains(tabStop) ? 0 : -1}
                     onFocus={(event) => {
                       const previous = buttonRefs.current.get(
                         focusedDateRef.current.format('YYYY-MM-DD'),
@@ -293,7 +299,7 @@ export function CalendarGrid({
                     onClick={() => onSelect(date)}
                     onMouseEnter={() => onHover?.(date)}
                     onMouseLeave={() => onHover?.(null)}
-                    aria-label={date.format('YYYY-MM-DD')}
+                    aria-label={key}
                     aria-current={isToday ? 'date' : undefined}
                   >
                     {renderCell ? (

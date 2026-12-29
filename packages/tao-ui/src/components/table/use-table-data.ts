@@ -101,7 +101,7 @@ export function useTableData<T extends TableRecord>({
   }, [columnStates, filters]);
 
   const processedData = useMemo(() => {
-    let data = [...dataSource];
+    let data = dataSource;
     for (const { column, values } of columnStates) {
       if (column.filters && column.onFilter && values.length > 0) {
         data = data.filter((record) =>
@@ -115,6 +115,7 @@ export function useTableData<T extends TableRecord>({
     );
     if (activeSort && typeof activeSort.column.sorter === 'function') {
       const compare = activeSort.column.sorter;
+      if (data === dataSource) data = data.slice();
       data.sort((a, b) => {
         const result = compare.call(activeSort.column, a, b);
         return activeSort.order === 'descend' ? -result : result;
@@ -141,21 +142,14 @@ export function useTableData<T extends TableRecord>({
     setPage(boundedPage);
   }
   const currentPage = paginationConfig?.current ?? internalPage;
+  // A total beyond the local rows means the data source holds one remote page.
+  const localPage = paginationProp !== false && dataSource.length >= total;
+  const start = localPage ? (currentPage - 1) * pageSize : 0;
   const rows = useMemo(() => {
-    // A total beyond the local rows means the data source holds one remote page.
-    if (paginationProp === false || dataSource.length < total)
-      return processedData;
-    const start = (currentPage - 1) * pageSize;
+    if (!localPage) return processedData;
     if (start < 0) return [];
     return processedData.slice(start, Math.min(total, start + pageSize));
-  }, [
-    processedData,
-    paginationProp,
-    dataSource.length,
-    total,
-    currentPage,
-    pageSize,
-  ]);
+  }, [processedData, localPage, total, start, pageSize]);
 
   function notifyChange(
     page: number,
@@ -209,6 +203,7 @@ export function useTableData<T extends TableRecord>({
 
   return {
     rows,
+    sourceOffset: processedData === dataSource ? start : undefined,
     columnKeys,
     getColumnState,
     pagination:

@@ -2103,6 +2103,51 @@ test('grouped searchable optionRender indexes include disabled leaves while keyb
   expect(onDeselect).toHaveBeenCalledWith('a', alpha);
 });
 
+test('keyboard and pointer highlights reuse the rendered options until content changes', () => {
+  const options = [
+    { value: 'a', label: 'Alpha' },
+    { value: 'b', label: 'Beta', disabled: true },
+    { value: 'c / 中文', label: 'Gamma' },
+  ];
+  const optionRender = rs.fn(
+    (option: { label: React.ReactNode }) => option.label,
+  );
+  const view = (items: typeof options) => (
+    <Select
+      mobile={false}
+      showSearch
+      defaultOpen
+      options={items}
+      optionRender={optionRender}
+    />
+  );
+  const { rerender } = render(view(options));
+  const input = screen.getByRole('combobox');
+  const alpha = screen.getByRole('option', { name: 'Alpha' });
+  const gamma = screen.getByRole('option', { name: 'Gamma' });
+  expect(alpha).toHaveAttribute('data-highlighted');
+  optionRender.mockClear();
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  expect(input).toHaveAttribute('aria-activedescendant', gamma.id);
+  expect(gamma).toHaveAttribute('data-highlighted');
+  expect(alpha).not.toHaveAttribute('data-highlighted');
+  fireEvent.mouseMove(alpha);
+  expect(input).toHaveAttribute('aria-activedescendant', alpha.id);
+  expect(alpha).toHaveAttribute('data-highlighted');
+  expect(gamma).not.toHaveAttribute('data-highlighted');
+  expect(optionRender).not.toHaveBeenCalled();
+
+  rerender(view([{ value: 'a', label: 'Updated' }, options[1]]));
+  expect(screen.getByRole('option', { name: 'Updated' })).toHaveAttribute(
+    'data-highlighted',
+  );
+  rerender(view([options[1]]));
+  expect(input).not.toHaveAttribute('aria-activedescendant');
+  expect(
+    document.querySelector('[data-tao-select-item][data-highlighted]'),
+  ).toBeNull();
+});
+
 test('searchable-list highlight updates keep lookup work linear as options double', () => {
   function measure(size: number) {
     let reads = 0;

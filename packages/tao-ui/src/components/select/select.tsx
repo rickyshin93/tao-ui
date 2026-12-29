@@ -28,7 +28,7 @@ import {
   SearchIcon,
 } from './select-icons';
 import { defaultFilter, filterTree, flattenLeafOptions } from './select-model';
-import { SearchableSelectList } from './select-searchable-list';
+import { SearchableSelectList, searchOptionId } from './select-searchable-list';
 import { SelectTags } from './select-tags';
 import { useSelectSelection } from './use-select-selection';
 import '../../theme/control.css';
@@ -419,6 +419,22 @@ export const Select = forwardRef(function Select(
       overMaxCount,
       selectedValueSet,
     ],
+  );
+
+  const setActiveSearchIndex = useCallback(
+    (index: number) => {
+      const value = searchableOptions[index]?.value;
+      setActiveSearch((current) =>
+        current.index === index && current.value === value
+          ? current
+          : { index, value },
+      );
+    },
+    [searchableOptions],
+  );
+  const closeSearch = useCallback(
+    () => handleOpenChange(false),
+    [handleOpenChange],
   );
 
   const allowClearEnabled = !!allowClear;
@@ -846,8 +862,6 @@ export const Select = forwardRef(function Select(
       ? Math.min(activeSearch.index, lastSearchIndex)
       : previousSearchIndex;
   const activeSearchOption = searchableOptions[boundedSearchIndex];
-  const setActiveSearchIndex = (index: number) =>
-    setActiveSearch({ index, value: searchableOptions[index]?.value });
   if (
     hasInlineSearch &&
     (activeSearch.index !== boundedSearchIndex ||
@@ -874,7 +888,7 @@ export const Select = forwardRef(function Select(
       styles={styles}
       onActiveIndexChange={setActiveSearchIndex}
       onValueChange={handleValueChange}
-      onClose={() => handleOpenChange(false)}
+      onClose={closeSearch}
     />
   );
 
@@ -907,7 +921,7 @@ export const Select = forwardRef(function Select(
       aria-controls={open ? searchListboxId : undefined}
       aria-activedescendant={
         open && activeSearchOption
-          ? `${searchListboxId}-option-${encodeURIComponent(activeSearchOption.value)}`
+          ? searchOptionId(searchListboxId, activeSearchOption.value)
           : undefined
       }
       aria-label={

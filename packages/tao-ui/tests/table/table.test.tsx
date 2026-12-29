@@ -1428,6 +1428,126 @@ test('selecting and clearing a page preserves other pages and disabled selection
   expect(rows.map((row) => row.id)).toEqual([1, 4]);
 });
 
+test('selecting the last page only reads visible keys and keeps source order', () => {
+  const rows = Array.from({ length: 1000 }, (_, id) => ({ id }));
+  const rowKey = rstest.fn((row: (typeof rows)[number]) => row.id);
+  const onChange = rstest.fn();
+  render(
+    <Table
+      columns={[{ dataIndex: 'id' }]}
+      dataSource={rows}
+      rowKey={rowKey}
+      pagination={{ defaultCurrent: 100, pageSize: 10 }}
+      rowSelection={{ onChange }}
+    />,
+  );
+  expect(rowKey.mock.calls.every(([row]) => row.id >= 990)).toBe(true);
+  rowKey.mockClear();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Select row 999' }));
+  expect(onChange).toHaveBeenLastCalledWith([999], [rows[999]]);
+  expect(rowKey).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Previous page' }));
+  rowKey.mockClear();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Select all rows' }));
+  expect(onChange).toHaveBeenLastCalledWith(
+    [999, ...rows.slice(980, 990).map(({ id }) => id)],
+    [...rows.slice(980, 990), rows[999]],
+  );
+  expect(rowKey.mock.calls.length).toBeLessThanOrEqual(10);
+});
+
+test('controlled selection resolves off-page keys against current records and rowKey', () => {
+  const rows = Array.from({ length: 100 }, (_, id) => ({ id, alt: 99 - id }));
+  const onChange = rstest.fn();
+  const table = (records: typeof rows, key: 'id' | 'alt') => (
+    <Table
+      columns={[{ dataIndex: 'id' }]}
+      dataSource={records}
+      rowKey={key}
+      rowSelection={{ selectedRowKeys: [90, 120, 90], onChange }}
+    />
+  );
+  const view = render(table(rows, 'id'));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Select row 0' }));
+  expect(onChange).toHaveBeenLastCalledWith(
+    [90, 120, 90, 0],
+    [rows[0], rows[90]],
+  );
+  const replacement = [{ id: 120, alt: 800 }, ...rows.slice(0, 30)];
+  view.rerender(table(replacement, 'id'));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Select row 0' }));
+  expect(onChange).toHaveBeenLastCalledWith(
+    [90, 120, 90, 0],
+    [replacement[0], rows[0]],
+  );
+  view.rerender(table(replacement, 'alt'));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Select row 800' }));
+  expect(onChange).toHaveBeenLastCalledWith(
+    [90, 120, 90, 800],
+    [replacement[0], rows[9]],
+  );
+});
+
+test('a missing controlled key does not rescan the same records on each click', () => {
+  const rows = Array.from({ length: 1000 }, (_, id) => ({ id }));
+  const rowKey = rstest.fn((row: (typeof rows)[number]) => row.id);
+  const onChange = rstest.fn();
+  render(
+    <Table
+      columns={[{ dataIndex: 'id' }]}
+      dataSource={rows}
+      rowKey={rowKey}
+      pagination={{ pageSize: 10 }}
+      rowSelection={{ selectedRowKeys: [999, 1000], onChange }}
+    />,
+  );
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Select row 0' }));
+  expect(onChange).toHaveBeenLastCalledWith(
+    [999, 1000, 0],
+    [rows[0], rows[999]],
+  );
+  rowKey.mockClear();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Select row 1' }));
+  expect(onChange).toHaveBeenLastCalledWith(
+    [999, 1000, 1],
+    [rows[1], rows[999]],
+  );
+  expect(rowKey.mock.calls.length).toBeLessThanOrEqual(10);
+});
+
+test('selected rows follow the source after local sorting and filtering', () => {
+  const rows = Array.from({ length: 40 }, (_, id) => ({ id }));
+  Object.freeze(rows);
+  const rowKey = rstest.fn((row: (typeof rows)[number]) => row.id);
+  const onChange = rstest.fn();
+  render(
+    <Table
+      columns={[
+        {
+          dataIndex: 'id',
+          sorter: (a, b) => b.id - a.id,
+          defaultSortOrder: 'ascend',
+          filters: [{ text: 'Even', value: 'even' }],
+          filteredValue: ['even'],
+          onFilter: (_, row) => row.id % 2 === 0,
+        },
+      ]}
+      dataSource={rows}
+      rowKey={rowKey}
+      rowSelection={{ onChange }}
+    />,
+  );
+  rowKey.mockClear();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Select row 38' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Select row 20' }));
+  expect(onChange).toHaveBeenLastCalledWith([38, 20], [rows[20], rows[38]]);
+  expect(rowKey.mock.calls.length).toBeLessThanOrEqual(20);
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Select all rows' }));
+  expect(onChange.mock.calls.at(-1)?.[1]).toEqual(
+    rows.filter(({ id }) => id >= 20 && id % 2 === 0),
+  );
+});
+
 test('large controlled selection preserves key and row order across updates', () => {
   const rows = Array.from({ length: 1000 }, (_, id) => ({
     id: `row-${id}`,

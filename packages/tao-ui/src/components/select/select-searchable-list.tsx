@@ -1,4 +1,4 @@
-import { type ReactNode, useLayoutEffect, useMemo, useRef } from 'react';
+import { memo, type ReactNode, useLayoutEffect, useMemo, useRef } from 'react';
 import { cx } from '../../utils/semantic';
 import { scrollToRow } from '../tree/scroll-to-row';
 import { CheckIcon } from './select-icons';
@@ -25,17 +25,56 @@ interface SearchableSelectListProps {
   onClose: () => void;
 }
 
+export function searchOptionId(listId: string, value: string) {
+  return `${listId}-option-${encodeURIComponent(value)}`;
+}
+
 export function SearchableSelectList({
+  activeValue,
+  listHeight,
+  ...props
+}: SearchableSelectListProps) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const highlight = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => {
+    const list = viewport.current!;
+    const next =
+      activeValue === undefined
+        ? null
+        : list.querySelector<HTMLButtonElement>(
+            `#${CSS.escape(searchOptionId(props.id, activeValue))}`,
+          );
+    if (next === highlight.current) return;
+    highlight.current?.removeAttribute('data-highlighted');
+    highlight.current = next;
+    if (next) {
+      next.setAttribute('data-highlighted', '');
+      scrollToRow(list, next);
+    }
+  });
+  return (
+    <div
+      ref={viewport}
+      id={props.id}
+      role="listbox"
+      aria-multiselectable={props.multiple || undefined}
+      data-tao-select-viewport=""
+      style={{ maxHeight: listHeight }}
+    >
+      <SearchOptions {...props} />
+    </div>
+  );
+}
+
+const SearchOptions = memo(function SearchOptions({
   id,
   options,
   resultCount,
   searchableOptions,
-  activeValue,
   selectedValues,
   multiple,
   disabled,
   maxCountReached,
-  listHeight,
   notFoundContent,
   optionRender,
   optionLabelWrap,
@@ -44,7 +83,7 @@ export function SearchableSelectList({
   onActiveIndexChange,
   onValueChange,
   onClose,
-}: SearchableSelectListProps) {
+}: Omit<SearchableSelectListProps, 'activeValue' | 'listHeight'>) {
   const indexByValue = useMemo(() => {
     const index = new Map<string, number>();
     searchableOptions.forEach((option, position) => {
@@ -57,12 +96,6 @@ export function SearchableSelectList({
     () => new Set(selectedValues),
     [selectedValues],
   );
-  const viewport = useRef<HTMLDivElement>(null);
-  const highlight = useRef<HTMLButtonElement>(null);
-  useLayoutEffect(() => {
-    if (activeValue !== undefined && viewport.current && highlight.current)
-      scrollToRow(viewport.current, highlight.current);
-  }, [activeValue]);
   let itemIndex = 0;
 
   const renderItem = (option: SelectOption): ReactNode => {
@@ -75,8 +108,7 @@ export function SearchableSelectList({
     return (
       <button
         key={option.value}
-        ref={activeValue === option.value ? highlight : undefined}
-        id={`${id}-option-${encodeURIComponent(option.value)}`}
+        id={searchOptionId(id, option.value)}
         type="button"
         role="option"
         aria-selected={isSelected}
@@ -87,7 +119,6 @@ export function SearchableSelectList({
         data-tao-selected={multiple && isSelected ? '' : undefined}
         data-tao-has-desc={option.description != null || undefined}
         data-state={isSelected ? 'checked' : 'unchecked'}
-        data-highlighted={activeValue === option.value ? '' : undefined}
         className={cx(classNames?.item)}
         style={styles?.item}
         onPointerDown={(event) => event.preventDefault()}
@@ -164,26 +195,15 @@ export function SearchableSelectList({
       ),
     );
 
-  return (
+  return resultCount > 0 ? (
+    renderTree(options)
+  ) : (
     <div
-      ref={viewport}
-      id={id}
-      role="listbox"
-      aria-multiselectable={multiple || undefined}
-      data-tao-select-viewport=""
-      style={{ maxHeight: listHeight }}
+      data-tao-select-empty=""
+      className={cx(classNames?.empty)}
+      style={styles?.empty}
     >
-      {resultCount > 0 ? (
-        renderTree(options)
-      ) : (
-        <div
-          data-tao-select-empty=""
-          className={cx(classNames?.empty)}
-          style={styles?.empty}
-        >
-          {notFoundContent}
-        </div>
-      )}
+      {notFoundContent}
     </div>
   );
-}
+});
