@@ -75,7 +75,6 @@
     "@rsbuild/plugin-react": "^2.1.1",
     "@rslib/core": "1.1.2",
     "@types/react": "19.3.3",
-    "@types/react-dom": "19.3.0",
     "esbuild": "0.28.2",
     "jsdom": "31.2.0",
     "react": "^19.3.1",

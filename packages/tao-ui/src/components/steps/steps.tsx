@@ -3,6 +3,7 @@ import {
   createContext,
   type Key,
   type KeyboardEvent,
+  memo,
   type MouseEvent,
   type ReactNode,
   useContext,
@@ -10,7 +11,7 @@ import {
 } from 'react';
 import { useTaoConfig } from '../../provider/tao-context';
 import type { TaoSize } from '../../provider/tao-provider';
-import { useBreakpoint } from '../../utils/breakpoint';
+import { useIsMobile } from '../../utils/breakpoint';
 import {
   cx,
   type SemanticClassNames,
@@ -232,7 +233,11 @@ function resolveStatuses(
 
 // ---- Steps ----
 
-export function Steps({
+export function Steps(props: StepsProps) {
+  return <StepsView {...props} />;
+}
+
+const StepsView = memo(function StepsView({
   items,
   current = 0,
   initial = 0,
@@ -256,9 +261,8 @@ export function Steps({
   classNames,
   styles,
 }: StepsProps) {
-  'use memo';
   const { size: contextSize, disabled: contextDisabled } = useTaoConfig();
-  const screens = useBreakpoint();
+  const isMobile = useIsMobile();
 
   // `large` is not part of the Steps API — fall back to `medium`.
   const resolvedSize: StepsSize =
@@ -275,7 +279,7 @@ export function Steps({
   // Panels are a horizontal-only construct; `responsive` collapses the rest.
   const mergedOrientation: StepsOrientation = isPanel
     ? 'horizontal'
-    : orientation === 'vertical' || (responsive && screens.xs === true)
+    : orientation === 'vertical' || (responsive && isMobile)
       ? 'vertical'
       : 'horizontal';
 
@@ -600,4 +604,4 @@ export function Steps({
       </StepsSemanticContext.Provider>
     </div>
   );
-}
+});

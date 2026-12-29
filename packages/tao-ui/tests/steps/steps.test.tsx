@@ -1,7 +1,11 @@
 import { afterEach, expect, test } from '@rstest/core';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createPortal } from 'react-dom';
-import { type StepItem, Steps } from '../../src/components/steps/steps';
+import {
+  type StepItem,
+  Steps,
+  type StepsIconRender,
+} from '../../src/components/steps/steps';
 import { TaoProvider } from '../../src/provider/tao-provider';
 import { restoreViewport, setViewportWidth } from '../utils/mock-viewport';
 
@@ -431,6 +435,20 @@ test('does not collapse when maxCount is below 3 or not exceeded', () => {
 });
 
 // ---- Custom rendering ----
+
+test('iconRender skips unchanged props and updates the active icon', () => {
+  const active: number[] = [];
+  const iconRender: StepsIconRender = (node, info) => {
+    if (info.active) active.push(info.index);
+    return node;
+  };
+  const { rerender } = render(<Steps items={items} iconRender={iconRender} />);
+  rerender(<Steps items={items} iconRender={iconRender} />);
+  expect(active).toEqual([0]);
+
+  rerender(<Steps items={items} current={1} iconRender={iconRender} />);
+  expect(active).toEqual([0, 1]);
+});
 
 test('iconRender replaces the icon and receives step info', () => {
   const seen: Array<{ index: number; active: boolean }> = [];

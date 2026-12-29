@@ -21,25 +21,7 @@ const config: StorybookConfig = {
     '../stories/**/*.mdx',
     '../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)',
   ],
-  addons: [
-    '@storybook/addon-docs',
-    '@storybook/addon-onboarding',
-    {
-      name: getAbsolutePath('storybook-addon-rslib'),
-      // rsbuild 2.2 + babel-loader choke on the JSON-string source maps that
-      // chained loaders hand over, so Storybook skips the Rslib babel pass
-      // (React Compiler is only needed for the published library build).
-      options: {
-        rslib: {
-          modifyLibRsbuildConfig: (config) => {
-            config.plugins = (config.plugins ?? []).filter(
-              (plugin) => plugin?.name !== 'rsbuild:babel',
-            );
-          },
-        },
-      },
-    },
-  ],
+  addons: ['@storybook/addon-docs', getAbsolutePath('storybook-addon-rslib')],
   framework: {
     name: getAbsolutePath('storybook-react-rsbuild'),
     options: {},

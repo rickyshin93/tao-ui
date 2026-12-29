@@ -8,7 +8,7 @@ Agent access: [guide](https://rickyshin93.github.io/tao-ui/guide/agents) · [JSO
 
 ## Features
 
-- **React 18.2 and 19** — supports React 18.2 as the minimum version and React 19, with React Compiler optimizations.
+- **React 18.2 and 19** — tested against both React versions.
 - **Semantic DOM** — every visual component exposes `classNames` / `styles` props to style internal parts by semantic name, no fragile selector hacks.
 - **OKLCH theming** — `TaoProvider` derives a full theme (radius, font scale, control heights) from a small seed token set; components inherit `size` / `disabled` / `variant`.
 - **Typed** — full `.d.ts`, every Props and SemanticPart type exported.
