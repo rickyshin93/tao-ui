@@ -1,4 +1,5 @@
 import {
+  Children,
   type CSSProperties,
   cloneElement,
   Fragment,
@@ -27,7 +28,7 @@ export interface FormFieldViewProps {
   htmlFor?: string;
   required?: boolean;
   error?: ReactNode;
-  nestedErrors?: Record<string, string[]>;
+  nestedErrors?: Record<string, ReactNode[]>;
   invalid?: boolean;
   /** Render the message slot with warning styling instead of error. */
   warning?: boolean;
@@ -198,8 +199,8 @@ export function FormFieldView({
                 style={styles?.error}
                 data-tao-form-error=""
               >
-                {errors.map((error) => (
-                  <div key={error}>{error}</div>
+                {Children.map(errors, (error) => (
+                  <div>{error}</div>
                 ))}
               </div>
             ))}

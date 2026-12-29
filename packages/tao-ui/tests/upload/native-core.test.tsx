@@ -16,6 +16,122 @@ import {
 
 type Request = Parameters<NonNullable<UploadProps['customRequest']>>[0];
 
+test('a deliberately empty string from beforeUpload replaces the original payload', async () => {
+  const posted: File[] = [];
+  const { container } = render(
+    <Upload
+      beforeUpload={() => ''}
+      customRequest={({ file }) => {
+        posted.push(file as File);
+      }}
+    />,
+  );
+  choose(container, [
+    new File(['original'], 'redacted.txt', { type: 'text/plain' }),
+  ]);
+  await waitFor(() => expect(posted).toHaveLength(1));
+  expect(posted[0]).toMatchObject({
+    name: 'redacted.txt',
+    type: 'text/plain',
+    size: 0,
+  });
+});
+
+test('disabling during file preparation prevents a new request and preserves the active file', async () => {
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const abort = rstest.fn();
+  const post = rstest.fn(() => ({ abort }));
+  const props = {
+    maxCount: 1,
+    beforeUpload: (file: File) => (file.name === 'new' ? pending : true),
+    customRequest: post,
+  };
+  const view = render(<Upload {...props} />);
+  choose(view.container, [new File([], 'current')]);
+  await screen.findByText('current');
+  choose(view.container, [new File([], 'new')]);
+  view.rerender(<Upload {...props} disabled />);
+  await act(async () => finish());
+  expect(post).toHaveBeenCalledOnce();
+  expect(abort).not.toHaveBeenCalled();
+  expect(screen.getByText('current')).toBeVisible();
+});
+
+test('a pending beforeUpload cannot start action or data hooks after unmount', async () => {
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const action = rstest.fn(() => '/files');
+  const data = rstest.fn(() => ({}));
+  const view = render(
+    <Upload beforeUpload={() => pending} action={action} data={data} />,
+  );
+  choose(view.container, [new File([], 'old')]);
+  view.unmount();
+  await act(async () => finish());
+  expect(action).not.toHaveBeenCalled();
+  expect(data).not.toHaveBeenCalled();
+});
+
+test.each(['disable', 'unmount', 'replace'])(
+  'an outdated action result cannot start the data hook after %s',
+  async (operation) => {
+    let finish!: (url: string) => void;
+    const pending = new Promise<string>((resolve) => {
+      finish = resolve;
+    });
+    const names: string[] = [];
+    const props: UploadProps = {
+      maxCount: 1,
+      action: (file) => (file.name === 'old' ? pending : '/new'),
+      data: (file) => {
+        names.push(file.name);
+        return {};
+      },
+      customRequest: rstest.fn(),
+    };
+    const view = render(<Upload {...props} />);
+    await act(async () => {
+      choose(view.container, [new File([], 'old')]);
+    });
+    if (operation === 'unmount') view.unmount();
+    else if (operation === 'disable')
+      view.rerender(<Upload {...props} disabled />);
+    else {
+      choose(view.container, [new File([], 'new')]);
+      await screen.findByText('new');
+    }
+    await act(async () => finish('/old'));
+    expect(names).toEqual(operation === 'replace' ? ['new'] : []);
+    expect(props.customRequest).toHaveBeenCalledTimes(
+      operation === 'replace' ? 1 : 0,
+    );
+  },
+);
+
+test('disabling during removal confirmation retains the file', async () => {
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const onChange = rstest.fn();
+  const props = {
+    defaultFileList: [{ uid: '1', name: 'current' }],
+    onRemove: () => pending,
+    onChange,
+  };
+  const view = render(<Upload {...props} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Remove file current' }));
+  view.rerender(<Upload {...props} disabled />);
+  await act(async () => finish());
+  expect(onChange).not.toHaveBeenCalled();
+  expect(screen.getByText('current')).toBeVisible();
+});
+
 class FakeXhr {
   static instances: FakeXhr[] = [];
   upload: { onprogress?: (event: Record<string, number>) => void } = {};

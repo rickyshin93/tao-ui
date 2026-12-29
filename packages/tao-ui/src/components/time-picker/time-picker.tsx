@@ -266,6 +266,20 @@ const pair = <T,>(value: T | [T, T] | undefined, fallback: T): [T, T] =>
   Array.isArray(value) ? value : [value ?? fallback, value ?? fallback];
 const sameTime = (a: Dayjs | null, b: Dayjs | null) =>
   a === b || (!!a && !!b && a.isSame(b));
+
+function applyTime(
+  base: Dayjs,
+  value: Dayjs,
+  columns: ReturnType<typeof getTimeColumns>,
+) {
+  let date = base;
+  if (columns.hour) date = date.hour(value.hour());
+  if (columns.minute) date = date.minute(value.minute());
+  if (columns.second) date = date.second(value.second());
+  if (columns.millisecond) date = date.millisecond(value.millisecond());
+  return date;
+}
+
 const RANGE: RangeName[] = ['start', 'end'];
 
 interface CoreProps extends TimeSharedProps {
@@ -424,14 +438,15 @@ function TimePickerCore(props: CoreProps) {
     for (const item of formats.length ? formats : [baseFormat]) {
       if (typeof item !== 'string') continue;
       const parsed = parsePickerDate(input, item, dayjsLocale, numberLocale);
-      if (parsed.isValid())
-        return base
-          ? base
-              .hour(parsed.hour())
-              .minute(parsed.minute())
-              .second(parsed.second())
-              .millisecond(parsed.millisecond())
-          : parsed;
+      if (!parsed.isValid()) continue;
+      if (!base) return parsed;
+      return applyTime(
+        base,
+        parsed,
+        item === baseFormat
+          ? columns
+          : getTimeColumns(item, dayjsLocale, use12Hours),
+      );
     }
     return null;
   };
@@ -505,19 +520,22 @@ function TimePickerCore(props: CoreProps) {
     },
   }));
 
+  // A blank endpoint belongs to the same day as its peer. Only visible
+  // columns may take their initial value from the wall clock.
+  const readClock = () => {
+    const now = dayjs();
+    return applyTime((session[1 - active] ?? now).startOf('day'), now, columns);
+  };
+  const now = readClock();
+  const template = session[active] ?? defaultOpenValue[active] ?? now;
   const rulesFor = (
     index: number,
-    date = session[index] ?? defaultOpenValue[index] ?? dayjs(),
+    date = session[index] ?? defaultOpenValue[index] ?? template,
+    from = confirmed[1 - index] || disabledFields[1 - index]
+      ? (session[1 - index] ?? undefined)
+      : undefined,
   ): TimeRules => {
-    const other = 1 - index;
-    const custom =
-      disabledTime?.(
-        date,
-        index,
-        confirmed[other] || disabledFields[other]
-          ? (session[other] ?? undefined)
-          : undefined,
-      ) ?? {};
+    const custom = disabledTime?.(date, index, from) ?? {};
     return {
       use12Hours: columns.meridiem,
       hourStep,
@@ -564,7 +582,10 @@ function TimePickerCore(props: CoreProps) {
         (date, index) =>
           !disabledFields[index] &&
           date &&
-          !isTimeDisabled(date, rulesFor(index, date)),
+          !isTimeDisabled(
+            date,
+            rulesFor(index, date, ordered[1 - index] ?? undefined),
+          ),
       ));
   const canConfirm = (index: number) =>
     range && !confirmed[1 - index] && !disabledFields[1 - index]
@@ -650,7 +671,6 @@ function TimePickerCore(props: CoreProps) {
     !disabledFields.some((disabled, index) => disabled && committed[index]) &&
     !allDisabled &&
     committed.some(Boolean);
-  const now = dayjs();
   const nowBlocked = showNow && isTimeDisabled(now, rulesFor(active, now));
   const [side, align] =
     placement === 'topLeft'
@@ -679,7 +699,7 @@ function TimePickerCore(props: CoreProps) {
                 variant="bare"
                 disabled={nowBlocked}
                 onClick={() => {
-                  const current = dayjs();
+                  const current = readClock();
                   if (isTimeDisabled(current, rulesFor(active, current)))
                     return;
                   submit([current]);
@@ -710,7 +730,7 @@ function TimePickerCore(props: CoreProps) {
     >
       <TimeColumns
         value={session[active] ?? null}
-        template={session[active] ?? defaultOpenValue[active] ?? now}
+        template={template}
         columns={columns}
         rules={activeRules}
         labels={labels}
@@ -783,7 +803,12 @@ function TimePickerCore(props: CoreProps) {
           setOpen(true);
           const input = event.target.value.trim();
           const parsed = input
-            ? parseTime(input, committed[index] ?? defaultOpenValue[index])
+            ? parseTime(
+                input,
+                committed[index] ??
+                  defaultOpenValue[index] ??
+                  session[1 - index]?.startOf('day'),
+              )
             : null;
           updateDraft(
             index,

@@ -3,6 +3,103 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { Form, type FormInstance } from '../../src/components/form';
 
+test.each([true, false])(
+  'an unrelated blur preserves change validation (pending=%s)',
+  async (pending) => {
+    const form = createRef<FormInstance>();
+    let reject!: (reason: Error) => void;
+    const check = new Promise<void>((_, fail) => {
+      reject = fail;
+    });
+    render(
+      <Form ref={form}>
+        <Form.Item
+          name="code"
+          validateTrigger={['onChange', 'onBlur']}
+          rules={[{ validateTrigger: 'onChange', validator: () => check }]}
+        >
+          <input />
+        </Form.Item>
+      </Form>,
+    );
+    const input = screen.getByRole('textbox');
+    fireEvent.change(input, { target: { value: 'taken' } });
+    if (pending) fireEvent.blur(input);
+    await act(async () => reject(new Error('Already taken')));
+    if (!pending) fireEvent.blur(input);
+    expect(form.current!.getFieldError('code')).toEqual(['Already taken']);
+    expect(screen.getByText('Already taken')).toBeVisible();
+  },
+);
+
+test('editing a field without rules clears server feedback for its previous value', () => {
+  const form = createRef<FormInstance>();
+  render(
+    <Form ref={form} initialValues={{ code: 'old' }}>
+      <Form.Item name="code">
+        <input />
+      </Form.Item>
+    </Form>,
+  );
+  act(() =>
+    form.current!.setFields([{ name: 'code', errors: ['Already taken'] }]),
+  );
+  expect(screen.getByText('Already taken')).toBeVisible();
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'new' } });
+  expect(form.current!.getFieldError('code')).toEqual([]);
+  expect(screen.queryByText('Already taken')).toBeNull();
+});
+
+test('rejected schema validation reports the field and retires the pending state', async () => {
+  const form = createRef<FormInstance>();
+  render(
+    <Form ref={form}>
+      <Form.Item
+        name="code"
+        schema={{
+          '~standard': {
+            version: 1,
+            vendor: 'test',
+            validate: async () => {
+              throw new Error('Lookup failed');
+            },
+          },
+        }}
+      >
+        <input />
+      </Form.Item>
+    </Form>,
+  );
+  await act(async () => {
+    const error = await form.current!.validateFields().catch((error) => error);
+    expect(error).toMatchObject({
+      errorFields: [{ name: ['code'], errors: ['Lookup failed'] }],
+      outOfDate: false,
+    });
+  });
+  expect(form.current!.isFieldValidating('code')).toBe(false);
+  expect(screen.getByText('Lookup failed')).toBeVisible();
+});
+
+test('validation can reuse a frozen regular expression without changing its cursor', async () => {
+  const pattern = /abc/gy;
+  pattern.lastIndex = 2;
+  Object.freeze(pattern);
+  const form = createRef<FormInstance>();
+  render(
+    <Form ref={form} initialValues={{ code: 'abc' }}>
+      <Form.Item name="code" rules={[{ pattern }]}>
+        <input />
+      </Form.Item>
+    </Form>,
+  );
+  await act(async () => {
+    await form.current!.validateFields();
+    await form.current!.validateFields();
+  });
+  expect(pattern.lastIndex).toBe(2);
+});
+
 function pendingField() {
   const form = createRef<FormInstance>();
   const finish = rstest.fn();

@@ -1,11 +1,12 @@
 import type { InternalNamePath } from './form-types';
+import type { RuleMessage } from './validate-rules';
 
 interface InternalFieldMeta {
   touched: boolean;
   validating: boolean;
   validated: boolean;
-  errors: string[];
-  warnings: string[];
+  errors: RuleMessage[];
+  warnings: RuleMessage[];
   validateSeq: number;
   list?: { nextKey: number; keys: number[] };
 }

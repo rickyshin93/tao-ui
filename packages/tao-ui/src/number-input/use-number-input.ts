@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import { useTaoConfig } from '../provider/tao-provider';
+import { useNativeFormReset } from '../utils/use-native-form-reset';
 import {
   countAnchored,
   findCursorAt,
@@ -198,24 +199,14 @@ export function useNumberInput(
     if (displayBuffer !== display) setDisplayBuffer(display);
   }, [value, isValueControlled]);
 
-  useEffect(() => {
-    if (isValueControlled) return;
-    const form = inputRef.current?.form;
-    const reset = (event: Event) => {
-      queueMicrotask(() => {
-        if (event.defaultPrevented) return;
-        pendingCursorRef.current = null;
-        const initial = defaultValue ?? '';
-        setBuffer({
-          display: format(isPercentage ? toPercent(initial) : initial, fmtOpts),
-          format: fmtOpts,
-          isPercentage,
-        });
-      });
-    };
-    form?.addEventListener('reset', reset);
-    return () => form?.removeEventListener('reset', reset);
-  }, [defaultValue, fmtOpts, isPercentage, isValueControlled]);
+  useNativeFormReset(
+    () => inputRef.current?.form,
+    () => {
+      pendingCursorRef.current = null;
+      const initial = isValueControlled ? value : defaultValue;
+      setDisplayBuffer(canonicalToDisplay(initial ?? ''));
+    },
+  );
 
   // Apply pending cursor after buffer commit.
   useLayoutEffect(() => {
@@ -226,7 +217,7 @@ export function useNumberInput(
   }, [displayBuffer]);
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    if (disabled) return;
+    if (disabled || e.currentTarget.readOnly) return;
     const raw = e.target.value;
     const cursor = e.target.selectionStart ?? raw.length;
     let canonical = parse(raw, fmtOpts);
@@ -274,6 +265,10 @@ export function useNumberInput(
     isFocusedRef.current = false;
     if (disabled) return;
     const previous = isValueControlled ? (value ?? '') : derivedActual;
+    if (inputRef.current?.readOnly) {
+      onBlur?.(previous);
+      return;
+    }
     const actual = commit();
     if (actual !== previous) onChange?.(actual);
     onBlur?.(actual);
@@ -285,7 +280,13 @@ export function useNumberInput(
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (disabled || e.nativeEvent.isComposing || e.keyCode === 229) return;
+    if (
+      disabled ||
+      e.currentTarget.readOnly ||
+      e.nativeEvent.isComposing ||
+      e.keyCode === 229
+    )
+      return;
     if (e.key === 'Enter') {
       // Commit before an Enter-triggered form submission reads the value.
       const previous = isValueControlled ? (value ?? '') : derivedActual;

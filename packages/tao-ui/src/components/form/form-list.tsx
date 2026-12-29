@@ -3,9 +3,9 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from 'react';
+import { useCommittedRef } from '../../utils/refs';
 import { useFormLayout } from './form-context';
 import type { FieldEntity } from './form-store';
 import type { InternalNamePath, ListProps, Meta, Store } from './form-types';
@@ -31,20 +31,13 @@ export function FormList<Values = Store>({
   const parentPrefix = useContext(ListPrefixContext);
   const fullPath = useNamePath(name, parentPrefix);
 
-  const propsRef = useRef({
+  const propsRef = useCommittedRef({
     fullPath,
     initialValue,
     rules,
     validateTrigger: validateTrigger ?? formTrigger,
     isListField,
   });
-  propsRef.current = {
-    fullPath,
-    initialValue,
-    rules,
-    validateTrigger: validateTrigger ?? formTrigger,
-    isListField,
-  };
 
   const [, setTick] = useState(0);
 
@@ -83,7 +76,7 @@ export function FormList<Values = Store>({
     const unregister = store.registerField(entity);
     setTick((t) => t + 1);
     return unregister;
-  }, [store, fullPath]);
+  }, [store, fullPath, propsRef]);
 
   const fields = store ? store.getListFields(fullPath) : [];
   const meta: Meta = store
@@ -109,7 +102,7 @@ export function FormList<Values = Store>({
         store?.listMove(propsRef.current.fullPath, from, to);
       },
     }),
-    [store],
+    [store, propsRef],
   );
 
   if (!children) return null;

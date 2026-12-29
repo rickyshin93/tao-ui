@@ -77,7 +77,8 @@ function unassignedFile(file: File): File {
 /** A Blob/string returned by `beforeUpload` replaces the payload, keeping name and type. */
 function toParsedFile(result: unknown, file: UploadRawFile): UploadRawFile {
   const payload =
-    (typeof result === 'object' || typeof result === 'string') && result
+    (typeof result === 'object' && result !== null) ||
+    typeof result === 'string'
       ? (result as Blob | string)
       : file;
   const parsed = (
@@ -256,6 +257,7 @@ const UploadRoot = forwardRef<UploadRef, UploadProps>((props, ref) => {
     [removeError, setRemoveError] = useState<string>();
   const [previewFile, setPreviewFile] = useState<UploadFile>();
   const disabled = props.disabled ?? config.disabled;
+  const disabledRef = useCommittedRef(disabled);
   if (disabled && dragging) setDragging(false);
   const listType = props.listType ?? 'text',
     type = props.type ?? 'select';
@@ -364,9 +366,14 @@ const UploadRoot = forwardRef<UploadRef, UploadProps>((props, ref) => {
       next = [...next.filter((old) => old.uid !== item.uid), item];
     for (const item of additions) emit(item, next);
   };
+  const canPrepare = (batchId: number) =>
+    mounted.current &&
+    !disabledRef.current &&
+    batchId >= latestSingleSelection.current;
   const prepare = async (
     file: UploadRawFile,
     list: UploadRawFile[],
+    batchId: number,
   ): Promise<Prepared> => {
     const skipped = { file, parsedFile: null };
     let result: unknown;
@@ -378,15 +385,19 @@ const UploadRoot = forwardRef<UploadRef, UploadProps>((props, ref) => {
     } catch {
       return skipped; // a rejected beforeUpload behaves like `false`
     }
-    if (result === LIST_IGNORE) return { ...skipped, ignored: true };
+    if (!canPrepare(batchId) || result === LIST_IGNORE)
+      return { ...skipped, ignored: true };
     if (result === false) return skipped;
     const { action, data } = propsRef.current;
     try {
+      const parsedFile = toParsedFile(result, file);
+      const url =
+        typeof action === 'function' ? await action(file as RcFile) : action;
+      if (!canPrepare(batchId)) return { ...skipped, ignored: true };
       return {
         file,
-        parsedFile: toParsedFile(result, file),
-        action:
-          typeof action === 'function' ? await action(file as RcFile) : action,
+        parsedFile,
+        action: url,
         data: typeof data === 'function' ? await data(toFile(file)) : data,
       };
     } catch (reason) {
@@ -450,14 +461,14 @@ const UploadRoot = forwardRef<UploadRef, UploadProps>((props, ref) => {
         Object.assign(file, { lastModifiedDate: new Date(file.lastModified) });
       return file;
     });
-    void Promise.all(list.map((file) => prepare(file, list))).then((batch) => {
-      if (!mounted.current) return;
+    const prepared = list.map((file) => prepare(file, list, batchId));
+    void Promise.all(prepared).then((batch) => {
+      if (!canPrepare(batchId)) return;
       const accepted = batch.filter((item) => !item.ignored);
       if (!accepted.length) return;
       const max = propsRef.current.maxCount;
       let kept = accepted;
       if (max === 1) {
-        if (batchId < latestSingleSelection.current) return;
         latestSingleSelection.current = batchId;
         kept = accepted.slice(-1);
         abortRequests(requests.current);
@@ -484,6 +495,7 @@ const UploadRoot = forwardRef<UploadRef, UploadProps>((props, ref) => {
     pending.set(file.uid, file);
     const isCurrent = (candidate?: UploadFile) =>
       root.current &&
+      !disabledRef.current &&
       pending.get(file.uid) === file &&
       sameUploadFile(file, candidate);
     try {

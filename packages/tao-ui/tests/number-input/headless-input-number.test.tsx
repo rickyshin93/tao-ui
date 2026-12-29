@@ -1,8 +1,51 @@
 import { expect, rs, test } from '@rstest/core';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { KeyboardEvent } from 'react';
 import { TaoProvider } from '../../src/provider/tao-provider';
 import { HeadlessInputNumber } from '../../src/number-input/number-input';
+
+test('native reset follows the current form owner of a headless number input', async () => {
+  const field = (form: string) => (
+    <>
+      <form id="first" aria-label="First" />
+      <form id="second" aria-label="Second" />
+      <HeadlessInputNumber form={form} defaultValue="10" />
+    </>
+  );
+  const view = render(field('first'));
+  const input = screen.getByRole('textbox');
+  fireEvent.change(input, { target: { value: '25' } });
+  view.rerender(field('second'));
+  await act(async () =>
+    screen.getByRole<HTMLFormElement>('form', { name: 'First' }).reset(),
+  );
+  expect(input).toHaveValue('25');
+  await act(async () =>
+    screen.getByRole<HTMLFormElement>('form', { name: 'Second' }).reset(),
+  );
+  expect(input).toHaveValue('10');
+});
+
+test('a read-only number cannot be clamped by Enter or blur', () => {
+  const onChange = rs.fn();
+  const onBlur = rs.fn();
+  render(
+    <HeadlessInputNumber
+      readOnly
+      defaultValue="15"
+      max={10}
+      onBlur={onBlur}
+      onChange={onChange}
+    />,
+  );
+  const input = screen.getByRole('textbox');
+  fireEvent.focus(input);
+  fireEvent.keyDown(input, { key: 'Enter' });
+  fireEvent.blur(input);
+  expect(input).toHaveValue('15');
+  expect(onChange).not.toHaveBeenCalled();
+  expect(onBlur).toHaveBeenCalledExactlyOnceWith('15');
+});
 
 test('6.1 — renders single <input> inside <span> container', () => {
   const { container } = render(<HeadlessInputNumber value="" />);

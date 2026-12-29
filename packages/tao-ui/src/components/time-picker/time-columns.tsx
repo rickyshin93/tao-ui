@@ -76,12 +76,15 @@ export function TimeColumns({
       ? current
       : (list.find((unit) => !unit.disabled)?.value ?? current);
   const allHours = units.hours();
-  const hour = enabled(allHours, base.hour());
-  const minuteUnits = units.minutes(hour);
+  const visibleHours = rules.use12Hours
+    ? allHours.filter((unit) => isAM(unit.value) === isAM(base.hour()))
+    : allHours;
+  const hour = columns.hour ? enabled(visibleHours, base.hour()) : base.hour();
+  const minuteUnits = columns.minute ? units.minutes(hour) : [];
   const minute = enabled(minuteUnits, base.minute());
-  const secondUnits = units.seconds(hour, minute);
+  const secondUnits = columns.second ? units.seconds(hour, minute) : [];
   const second = enabled(secondUnits, base.second());
-  const pick = (next: Dayjs) => onSelect(findValidTime(next, units));
+  const pick = (next: Dayjs) => onSelect(findValidTime(next, units, columns));
   const unitName = (unit: string) => (amount: number) =>
     amount.toLocaleString(bcp47, {
       style: 'unit',
@@ -90,13 +93,7 @@ export function TimeColumns({
     });
   const toOptions = (list: TimeUnit[], name: (amount: number) => string) =>
     list.map((unit) => ({ ...unit, name: name(unit.value) }));
-  const pm = !isAM(base.hour());
-  const hourOptions = toOptions(
-    rules.use12Hours
-      ? allHours.filter((unit) => isAM(unit.value) !== pm)
-      : allHours,
-    unitName('hour'),
-  );
+  const hourOptions = toOptions(visibleHours, unitName('hour'));
 
   const list: {
     type: TimeColumnType;

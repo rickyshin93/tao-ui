@@ -1,4 +1,4 @@
-import { isValidElement } from 'react';
+import { isValidElement, type ReactNode } from 'react';
 import { arrayValidationConcurrency } from '../../form-parameters';
 import type {
   InternalNamePath,
@@ -123,7 +123,7 @@ function matchesRuleType(value: unknown, type: RuleType | 'array'): boolean {
     case 'string':
       return typeof value === 'string';
     case 'number':
-      return typeof value === 'number' && !Number.isNaN(value);
+      return Number.isFinite(value);
     case 'boolean':
       return typeof value === 'boolean';
     case 'method':
@@ -144,7 +144,7 @@ function matchesRuleType(value: unknown, type: RuleType | 'array'): boolean {
     case 'float':
       return (
         typeof value === 'number' &&
-        !Number.isNaN(value) &&
+        Number.isFinite(value) &&
         !Number.isInteger(value)
       );
     case 'object':
@@ -170,22 +170,34 @@ function matchesRuleType(value: unknown, type: RuleType | 'array'): boolean {
   }
 }
 
-function toStringMessage(message: RuleObject['message']): string | undefined {
-  if (message == null) return undefined;
-  if (typeof message === 'string') return message;
-  if (isValidElement(message)) return String(message);
-  return String(message);
+export type RuleMessage = NonNullable<RuleObject['message']>;
+
+function textContent(node: ReactNode): string {
+  if (isValidElement<{ children?: ReactNode; 'aria-label'?: string }>(node)) {
+    return node.props['aria-label'] ?? textContent(node.props.children);
+  }
+  if (Array.isArray(node)) return node.map(textContent).join('');
+  return node == null || typeof node === 'boolean' || typeof node === 'object'
+    ? ''
+    : String(node);
+}
+
+// Form.Item renders the original element. Public field snapshots use strings.
+export function messageText(message: RuleMessage): string {
+  return typeof message === 'string'
+    ? message
+    : textContent(message) || 'Validation failed';
 }
 
 function getExplicitMessage(
   rule: RuleObject,
   variables: Record<string, unknown>,
-): string | null {
+): RuleMessage | null {
   if (rule.message == null) return null;
   if (typeof rule.message === 'string') {
     return formatMessage(rule.message, variables);
   }
-  return toStringMessage(rule.message) ?? null;
+  return rule.message;
 }
 
 function inferRangeCategory(
@@ -218,16 +230,18 @@ async function runCustomValidator(
         if (!error) resolve([]);
         else resolve([error instanceof Error ? error.message : String(error)]);
       };
+      const fail = (error: unknown) =>
+        done(error instanceof Error ? error : new Error(String(error)));
       try {
         const ret = validator(rule, value, done);
         if (ret && typeof (ret as Promise<unknown>).then === 'function') {
           (ret as Promise<unknown>).then(
-            () => done(),
-            (err) => done(err instanceof Error ? err.message : String(err)),
+            (result) => done(result instanceof Error ? result : undefined),
+            fail,
           );
         }
       } catch (err) {
-        done(err instanceof Error ? err.message : String(err));
+        fail(err);
       }
     });
   }
@@ -247,8 +261,7 @@ export async function validateSingleRule(
   rule: RuleObject,
   messages: ValidateMessages,
   messageVariables?: Record<string, string>,
-): Promise<string[]> {
-  const value = rule.transform ? rule.transform(rawValue) : rawValue;
+): Promise<RuleMessage[]> {
   const fieldName = namePath.join('.');
   const variables: Record<string, unknown> = {
     label: messageVariables?.label ?? fieldName,
@@ -263,6 +276,16 @@ export async function validateSingleRule(
   };
 
   const explicit = getExplicitMessage(rule, variables);
+  let value = rawValue;
+  if (rule.transform) {
+    try {
+      value = rule.transform(rawValue);
+    } catch (error) {
+      return [
+        explicit ?? (error instanceof Error ? error.message : String(error)),
+      ];
+    }
+  }
   const pickMessage = (
     template: ValidateMessage | undefined,
     fallback: ValidateMessage | undefined,
@@ -330,8 +353,11 @@ export async function validateSingleRule(
 
   // 6. Pattern check
   if (rule.pattern && typeof value === 'string') {
-    rule.pattern.lastIndex = 0;
-    if (!rule.pattern.test(value)) {
+    const pattern =
+      rule.pattern.global || rule.pattern.sticky
+        ? new RegExp(rule.pattern)
+        : rule.pattern;
+    if (!pattern.test(value)) {
       return [
         pickMessage(
           messages.pattern?.mismatch,
@@ -343,11 +369,16 @@ export async function validateSingleRule(
 
   // 7. Length / numeric range check
   const category = inferRangeCategory(value, rule.type);
-  if (category) {
+  if (
+    category &&
+    (rule.len !== undefined || rule.min !== undefined || rule.max !== undefined)
+  ) {
     const measure =
-      category === 'number'
-        ? (value as number)
-        : (value as string | unknown[]).length;
+      typeof value === 'string'
+        ? Array.from(value).length
+        : Array.isArray(value)
+          ? value.length
+          : (value as number);
     const catMessages = messages[category];
     const defaultCat = DEFAULT_VALIDATE_MESSAGES[category];
 
@@ -373,14 +404,15 @@ export async function validateSingleRule(
     Array.isArray(value)
   ) {
     const itemRule = rule.defaultField;
-    const itemErrors: string[][] = new Array(value.length);
+    const items = value;
+    const itemErrors: RuleMessage[][] = new Array(items.length);
     let nextIndex = 0;
     async function validateItems() {
       while (nextIndex < itemErrors.length) {
         const index = nextIndex++;
         itemErrors[index] = await validateSingleRule(
           [...namePath, index],
-          value[index],
+          items[index],
           itemRule,
           messages,
           messageVariables,
@@ -389,7 +421,7 @@ export async function validateSingleRule(
     }
     await Promise.all(
       Array.from(
-        { length: Math.min(value.length, arrayValidationConcurrency) },
+        { length: Math.min(items.length, arrayValidationConcurrency) },
         validateItems,
       ),
     );
@@ -403,9 +435,12 @@ export async function validateStandardSchema(
   schema: StandardSchemaV1,
   value: unknown,
 ): Promise<string[]> {
-  const result = await schema['~standard'].validate(value);
-  if (!result.issues || result.issues.length === 0) return [];
-  return result.issues.map((issue) => issue.message);
+  try {
+    const result = await schema['~standard'].validate(value);
+    return result.issues?.map((issue) => issue.message) ?? [];
+  } catch (error) {
+    return [error instanceof Error ? error.message : String(error)];
+  }
 }
 
 export async function validateFieldRules(options: {
@@ -416,7 +451,7 @@ export async function validateFieldRules(options: {
   validateFirst?: boolean | 'parallel';
   messageVariables?: Record<string, string>;
   schema?: StandardSchemaV1;
-}): Promise<{ errors: string[]; warnings: string[] }> {
+}): Promise<{ errors: RuleMessage[]; warnings: RuleMessage[] }> {
   const {
     namePath,
     value,
@@ -426,8 +461,31 @@ export async function validateFieldRules(options: {
     messageVariables,
     schema,
   } = options;
-  const errors: string[] = [];
-  const warnings: string[] = [];
+  const validate = (rule: RuleObject) =>
+    validateSingleRule(namePath, value, rule, messages, messageVariables);
+
+  if (validateFirst === 'parallel') {
+    return new Promise((resolve, reject) => {
+      const warnings: RuleMessage[][] = [];
+      const onErrors = (errors: RuleMessage[]) => {
+        if (errors.length) resolve({ errors, warnings: warnings.flat() });
+      };
+      const checks = rules.map(async (rule, index) => {
+        const result = await validate(rule);
+        if (rule.warningOnly) warnings[index] = result;
+        else onErrors(result);
+      });
+      if (schema)
+        checks.push(validateStandardSchema(schema, value).then(onErrors));
+      Promise.all(checks).then(
+        () => resolve({ errors: [], warnings: warnings.flat() }),
+        reject,
+      );
+    });
+  }
+
+  const errors: RuleMessage[] = [];
+  const warnings: RuleMessage[] = [];
 
   if (schema) {
     const schemaErrors = await validateStandardSchema(schema, value);
@@ -437,39 +495,8 @@ export async function validateFieldRules(options: {
     }
   }
 
-  if (validateFirst === 'parallel') {
-    const results = await Promise.all(
-      rules.map(async (rule) => ({
-        rule,
-        messages: await validateSingleRule(
-          namePath,
-          value,
-          rule,
-          messages,
-          messageVariables,
-        ),
-      })),
-    );
-    for (const { rule, messages: ruleMsgs } of results) {
-      if (!ruleMsgs.length) continue;
-      if (rule.warningOnly) {
-        warnings.push(...ruleMsgs);
-      } else {
-        errors.push(...ruleMsgs);
-        break;
-      }
-    }
-    return { errors, warnings };
-  }
-
   for (const rule of rules) {
-    const ruleMsgs = await validateSingleRule(
-      namePath,
-      value,
-      rule,
-      messages,
-      messageVariables,
-    );
+    const ruleMsgs = await validate(rule);
     if (!ruleMsgs.length) continue;
     if (rule.warningOnly) {
       warnings.push(...ruleMsgs);

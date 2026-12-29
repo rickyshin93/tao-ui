@@ -308,7 +308,8 @@ export const DatePicker = forwardRef(function DatePicker(
         result = date
           .hour(panelValue.hour())
           .minute(panelValue.minute())
-          .second(panelValue.second());
+          .second(panelValue.second())
+          .millisecond(panelValue.millisecond());
       }
       if (isDateBlocked(result)) return;
       if (!showTime) {

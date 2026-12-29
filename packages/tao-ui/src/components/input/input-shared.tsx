@@ -135,11 +135,7 @@ export function useTextControl<
   const change = (event: ChangeEvent<T>, next = event.target.value) => {
     applyChange(event, composing.current ? next : normalize(next));
   };
-  const blur = (event: FocusEvent<T>) => {
-    composing.current = false;
-    props.onBlur?.(event);
-  };
-  const endComposition = (event: CompositionEvent<T>) => {
+  const endComposition = (event: CompositionEvent<T> | FocusEvent<T>) => {
     composing.current = false;
     const target = event.currentTarget;
     const normalized = normalize(target.value);
@@ -149,6 +145,10 @@ export function useTextControl<
         normalized,
       );
     }
+  };
+  const blur = (event: FocusEvent<T>) => {
+    if (composing.current) endComposition(event);
+    props.onBlur?.(event);
   };
   // biome-ignore lint/correctness/useExhaustiveDependencies: changing props.form changes the node's native form owner.
   useEffect(() => {

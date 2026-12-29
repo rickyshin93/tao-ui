@@ -97,8 +97,12 @@ export function createTimeUnits(rules: TimeRules) {
 type Units = ReturnType<typeof createTimeUnits>;
 type UnitName = 'hour' | 'minute' | 'second' | 'millisecond';
 
-/** Moves each disabled unit to the closest earlier enabled value. */
-export function findValidTime(date: Dayjs, units: Units): Dayjs {
+/** Align only units the user can edit, preserving hidden precision. */
+export function findValidTime(
+  date: Dayjs,
+  units: Units,
+  columns: Record<TimeColumnType, boolean>,
+): Dayjs {
   let next = date;
   const align = (unit: UnitName, list: TimeUnit[]) => {
     const current = next[unit]();
@@ -112,10 +116,15 @@ export function findValidTime(date: Dayjs, units: Units): Dayjs {
     }
     return next[unit]();
   };
-  const hour = align('hour', units.hours());
-  const minute = align('minute', units.minutes(hour));
-  const second = align('second', units.seconds(hour, minute));
-  align('millisecond', units.milliseconds(hour, minute, second));
+  const hour = columns.hour ? align('hour', units.hours()) : next.hour();
+  const minute = columns.minute
+    ? align('minute', units.minutes(hour))
+    : next.minute();
+  const second = columns.second
+    ? align('second', units.seconds(hour, minute))
+    : next.second();
+  if (columns.millisecond)
+    align('millisecond', units.milliseconds(hour, minute, second));
   return next;
 }
 

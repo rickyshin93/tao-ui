@@ -129,6 +129,25 @@ test.each([DatePicker, RangePicker])(
 const start = dayjs('2026-06-10 09:15:00');
 const end = dayjs('2026-06-20 17:30:00');
 
+test('changing the date retains the displayed millisecond precision', () => {
+  const onChange = rs.fn();
+  render(
+    <DatePicker
+      mobile={false}
+      open
+      showTime
+      format="YYYY-MM-DD HH:mm:ss.SSS"
+      defaultValue={start.millisecond(321)}
+      onChange={onChange}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: '2026-06-20' }));
+  expect(onChange).toHaveBeenCalledExactlyOnceWith(
+    expect.anything(),
+    '2026-06-20 09:15:00.321',
+  );
+});
+
 test('DatePicker validates the preserved time when selecting a different date', () => {
   const onChange = rs.fn();
   render(

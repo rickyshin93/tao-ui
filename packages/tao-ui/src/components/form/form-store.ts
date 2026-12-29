@@ -39,6 +39,8 @@ import {
 } from './path-utils';
 import {
   DEFAULT_VALIDATE_MESSAGES,
+  messageText,
+  type RuleMessage,
   validateFieldRules,
 } from './validate-rules';
 
@@ -243,10 +245,15 @@ export class FormStore<Values = Store> {
       touched: meta?.touched ?? false,
       validating: meta?.validating ?? false,
       validated: meta?.validated ?? false,
-      errors: meta ? [...meta.errors] : [],
-      warnings: meta ? [...meta.warnings] : [],
+      errors: meta?.errors.map(messageText) ?? [],
+      warnings: meta?.warnings.map(messageText) ?? [],
       name: [...path],
     };
+  }
+
+  getFeedback(path: InternalNamePath) {
+    const meta = this.metaMap.get(path);
+    return meta?.errors.length ? meta.errors : meta?.warnings;
   }
 
   setCallbacks(callbacks: Callbacks<Values>) {
@@ -526,7 +533,7 @@ export class FormStore<Values = Store> {
         const path = entity.getNamePath();
         const meta = this.getMeta(path);
         return {
-          name: path,
+          name: meta.name,
           errors: meta.errors,
           warnings: meta.warnings,
         };
@@ -536,7 +543,7 @@ export class FormStore<Values = Store> {
       const path = toNamePath(raw);
       const meta = this.getMeta(path);
       return {
-        name: path,
+        name: meta.name,
         errors: meta.errors,
         warnings: meta.warnings,
       };
@@ -759,11 +766,9 @@ export class FormStore<Values = Store> {
     notifyFinish?: (path: InternalNamePath) => Promise<void>,
   ): Promise<FieldError | undefined> {
     let path = entity.getNamePath();
-    const meta = this.metaMap.ensure(path);
-    const seq = ++meta.validateSeq;
-
     let rules = this.resolveEntityRules(entity);
-    if (triggerName) {
+    const schema = entity.getSchema?.();
+    if (triggerName && rules.length) {
       rules = rules.filter((rule) => {
         if (!rule.validateTrigger) return true;
         const allowed = Array.isArray(rule.validateTrigger)
@@ -771,11 +776,14 @@ export class FormStore<Values = Store> {
           : [rule.validateTrigger];
         return allowed.includes(triggerName);
       });
+      // An unrelated event must not supersede a pending check or its result.
+      if (!rules.length && !schema) return;
     }
-    const schema = entity.getSchema?.();
+    const meta = this.metaMap.ensure(path);
+    const seq = ++meta.validateSeq;
 
-    let errors: string[] = [];
-    let warnings: string[] = [];
+    let errors: RuleMessage[] = [];
+    let warnings: RuleMessage[] = [];
     if (rules.length > 0 || schema) {
       meta.validating = true;
       this.emitMetaChanges([path]);
@@ -814,7 +822,11 @@ export class FormStore<Values = Store> {
     } else {
       this.notifyFields([path], { type: 'validateFinish' }, fieldScope);
     }
-    return { name: path, errors, warnings };
+    return {
+      name: [...path],
+      errors: errors.map(messageText),
+      warnings: warnings.map(messageText),
+    };
   }
 
   setFieldValue(name: NamePath<Values>, value: StoreValue) {
@@ -971,7 +983,7 @@ export class FormStore<Values = Store> {
           messageVariables: entity.getMessageVariables(),
           schema,
         });
-        return { name: path, errors };
+        return { name: [...path], errors: errors.map(messageText) };
       }),
     );
     const values =

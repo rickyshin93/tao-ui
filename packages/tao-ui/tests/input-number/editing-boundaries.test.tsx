@@ -2,6 +2,28 @@ import { expect, rs, test } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { InputNumber } from '../../src/components/input-number/input-number';
 
+test('native reset discards a rejected controlled numeric draft while focused', async () => {
+  const onChange = rs.fn();
+  const { container } = render(
+    <form>
+      <InputNumber value="0.25" isPercentage onChange={onChange} />
+    </form>,
+  );
+  const input = screen.getByRole('textbox');
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: '55' } });
+  expect(input).toHaveValue('55');
+  const form = container.querySelector('form')!;
+  form.addEventListener('reset', (event) => event.preventDefault(), {
+    once: true,
+  });
+  await act(async () => form.reset());
+  expect(input).toHaveValue('55');
+  await act(async () => form.reset());
+  expect(input).toHaveValue('25');
+  expect(onChange).toHaveBeenCalledExactlyOnceWith('0.55');
+});
+
 test('Backspace during composition does not move the numeric input caret', () => {
   render(<InputNumber defaultValue="1234" />);
   const input = screen.getByRole<HTMLInputElement>('textbox');

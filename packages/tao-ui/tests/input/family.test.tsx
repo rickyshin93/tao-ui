@@ -10,6 +10,26 @@ import { zhCN } from '../../src/provider/locale';
 import { TaoProvider } from '../../src/provider/tao-provider';
 
 for (const Control of [Input, Textarea]) {
+  test(`${Control === Input ? 'Input' : 'Textarea'} applies count formatting when blur interrupts composition`, () => {
+    const changes: string[] = [];
+    const blurred: string[] = [];
+    render(
+      <Control
+        count={{ max: 2, exceedFormatter: (text) => text.slice(0, 2) }}
+        onChange={(event) => changes.push(event.target.value)}
+        onBlur={(event) => blurred.push(event.target.value)}
+      />,
+    );
+    const input = screen.getByRole('textbox');
+    fireEvent.compositionStart(input);
+    fireEvent.change(input, { target: { value: '一二三' } });
+    expect(input).toHaveValue('一二三');
+    fireEvent.blur(input);
+    expect(input).toHaveValue('一二');
+    expect(changes).toEqual(['一二三', '一二']);
+    expect(blurred).toEqual(['一二']);
+  });
+
   test(`${Control === Input ? 'Input' : 'Textarea'} clears, counts and preserves focus`, async () => {
     const changes: string[] = [];
     let cleared = 0;

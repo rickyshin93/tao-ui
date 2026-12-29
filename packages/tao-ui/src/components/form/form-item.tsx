@@ -16,6 +16,7 @@ import {
   useState,
 } from 'react';
 import type { TaoStatus } from '../../provider/tao-provider';
+import { useCommittedRef } from '../../utils/refs';
 import type { SemanticClassNames, SemanticStyles } from '../../utils/semantic';
 import { FormFieldView } from '../form-field/form-field-view';
 import { FieldControl } from './field-control';
@@ -40,7 +41,7 @@ export type FormItemValidateStatus = TaoStatus;
 
 const NoStyleFeedbackContext = createContext<{
   visible: boolean;
-  report: (id: string, errors: string[]) => void;
+  report: (id: string, errors: ReactNode[]) => void;
 } | null>(null);
 
 export type FormItemChildren<Values = Record<string, unknown>> =
@@ -171,10 +172,10 @@ export function FormItem<Values = Record<string, unknown>>({
   const listPrefix = useContext(ListPrefixContext);
   const parentFeedback = useContext(NoStyleFeedbackContext);
   const feedbackId = `${useId()}-nostyle-error`;
-  const [nestedErrors, setNestedErrors] = useState<Record<string, string[]>>(
+  const [nestedErrors, setNestedErrors] = useState<Record<string, ReactNode[]>>(
     {},
   );
-  const report = useCallback((id: string, errors: string[]) => {
+  const report = useCallback((id: string, errors: ReactNode[]) => {
     setNestedErrors((current) => {
       if (!errors.length && !current[id]) return current;
       if (errors.length) return { ...current, [id]: errors };
@@ -240,8 +241,7 @@ export function FormItem<Values = Record<string, unknown>>({
     feedbackId,
   };
 
-  const latestRef = useRef(fieldOptions);
-  latestRef.current = fieldOptions;
+  const latestRef = useCommittedRef(fieldOptions);
 
   const entity = useMemo<FieldEntity>(
     () => ({
@@ -285,12 +285,14 @@ export function FormItem<Values = Record<string, unknown>>({
         if (cur.noStyle && cur.parentFeedback) {
           cur.parentFeedback.report(
             cur.feedbackId,
-            meta.destroy ? [] : meta.errors,
+            meta.destroy || !meta.errors.length
+              ? []
+              : (formStore?.getFeedback(meta.name) ?? meta.errors),
           );
         }
       },
     }),
-    [resolvedNamePath],
+    [resolvedNamePath, latestRef, formStore],
   );
 
   useEffect(() => {
@@ -365,7 +367,7 @@ export function FormItem<Values = Record<string, unknown>>({
         : meta?.warnings.length
           ? 'warning'
           : undefined);
-    const message = help ?? meta?.errors[0] ?? meta?.warnings[0];
+    const message = help ?? (meta && formStore?.getFeedback(meta.name)?.[0]);
     const showAsStatus = message != null && status != null;
     const errorSlot = showAsStatus ? message : undefined;
     const descriptionSlot = !showAsStatus ? message : undefined;

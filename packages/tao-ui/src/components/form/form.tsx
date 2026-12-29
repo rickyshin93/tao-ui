@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -125,7 +126,8 @@ function FormInner<Values = Record<string, unknown>>(
     [locale.form, formContext.validateMessages, validateMessages],
   );
 
-  if (store) {
+  useLayoutEffect(() => {
+    if (!store) return;
     store.setPreserve(preserve);
     store.setValidateMessages(mergedValidateMessages);
     store.setCallbacks({
@@ -139,7 +141,7 @@ function FormInner<Values = Record<string, unknown>>(
       onProviderChange: formContext.triggerFormChange,
       onProviderFinish: formContext.triggerFormFinish,
     });
-  }
+  });
 
   useEffect(() => {
     if (store && initial.current?.values !== initialValues) {

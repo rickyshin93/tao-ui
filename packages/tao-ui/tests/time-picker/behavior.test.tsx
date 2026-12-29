@@ -18,6 +18,100 @@ const hours = () => screen.findByRole('listbox', { name: 'Select an hour' });
 const option = (list: HTMLElement, name: string) =>
   within(list).getByRole('option', { name });
 
+test.each([0, 1])(
+  'filling missing range endpoint %s uses the date of the existing time',
+  (index) => {
+    const existing = dayjs()
+      .startOf('day')
+      .add(index === 0 ? 1 : -1, 'day');
+    const change = rstest.fn();
+    render(
+      <TimePicker.RangePicker
+        format="HH:mm"
+        defaultValue={
+          index === 0 ? [null, existing.hour(9)] : [existing.hour(17), null]
+        }
+        onChange={change}
+      />,
+    );
+    const inputs = screen.getAllByRole('textbox');
+    fireEvent.focus(inputs[index]);
+    fireEvent.change(inputs[index], {
+      target: { value: index === 0 ? '17:00' : '09:00' },
+    });
+    fireEvent.keyDown(inputs[index], { key: 'Enter' });
+    fireEvent.keyDown(inputs[1 - index], { key: 'Enter' });
+    expect(change).toHaveBeenCalledExactlyOnceWith(
+      [existing.hour(9), existing.hour(17)],
+      ['09:00', '17:00'],
+    );
+  },
+);
+
+test('auto-order checks disabledTime against the opposite endpoint of the final range', () => {
+  const change = rstest.fn();
+  const today = dayjs().startOf('day');
+  render(
+    <TimePicker.RangePicker
+      format="HH:mm"
+      defaultValue={[today.hour(9), today.hour(18)]}
+      disabledTime={(_, side, { from }) => ({
+        disabledHours: () =>
+          side === 'end' && from?.hour() === 18 ? [20] : [],
+      })}
+      onChange={change}
+    />,
+  );
+  const [start, end] = screen.getAllByRole('textbox');
+  fireEvent.focus(start);
+  fireEvent.change(start, { target: { value: '20:00' } });
+  fireEvent.keyDown(start, { key: 'Enter' });
+  fireEvent.keyDown(end, { key: 'Enter' });
+  expect(change).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'OK' })).toBeDisabled();
+});
+
+test('choosing minutes after the selected PM hour becomes unavailable stays in PM', async () => {
+  render(
+    <TimePicker
+      defaultOpen
+      format="h:mm a"
+      defaultValue={dayjs().hour(13).minute(0)}
+      disabledTime={() => ({ disabledHours: () => [13] })}
+    />,
+  );
+  const minutes = await screen.findByRole('listbox', {
+    name: 'Select a minute',
+  });
+  fireEvent.click(option(minutes, '15 minutes'));
+  expect(screen.getByRole('textbox')).toHaveValue('12:15 pm');
+});
+
+test('a new panel selection never includes invisible wall-clock seconds and milliseconds', () => {
+  rstest.useFakeTimers();
+  try {
+    rstest.setSystemTime(new Date(2026, 5, 10, 9, 30, 21, 457));
+    const change = rstest.fn();
+    render(<TimePicker defaultOpen format="HH:mm" onChange={change} />);
+    fireEvent.click(
+      option(
+        screen.getByRole('listbox', { name: 'Select an hour' }),
+        '13 hours',
+      ),
+    );
+    fireEvent.click(
+      option(
+        screen.getByRole('listbox', { name: 'Select a minute' }),
+        '15 minutes',
+      ),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+    expect(change.mock.calls[0][0].format('HH:mm:ss.SSS')).toBe('13:15:00.000');
+  } finally {
+    rstest.useRealTimers();
+  }
+});
+
 test('typing a valid time and pressing Enter commits it', async () => {
   const change = rstest.fn();
   render(
@@ -543,6 +637,90 @@ test('a controlled time range keeps untouched endpoints in sync during edits', a
     />,
   );
   expect(screen.getAllByRole('textbox')[1]).toHaveValue('18:00');
+});
+
+test.each([
+  ['HH:mm', '11:01:00.000'],
+  ['HH:mm:ss', '11:01:37.000'],
+  ['HH:mm:ss.SSS', '11:01:37.321'],
+])('Now commits only the units shown by %s', (format, expected) => {
+  rstest.useFakeTimers();
+  try {
+    rstest.setSystemTime(new Date(2026, 11, 12, 11, 1, 37, 321));
+    const change = rstest.fn();
+    render(<TimePicker open format={format} onChange={change} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Now' }));
+    expect(change.mock.calls[0]?.[0].format('HH:mm:ss.SSS')).toBe(expected);
+  } finally {
+    rstest.useRealTimers();
+  }
+});
+
+test('Now checks disabled times at the precision that will be submitted', () => {
+  rstest.useFakeTimers();
+  try {
+    rstest.setSystemTime(new Date(2026, 11, 12, 9, 59, 31));
+    render(
+      <TimePicker
+        open
+        format="HH:mm"
+        disabledTime={() => ({ disabledSeconds: () => [0] })}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Now' })).toBeDisabled();
+  } finally {
+    rstest.useRealTimers();
+  }
+});
+
+test('changing visible minutes preserves the existing hidden seconds and milliseconds', () => {
+  const change = rstest.fn();
+  render(
+    <TimePicker
+      open
+      format="HH:mm"
+      defaultValue={dayjs('2026-12-12T09:30:37.321')}
+      secondStep={10}
+      onChange={change}
+    />,
+  );
+  fireEvent.click(screen.getByRole('option', { name: '15 minutes' }));
+  fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+  expect(change.mock.calls[0]?.[0].format('HH:mm:ss.SSS')).toBe('09:15:37.321');
+});
+
+test.each([
+  ['09:15', '09:15:37.321'],
+  ['09:15:52', '09:15:52.321'],
+])(
+  'typed time %s preserves only units absent from the matching format',
+  (text, expected) => {
+    const change = rstest.fn();
+    render(
+      <TimePicker
+        open
+        format={['HH:mm', 'HH:mm:ss']}
+        defaultValue={dayjs('2026-12-12T09:30:37.321')}
+        onChange={change}
+      />,
+    );
+    const input = screen.getByRole('textbox');
+    fireEvent.change(input, { target: { value: text } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(change.mock.calls[0]?.[0].format('HH:mm:ss.SSS')).toBe(expected);
+  },
+);
+
+test('a minute selection cannot bypass a disabled time by editing hidden units', () => {
+  render(
+    <TimePicker
+      open
+      format="HH:mm"
+      disabledTime={() => ({ disabledSeconds: () => [0] })}
+    />,
+  );
+  fireEvent.click(screen.getByRole('option', { name: '15 minutes' }));
+  expect(screen.getByRole('button', { name: 'OK' })).toBeDisabled();
 });
 
 test('Now reads the clock at click time, including disabled intervals', () => {
