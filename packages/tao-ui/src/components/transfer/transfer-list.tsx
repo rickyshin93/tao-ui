@@ -6,11 +6,11 @@ import {
   type ReactNode,
   useCallback,
   useMemo,
-  useRef,
   useState,
 } from 'react';
 import { useTaoConfig } from '../../provider/tao-provider';
 import { formatLocaleNumber } from '../../utils/intl-format';
+import { useCommittedRef } from '../../utils/refs';
 import { typedKey } from '../../utils/typed-key';
 import { Checkbox } from '../checkbox/checkbox';
 import { DropdownCore as Dropdown } from '../dropdown/dropdown-core';
@@ -281,8 +281,11 @@ export function TransferList<T extends TransferItem>(
       : direction === 'left'
         ? locale.messages.source
         : locale.messages.target;
-  const itemActionRef = useRef({ onItemSelect, onItemRemove, filteredItems });
-  itemActionRef.current = { onItemSelect, onItemRemove, filteredItems };
+  const itemActionRef = useCommittedRef({
+    onItemSelect,
+    onItemRemove,
+    filteredItems,
+  });
   const handleToggleRow = useCallback(
     (
       key: TransferKey,
@@ -298,11 +301,14 @@ export function TransferList<T extends TransferItem>(
         itemActionRef.current.filteredItems,
       );
     },
-    [],
+    [itemActionRef],
   );
-  const handleRemoveRow = useCallback((key: TransferKey) => {
-    itemActionRef.current.onItemRemove?.([key]);
-  }, []);
+  const handleRemoveRow = useCallback(
+    (key: TransferKey) => {
+      itemActionRef.current.onItemRemove?.([key]);
+    },
+    [itemActionRef],
+  );
   const checkboxClassNames = useMemo(
     () =>
       classNames?.itemIcon || classNames?.itemContent

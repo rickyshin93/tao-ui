@@ -118,6 +118,8 @@ export function ScrollArea({
     );
     const hasV = showVertical && scrollHeight > clientHeight + 1;
     const hasH = showHorizontal && scrollWidth > clientWidth + 1;
+    // Heights are rounded to whole CSS pixels, but scrollTop may be fractional.
+    const remaining = scrollHeight - clientHeight - scrollTop;
 
     setScrollState({
       hasVertical: hasV,
@@ -131,14 +133,14 @@ export function ScrollArea({
         ? Math.max(0, Math.min(1, scrollLeft / (scrollWidth - clientWidth)))
         : 0,
       atTop: scrollTop <= 1,
-      atBottom: scrollTop + clientHeight >= scrollHeight - 1,
+      atBottom: remaining <= 1,
       atLeft: scrollLeft <= 1,
       atRight: scrollLeft + clientWidth >= scrollWidth - 1,
     });
     const nearBottom =
       showVertical &&
       scrollHeight > clientHeight &&
-      scrollTop + clientHeight >= scrollHeight - scrollEndThreshold;
+      (remaining <= scrollEndThreshold || remaining < 1);
     if (!nearBottom) firedScrollEnd.current = false;
     return nearBottom;
   }, [showVertical, showHorizontal, textDirection, scrollEndThreshold]);

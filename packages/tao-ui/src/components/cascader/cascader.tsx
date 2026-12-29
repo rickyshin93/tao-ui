@@ -692,7 +692,8 @@ function InternalCascader<
         }}
         onClear={() => {
           props.onClear?.();
-          model.commit([]);
+          const remaining = multiple ? value.filter(locked) : [];
+          if (remaining.length !== value.length) model.commit(remaining);
           if (searchValue) changeSearch('', false);
         }}
         suffix={

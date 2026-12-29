@@ -117,11 +117,20 @@ export default {
   },
   Carousel: async (page) => {
     const active = page.locator('[data-tao-carousel] [aria-hidden="false"]');
+    const viewport = page.locator('[data-tao-carousel] .slick-list');
     await shows(active, 'Sun');
+    assert.equal((await viewport.boundingBox()).height, 84);
     await button(page, 'Next').click();
     await shows(active, 'Moon');
+    assert.equal((await viewport.boundingBox()).height, 186);
     await button(page, 'Previous').click();
     await shows(active, 'Sun');
+    await attr(viewport, 'tabindex', 0);
+    await viewport.press('ArrowRight');
+    await shows(active, 'Moon');
+    await viewport.press('ArrowLeft');
+    await shows(active, 'Sun');
+    assert.equal((await viewport.boundingBox()).height, 84);
   },
   Breadcrumb: async (page) => {
     await shows(page.locator('[aria-current=page]'), 'Current');

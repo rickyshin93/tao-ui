@@ -25,9 +25,13 @@ export default {
     await page.waitForFunction(() => {
       const el = document.querySelector('[data-tao-scroll-viewport]');
       return (
-        el.scrollTop > 0 && el.scrollTop + el.clientHeight === el.scrollHeight
+        el.scrollTop > 0 &&
+        Math.abs(el.scrollHeight - el.clientHeight - el.scrollTop) < 1 &&
+        el.lastElementChild.getBoundingClientRect().bottom <=
+          el.getBoundingClientRect().bottom
       );
     });
+    await shows(page.locator('output'), '1');
     assert.equal(await page.evaluate(() => window.scrollY), 0);
   },
   Splitter: async (page) => {

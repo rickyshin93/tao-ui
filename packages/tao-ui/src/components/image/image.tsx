@@ -18,6 +18,7 @@ import {
 } from 'react';
 import { useTaoInternalConfig } from '../../provider/tao-provider';
 import { formatLocalePercent } from '../../utils/intl-format';
+import { useCommittedRef } from '../../utils/refs';
 import { cx } from '../../utils/semantic';
 import {
   COMMON_PROPS,
@@ -648,8 +649,7 @@ export function ImagePreviewGroup(props: PreviewGroupProps) {
     if (raw.onOpenChange) raw.onOpenChange(next, { current: index });
     else raw.onVisibleChange?.(next, !next, index);
   };
-  const latest = useRef({ items, merged, ids, setOpen });
-  latest.current = { items, merged, ids, setOpen };
+  const latest = useCommittedRef({ items, merged, ids, setOpen });
   const [api] = useState<Omit<GroupApi, 'disabled'>>(() => ({
     register: (id, item) => {
       // Keys are kept in mount order by stable sequence ids.

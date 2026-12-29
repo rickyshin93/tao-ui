@@ -205,9 +205,13 @@ export function useSelectSelection(props: SelectionProps, disabled: boolean) {
 
   const clear = useCallback(() => {
     if (disabled) return;
-    publish(multiple ? [] : undefined, true);
+    const locked = multiple
+      ? valueArray.filter((item) => optionByValue.get(item)?.disabled)
+      : [];
+    if (multiple && locked.length === valueArray.length) return;
+    publish(multiple ? locked : undefined, !locked.length);
     onClear?.();
-  }, [disabled, multiple, publish, onClear]);
+  }, [disabled, multiple, optionByValue, valueArray, publish, onClear]);
 
   const selectedOption = useMemo(
     () =>

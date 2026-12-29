@@ -16,8 +16,9 @@ import {
 import { useTaoConfig, useTaoDirection } from '../../provider/tao-context';
 import { TaoPortalScope } from '../../provider/tao-provider';
 import { fieldBlur } from '../../utils/field-blur';
-import { mergeRefs } from '../../utils/refs';
+import { mergeRefs, useCommittedRef } from '../../utils/refs';
 import { cx } from '../../utils/semantic';
+import { useNativeFormReset } from '../../utils/use-native-form-reset';
 import { MobileSelectDrawer } from './mobile-select';
 import { PopupMenu } from './popup-menu';
 import {
@@ -125,8 +126,7 @@ export const Select = forwardRef(function Select(
   const isOpenControlled = openProp !== undefined;
   const [openInternal, setOpenInternal] = useState(defaultOpen ?? false);
   const requestedOpen = isOpenControlled ? openProp : openInternal;
-  const latestRequestedOpen = useRef(requestedOpen);
-  latestRequestedOpen.current = requestedOpen;
+  const latestRequestedOpen = useCommittedRef(requestedOpen);
   // Preserve the active editing surface until it closes, including its draft and focus.
   const [mobilePresentation, setMobilePresentation] = useState(requestedMobile);
   if (
@@ -191,20 +191,16 @@ export const Select = forwardRef(function Select(
   // search (controlled / uncontrolled)
   const isSearchControlled = searchValueProp !== undefined;
   const [searchInternal, setSearchInternal] = useState('');
-  useEffect(() => {
-    const form = triggerRef.current?.closest('form');
-    if (!form) return;
-    const reset = (event: Event) => {
-      queueMicrotask(() => {
-        if (event.defaultPrevented) return;
-        resetSelection();
-        if (!isSearchControlled) setSearchInternal('');
-        if (!isOpenControlled) setOpenInternal(false);
-      });
-    };
-    form.addEventListener('reset', reset);
-    return () => form.removeEventListener('reset', reset);
-  }, [resetSelection, isSearchControlled, isOpenControlled]);
+  const composingRef = useRef(false);
+  useNativeFormReset(
+    () => triggerRef.current?.closest('form'),
+    () => {
+      composingRef.current = false;
+      resetSelection();
+      if (!isSearchControlled) setSearchInternal('');
+      if (!isOpenControlled) setOpenInternal(false);
+    },
+  );
   const search = isSearchControlled ? searchValueProp : searchInternal;
   const [activeSearch, setActiveSearch] = useState<{
     index: number;
@@ -224,7 +220,6 @@ export const Select = forwardRef(function Select(
     if (!requestedOpen && !isMultiple)
       setActiveSearch({ index: 0, value: value as string | undefined });
   }
-  const composingRef = useRef(false);
   const isComposingKey = useCallback(
     (event: KeyboardEvent) =>
       composingRef.current || event.isComposing || event.keyCode === 229,
@@ -296,6 +291,7 @@ export const Select = forwardRef(function Select(
       onOpenChange,
       resolvedDisabled,
       isMobile,
+      latestRequestedOpen,
     ],
   );
 
@@ -442,7 +438,7 @@ export const Select = forwardRef(function Select(
     allowClear.clearIcon) || <CloseIcon />;
   const showClearBtn =
     allowClearEnabled &&
-    (isMultiple ? valueArray.length > 0 : !!value) &&
+    (isMultiple ? selectedOptions.some((option) => !option.disabled) : !!value) &&
     !resolvedDisabled;
 
   const statusProps = {
@@ -975,17 +971,18 @@ export const Select = forwardRef(function Select(
           handleOpenChange(false);
           return;
         }
-        if (event.key === 'ArrowDown') {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault();
-          setActiveSearchIndex(
-            Math.min(boundedSearchIndex + 1, lastSearchIndex),
-          );
-          if (!open) handleOpenChange(true);
-          return;
-        }
-        if (event.key === 'ArrowUp') {
-          event.preventDefault();
-          setActiveSearchIndex(Math.max(boundedSearchIndex - 1, 0));
+          const down = event.key === 'ArrowDown';
+          const startAtEdge =
+            !requestedOpen && (isMultiple || value === undefined);
+          const nextIndex = boundedSearchIndex + (down ? 1 : -1);
+          if (startAtEdge) setActiveSearchIndex(down ? 0 : lastSearchIndex);
+          else
+            setActiveSearchIndex(
+              Math.min(lastSearchIndex, Math.max(0, nextIndex)),
+            );
+          if (!requestedOpen) handleOpenChange(true);
           return;
         }
         if (event.key !== 'Enter') return;

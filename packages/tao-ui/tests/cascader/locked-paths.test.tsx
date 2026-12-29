@@ -5,6 +5,26 @@ import { Cascader } from '../../src/components/cascader/cascader';
 const root = { value: 'a', label: 'Alpha' };
 const extra = { value: 'b', label: 'Beta' };
 
+test('clearing a Cascader keeps selected paths with disabled parents or locked checkboxes', () => {
+  const change = rs.fn();
+  render(
+    <Cascader
+      multiple
+      allowClear
+      defaultValue={[['a', 'b'], ['b'], ['c']]}
+      options={[
+        { ...root, disabled: true, children: [extra] },
+        { ...extra, disableCheckbox: true },
+        { value: 'c', label: 'Gamma' },
+      ]}
+      onChange={change}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+  expect(change.mock.calls[0]?.[0]).toEqual([['a', 'b'], ['b']]);
+  expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
+});
+
 test.each(['disabled', 'disableCheckbox'])(
   'mobile confirmation retains committed items that became %s after deselection',
   (flag) => {

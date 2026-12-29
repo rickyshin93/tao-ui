@@ -13,11 +13,19 @@ export function Affix() {
 }
 
 export function ScrollArea() {
+  const [ends, setEnds] = useState(0);
   return (
-    <ui.ScrollArea maxHeight={140}>
-      <div style={{ height: 700 }}>Start</div>
-      <div>End</div>
-    </ui.ScrollArea>
+    <>
+      <ui.ScrollArea
+        maxHeight={140}
+        scrollEndThreshold={0}
+        onScrollEnd={() => setEnds((n) => n + 1)}
+      >
+        <div style={{ height: 700 }}>Start</div>
+        <div style={{ height: 22.5 }}>End</div>
+      </ui.ScrollArea>
+      <output>{ends}</output>
+    </>
   );
 }
 

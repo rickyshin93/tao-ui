@@ -408,6 +408,27 @@ test('resizing a later viewport child updates scrollbar visibility', () => {
   ).toBeVisible();
 });
 
+test('a zero threshold detects fractional scroll limits without firing a whole pixel early', () => {
+  const onScrollEnd = rstest.fn();
+  const { container } = render(
+    <ScrollArea scrollEndThreshold={0} onScrollEnd={onScrollEnd}>
+      <div>End</div>
+    </ScrollArea>,
+  );
+  const viewport = container.querySelector('[data-tao-scroll-viewport]')!;
+  Object.defineProperties(viewport, {
+    clientHeight: { value: 140 },
+    scrollHeight: { value: 723 },
+  });
+  viewport.scrollTop = 582;
+  fireEvent.scroll(viewport);
+  expect(onScrollEnd).not.toHaveBeenCalled();
+  viewport.scrollTop = 582.5;
+  fireEvent.scroll(viewport);
+  fireEvent.scroll(viewport);
+  expect(onScrollEnd).toHaveBeenCalledTimes(1);
+});
+
 test('a larger page rearms the end callback before the next jump to the bottom', async () => {
   const onScrollEnd = rstest.fn();
   const view = render(

@@ -15,6 +15,21 @@ const data = [
   { key: 'd', title: 'Delta' },
 ];
 const renderItem = (item: (typeof data)[number]) => item.title;
+test('editing selection callback arrays cannot add targets to another Transfer', () => {
+  const { unmount } = render(
+    <Transfer
+      dataSource={data}
+      onSelectChange={(_, target) => {
+        target.push('b');
+      }}
+    />,
+  );
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Alpha' }));
+  unmount();
+  render(<Transfer dataSource={data} />);
+  const source = screen.getByRole('region', { name: 'Source' });
+  expect(within(source).getByText('Beta')).toBeVisible();
+});
 test('moves selected enabled records, preserves target order and clears source selection', () => {
   const change = rs.fn();
   const select = rs.fn();

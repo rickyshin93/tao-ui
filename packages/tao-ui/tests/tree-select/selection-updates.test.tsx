@@ -6,6 +6,53 @@ import { TaoProvider } from '../../src/provider/tao-provider';
 const alpha = { value: 'a', title: 'Alpha' };
 const beta = { value: 'b', title: 'Beta' };
 
+test.each([false, true])(
+  'clearing TreeSelect preserves locked nodes (checkable=%s)',
+  (checkable) => {
+    const onChange = rs.fn();
+    render(
+      <TreeSelect
+        multiple
+        treeCheckable={checkable}
+        allowClear
+        treeData={[
+          { ...alpha, disabled: !checkable, disableCheckbox: checkable },
+          beta,
+        ]}
+        defaultValue={['a', 'b']}
+        onChange={onChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(onChange.mock.calls[0]?.[0]).toEqual(['a']);
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
+  },
+);
+
+test('clear can discard just the search text when every selected tag is locked', () => {
+  const onChange = rs.fn();
+  render(
+    <TreeSelect
+      multiple
+      showSearch
+      allowClear
+      treeData={[{ ...alpha, disabled: true }, beta]}
+      defaultValue={['a']}
+      onChange={onChange}
+    />,
+  );
+  const input = screen.getByRole('combobox');
+  fireEvent.change(input, { target: { value: 'be' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+  expect(input).toHaveValue('');
+  expect(onChange).not.toHaveBeenCalled();
+  expect(
+    screen.getByText('Alpha', {
+      selector: '[data-tao-select-engine-item-content]',
+    }),
+  ).toBeInTheDocument();
+});
+
 test('strict mode keeps half-checked items through successive changes', () => {
   const change = rs.fn();
   render(

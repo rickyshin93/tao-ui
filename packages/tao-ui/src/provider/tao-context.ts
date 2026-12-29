@@ -80,8 +80,10 @@ function readDirection(target: Element): TaoDirection | undefined {
   ) {
     const inline = (node as HTMLElement).style?.direction;
     if (inline === 'rtl' || inline === 'ltr') return inline;
-    const dir = node.getAttribute('dir');
+    const dir = node.getAttribute('dir')?.toLowerCase();
     if (dir === 'rtl' || dir === 'ltr') return dir;
+    if (dir === 'auto')
+      return getComputedStyle(node).direction === 'rtl' ? 'rtl' : 'ltr';
   }
   // Leave the provider fallback to each subscriber, including across portals.
   return getComputedStyle(target).direction === 'rtl' ? 'rtl' : undefined;
@@ -107,7 +109,7 @@ function watchDirection(target: Element) {
       node;
       node = getComposedParent(node)
     ) {
-      const auto = node.getAttribute('dir') === 'auto';
+      const auto = node.getAttribute('dir')?.toLowerCase() === 'auto';
       observer.observe(node, {
         attributes: true,
         attributeFilter: ['dir', 'style', 'class'],

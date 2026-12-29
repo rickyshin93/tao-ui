@@ -215,3 +215,44 @@ test('Space activates a focused star without scrolling the page', () => {
   expect(fireEvent.keyDown(star, { key: ' ' })).toBe(false);
   expect(onChange).toHaveBeenCalledExactlyOnceWith(3);
 });
+
+test('the rating is a single tab stop and points to the checked star after keyboard changes', () => {
+  const { rerender } = render(<Rate autoFocus defaultValue={1} />);
+  const group = screen.getByRole('radiogroup');
+  expect(group).toHaveFocus();
+  fireEvent.keyDown(group, { key: 'ArrowRight' });
+  const checked = screen.getByRole('radio', { checked: true });
+  expect(checked.id).not.toBe('');
+  expect(group).toHaveAttribute('aria-activedescendant', checked.id);
+  expect(screen.getAllByRole('radio').every((star) => star.tabIndex < 0)).toBe(
+    true,
+  );
+  rerender(<Rate tabIndex={-1} />);
+  expect(group.tabIndex).toBe(-1);
+});
+
+test('moving focus inside Rate does not blur the field and the ref can blur a star', () => {
+  const ref = createRef<RateRef>();
+  const onFocus = rs.fn();
+  const onBlur = rs.fn();
+  render(<Rate ref={ref} onFocus={onFocus} onBlur={onBlur} />);
+  ref.current!.focus();
+  const star = screen.getAllByRole('radio')[1]!;
+  star.focus();
+  expect(onFocus).toHaveBeenCalledTimes(1);
+  expect(onBlur).not.toHaveBeenCalled();
+  ref.current!.blur();
+  expect(star).not.toHaveFocus();
+  expect(onBlur).toHaveBeenCalledTimes(1);
+});
+
+test('preventDefault in onKeyDown cancels the focused star action', () => {
+  const onChange = rs.fn();
+  render(
+    <Rate onKeyDown={(event) => event.preventDefault()} onChange={onChange} />,
+  );
+  const star = screen.getAllByRole('radio')[3]!;
+  fireEvent.keyDown(star, { key: 'Enter' });
+  fireEvent.keyDown(star, { key: ' ' });
+  expect(onChange).not.toHaveBeenCalled();
+});

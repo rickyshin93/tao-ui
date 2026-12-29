@@ -3,6 +3,82 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Select } from '../../src/components/select/select';
 
+test('native reset ends an interrupted search composition before the next selection', async () => {
+  const onChange = rs.fn();
+  const { container } = render(
+    <form>
+      <Select
+        mobile={false}
+        showSearch
+        options={[{ label: 'Apple', value: 'a' }]}
+        onChange={onChange}
+      />
+    </form>,
+  );
+  const input = screen.getByRole('combobox');
+  fireEvent.compositionStart(input);
+  fireEvent.change(input, { target: { value: '苹' } });
+  await act(async () => container.querySelector('form')!.reset());
+  fireEvent.keyDown(input, { key: 'Enter' });
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(onChange).toHaveBeenCalledExactlyOnceWith('a', {
+    label: 'Apple',
+    value: 'a',
+  });
+});
+
+test.each([true, false])(
+  'Escape only requests one close from the searchable input (controlled=%s)',
+  (controlled) => {
+    const onOpenChange = rs.fn();
+    const props = controlled ? { open: true } : { defaultOpen: true };
+    render(
+      <Select
+        {...props}
+        mobile={false}
+        showSearch
+        options={options}
+        onOpenChange={onOpenChange}
+      />,
+    );
+    const input = screen.getByRole('combobox');
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+  },
+);
+
+test.each([
+  { key: 'ArrowDown', selected: undefined, expected: 'A' },
+  { key: 'ArrowUp', selected: undefined, expected: 'C' },
+  { key: 'ArrowDown', selected: 'b', expected: 'C' },
+  { key: 'ArrowUp', selected: 'b', expected: 'A' },
+])(
+  '$key opens a searchable Select from $selected and highlights $expected',
+  ({ key, selected, expected }) => {
+    const onChange = rs.fn();
+    render(
+      <Select
+        mobile={false}
+        showSearch
+        options={[
+          { value: 'a', label: 'A' },
+          { value: 'b', label: 'B' },
+          { value: 'c', label: 'C' },
+        ]}
+        defaultValue={selected}
+        onChange={onChange}
+      />,
+    );
+    const input = screen.getByRole('combobox');
+    fireEvent.keyDown(input, { key });
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      document.getElementById(input.getAttribute('aria-activedescendant')!),
+    ).toHaveTextContent(expected);
+    expect(onChange).not.toHaveBeenCalled();
+  },
+);
+
 test('multiple Select shows and removes values missing from options', async () => {
   const onChange = rs.fn();
   render(
@@ -151,6 +227,40 @@ test.each([
     expect(trigger).toHaveTextContent('Pear');
     expect(new FormData(form).get('fruit')).toBe('pear');
     expect(onChange).toHaveBeenCalledTimes(1);
+  },
+);
+
+test.each([
+  { mobile: true, showSearch: true },
+  { mobile: false, showSearch: true },
+  { mobile: false, showSearch: false },
+])(
+  'clearing multiple selections preserves locked tags and their submitted values ($mobile, $showSearch)',
+  (props) => {
+    const locked = { value: 'fixed', label: 'Fixed', disabled: true };
+    const onChange = rs.fn();
+    const onClear = rs.fn();
+    const { container } = render(
+      <form>
+        <Select
+          {...props}
+          allowClear
+          mode="multiple"
+          name="item"
+          options={[locked, { value: 'x', label: 'Extra' }]}
+          defaultValue={['fixed', 'x']}
+          onChange={onChange}
+          onClear={onClear}
+        />
+      </form>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(['fixed'], [locked]);
+    expect(onClear).toHaveBeenCalledTimes(1);
+    expect(
+      new FormData(container.querySelector('form')!).getAll('item'),
+    ).toEqual(['fixed']);
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
   },
 );
 

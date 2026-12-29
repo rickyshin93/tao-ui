@@ -1,6 +1,5 @@
 /* biome-ignore-all lint/a11y/noNoninteractiveElementToInteractiveRole: ul[role="radiogroup"] preserves antd Rate DOM structure and CSS selectors */
 /* biome-ignore-all lint/a11y/useSemanticElements: star rating renders custom two-layer SVG glyph radios */
-/* biome-ignore-all lint/a11y/noAutofocus: Rate exposes public autoFocus prop matching HTML and antd API */
 import {
   type AriaAttributes,
   type CSSProperties,
@@ -11,6 +10,8 @@ import {
   type MouseEvent,
   type ReactElement,
   type ReactNode,
+  useEffect,
+  useId,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -142,6 +143,11 @@ export const Rate = forwardRef<RateRef, RateProps>((props, ref) => {
     setHoverValue(null);
   const [focused, setFocused] = useState(false);
   const listRef = useRef<HTMLUListElement>(null);
+  const starId = useId();
+  const initialFocus = useRef(autoFocus && !locked);
+  useEffect(() => {
+    if (initialFocus.current) listRef.current?.focus();
+  }, []);
 
   useNativeFormReset(
     () => listRef.current?.closest('form'),
@@ -167,7 +173,12 @@ export const Rate = forwardRef<RateRef, RateProps>((props, ref) => {
     ref,
     () => ({
       focus: () => listRef.current?.focus(),
-      blur: () => listRef.current?.blur(),
+      blur: () => {
+        const list = listRef.current;
+        const active = list?.ownerDocument.activeElement;
+        if (active instanceof HTMLElement && list?.contains(active))
+          active.blur();
+      },
     }),
     [],
   );
@@ -179,27 +190,23 @@ export const Rate = forwardRef<RateRef, RateProps>((props, ref) => {
     onChange?.(bounded);
   };
 
-  const getStarValue = (index: number, event: MouseEvent<HTMLElement>) => {
-    if (!allowHalf) return index + 1;
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (rect.width <= 0) return index + 1;
+  const getStarValue = (star: HTMLElement, clientX: number) => {
+    const score = Number(star.getAttribute('aria-posinset'));
+    if (!allowHalf) return score;
+    const rect = star.getBoundingClientRect();
+    if (rect.width <= 0) return score;
     const offset =
-      direction === 'rtl'
-        ? rect.right - event.clientX
-        : event.clientX - rect.left;
-    return offset < rect.width / 2 ? index + 0.5 : index + 1;
+      direction === 'rtl' ? rect.right - clientX : clientX - rect.left;
+    return offset < rect.width / 2 ? score - 0.5 : score;
   };
 
-  const handleStarClick = (index: number, event: MouseEvent<HTMLElement>) => {
-    if (locked) return;
-    const starVal = getStarValue(index, event);
-    const shouldClear = allowClear && starVal === selectedValue;
-    commitValue(shouldClear ? 0 : starVal);
+  const activateStar = (score: number) => {
+    commitValue(allowClear && score === selectedValue ? 0 : score);
   };
 
-  const handleStarHover = (index: number, event: MouseEvent<HTMLElement>) => {
+  const handleStarHover = (event: MouseEvent<HTMLElement>) => {
     if (locked) return;
-    const starVal = getStarValue(index, event);
+    const starVal = getStarValue(event.currentTarget, event.clientX);
     if (starVal !== hoverValue) {
       setHoverValue(starVal);
       onHoverChange?.(starVal);
@@ -209,6 +216,16 @@ export const Rate = forwardRef<RateRef, RateProps>((props, ref) => {
   const handleListKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
     onKeyDown?.(event);
     if (locked || !keyboard || event.defaultPrevented) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      const star = (event.target as HTMLElement).closest(
+        '[data-tao-rate-item] > [role="radio"]',
+      );
+      if (!star) return;
+      event.preventDefault();
+      if (!event.repeat)
+        activateStar(Number(star.getAttribute('aria-posinset')));
+      return;
+    }
     const isRtl = direction === 'rtl';
     const step = allowHalf ? 0.5 : 1;
     const increase = isRtl
@@ -217,13 +234,11 @@ export const Rate = forwardRef<RateRef, RateProps>((props, ref) => {
     const decrease = isRtl
       ? event.key === 'ArrowRight'
       : event.key === 'ArrowLeft';
-    if (increase) {
-      event.preventDefault();
-      if (selectedValue < count) commitValue(selectedValue + step);
-    } else if (decrease) {
-      event.preventDefault();
-      if (selectedValue > 0) commitValue(selectedValue - step);
-    }
+    if (!increase && !decrease) return;
+    event.preventDefault();
+    if (event.target !== event.currentTarget) event.currentTarget.focus();
+    if (increase && selectedValue < count) commitValue(selectedValue + step);
+    if (decrease && selectedValue > 0) commitValue(selectedValue - step);
   };
 
   return (
@@ -233,7 +248,12 @@ export const Rate = forwardRef<RateRef, RateProps>((props, ref) => {
         ref={listRef}
         role="radiogroup"
         tabIndex={locked ? -1 : tabIndex}
-        autoFocus={autoFocus}
+        aria-activedescendant={
+          rest['aria-activedescendant'] ??
+          (selectedValue > 0
+            ? `${starId}-${Math.ceil(selectedValue)}`
+            : undefined)
+        }
         data-tao-rate=""
         data-tao-size={size === 'middle' ? 'medium' : (size ?? config.size)}
         data-tao-disabled={resolvedDisabled ? '' : undefined}
@@ -250,10 +270,12 @@ export const Rate = forwardRef<RateRef, RateProps>((props, ref) => {
         )}
         style={{ ...styles?.root, ...style } as CSSProperties}
         onFocus={(event) => {
+          if (event.currentTarget.contains(event.relatedTarget)) return;
           setFocused(true);
           onFocus?.(event);
         }}
         onBlur={(event) => {
+          if (event.currentTarget.contains(event.relatedTarget)) return;
           setFocused(false);
           onBlur?.(event);
         }}
@@ -262,6 +284,14 @@ export const Rate = forwardRef<RateRef, RateProps>((props, ref) => {
             setHoverValue(null);
             onHoverChange?.(selectedValue);
           }
+        }}
+        onClick={(event) => {
+          rest.onClick?.(event);
+          if (locked || event.defaultPrevented) return;
+          const star = (event.target as HTMLElement).closest<HTMLElement>(
+            '[data-tao-rate-item] > [role="radio"]',
+          );
+          if (star) activateStar(getStarValue(star, event.clientX));
         }}
         onKeyDown={handleListKeyDown}
       >
@@ -301,30 +331,13 @@ export const Rate = forwardRef<RateRef, RateProps>((props, ref) => {
             >
               <div
                 role="radio"
-                tabIndex={locked ? -1 : 0}
+                id={`${starId}-${index + 1}`}
+                tabIndex={-1}
                 aria-checked={checked}
                 aria-posinset={index + 1}
                 aria-setsize={count}
                 aria-label={`${score} / ${numberFormat.format(count)}`}
-                onClick={(event) => handleStarClick(index, event)}
-                onMouseMove={(event) => handleStarHover(index, event)}
-                onKeyDown={
-                  !keyboard || locked
-                    ? undefined
-                    : (event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault();
-                          if (!event.repeat) {
-                            const starVal = index + 1;
-                            commitValue(
-                              allowClear && selectedValue === starVal
-                                ? 0
-                                : starVal,
-                            );
-                          }
-                        }
-                      }
-                }
+                onMouseMove={handleStarHover}
               >
                 <div className={`${prefixCls}-star-first`}>{charNode}</div>
                 <div className={`${prefixCls}-star-second`}>{charNode}</div>

@@ -54,6 +54,13 @@
     display: block;
     height: auto;
   }
+  [data-tao-carousel]
+    .slick-list[data-adaptive-height]
+    > .slick-track
+    > .slick-slide[aria-hidden="true"] {
+    contain: size;
+    min-height: 0;
+  }
   [data-tao-carousel][data-vertical] .slick-slider {
     touch-action: pan-x;
   }

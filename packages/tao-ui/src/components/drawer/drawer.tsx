@@ -6,6 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -154,7 +155,9 @@ export function Drawer({
     startSize: number;
   } | null>(null);
   const resizeEnd = useRef(resizeCfg?.onResizeEnd);
-  if (isResizable) resizeEnd.current = resizeCfg?.onResizeEnd;
+  useLayoutEffect(() => {
+    if (isResizable) resizeEnd.current = resizeCfg?.onResizeEnd;
+  }, [isResizable, resizeCfg?.onResizeEnd]);
   const endResize = useCallback((pointerId?: number) => {
     const drag = dragRef.current;
     if (!drag || (pointerId !== undefined && drag.pointerId !== pointerId))

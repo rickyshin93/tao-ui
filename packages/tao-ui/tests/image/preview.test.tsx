@@ -391,6 +391,79 @@ test('group transforms reset when switching images', async () => {
   );
 });
 
+test('only committed image changes reset the transform of a controlled group', async () => {
+  const onChange = rstest.fn();
+  const gallery = (current: number) => (
+    <Image.PreviewGroup
+      items={[`${source}#a`, `${source}#b`]}
+      preview={{ open: true, current, onChange }}
+    />
+  );
+  const { rerender } = render(gallery(0));
+  const image = (await screen.findByRole('dialog')).querySelector('img')!;
+  fireEvent.click(screen.getByRole('button', { name: 'Rotate right' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  expect(onChange).toHaveBeenCalledExactlyOnceWith(1, 0);
+  expect(image.style.transform).toContain('rotate(90deg)');
+  rerender(gallery(1));
+  expect(image.style.transform).toContain('rotate(0deg)');
+});
+
+test('gallery shortcuts leave editable toolbar controls and cancelled key presses alone', async () => {
+  const onChange = rstest.fn();
+  render(
+    <Image.PreviewGroup
+      items={[`${source}#a`, `${source}#b`]}
+      preview={{
+        open: true,
+        current: 0,
+        onChange,
+        actionsRender: () => (
+          <>
+            <input aria-label="Caption" />
+            <button type="button" onKeyDown={(e) => e.preventDefault()}>
+              Custom
+            </button>
+          </>
+        ),
+      }}
+    />,
+  );
+  const dialog = await screen.findByRole('dialog');
+  fireEvent.keyDown(screen.getByLabelText('Caption'), { key: 'ArrowRight' });
+  fireEvent.keyDown(screen.getByText('Custom'), { key: 'ArrowRight' });
+  fireEvent.keyDown(dialog, { key: 'ArrowRight', altKey: true });
+  expect(onChange).not.toHaveBeenCalled();
+  fireEvent.keyDown(dialog, { key: 'ArrowRight' });
+  expect(onChange).toHaveBeenCalledExactlyOnceWith(1, 0);
+});
+
+test('mutating a transform callback payload cannot alter the image or its next zoom', async () => {
+  openPreview({
+    onTransform: ({ transform }: TransformInfo) => {
+      transform.scale = 8;
+    },
+  });
+  const image = (await screen.findByRole('dialog')).querySelector('img')!;
+  const zoom = screen.getByRole('button', { name: 'Zoom in' });
+  fireEvent.click(zoom);
+  expect(image.style.transform).toContain('scale3d(1.5, 1.5, 1)');
+  fireEvent.click(zoom);
+  expect(image.style.transform).toContain('scale3d(2.25, 2.25, 1)');
+});
+
+test('losing pointer capture ends panning even without a pointerup', async () => {
+  const { onTransform } = openPreview();
+  const dialog = await screen.findByRole('dialog');
+  const image = dialog.querySelector('img')!;
+  fireEvent.pointerDown(image, { pointerId: 3, button: 0, clientX: 10 });
+  fireEvent.lostPointerCapture(image, { pointerId: 3 });
+  onTransform.mockClear();
+  fireEvent.pointerMove(image, { pointerId: 3, clientX: 50 });
+  expect(onTransform).not.toHaveBeenCalled();
+  expect(dialog).not.toHaveAttribute('data-tao-moving');
+});
+
 test('images that cannot preview are skipped by the group', async () => {
   render(
     <Image.PreviewGroup>

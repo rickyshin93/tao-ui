@@ -18,7 +18,7 @@ import {
   useTaoDirection,
   useTaoInternalConfig,
 } from '../../provider/tao-context';
-import { mergeRefs } from '../../utils/refs';
+import { mergeRefs, useCommittedRef } from '../../utils/refs';
 import {
   cx,
   type SemanticClassNames,
@@ -144,6 +144,25 @@ const defaultPaging = (index: number) => (
   <button type="button">{index + 1}</button>
 );
 
+function navigationProps(
+  element: ReactElement,
+  navigate: () => void,
+  disabled = false,
+) {
+  const props = element.props as Pick<CustomArrowProps, 'onClick'> & {
+    type?: string;
+  };
+  const onClick: MouseEventHandler<HTMLElement> = (event) => {
+    props.onClick?.(event);
+    if (!disabled && !event.defaultPrevented) navigate();
+  };
+  return {
+    onClick,
+    ...(element.type === 'button' && !props.type && { type: 'button' }),
+    ...(element.type === 'button' && disabled && { disabled: true }),
+  };
+}
+
 function Arrow({
   currentSlide: _current,
   slideCount: _count,
@@ -191,6 +210,12 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
       prevArrow,
       nextArrow,
       draggable = false,
+      accessibility = true,
+      adaptiveHeight = false,
+      focusOnSelect = false,
+      waitForAnimate = false,
+      swipe = true,
+      touchMove = true,
       dotPosition,
       dotPlacement,
       vertical,
@@ -211,7 +236,10 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
       rows = 1,
       slidesPerRow = 1,
       speed = 500,
+      easing = 'ease',
       pauseOnHover = true,
+      pauseOnFocus = false,
+      pauseOnDotsHover = false,
       slickGoTo,
       prefixCls,
       classNames,
@@ -244,27 +272,18 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
       [directionRef],
     );
 
-    const rawItems = useMemo(() => {
-      const list: ReactNode[] = [];
-      Children.forEach(children, (child) => {
-        if (
-          child === null ||
-          child === undefined ||
-          typeof child === 'boolean'
-        ) {
-          return;
-        }
-        if (typeof child === 'string' && !child.trim()) return;
-        list.push(
-          typeof child === 'string' || typeof child === 'number' ? (
+    const rawItems = useMemo(
+      () =>
+        Children.map(children, (child) => {
+          if (typeof child === 'string' && !child.trim()) return null;
+          return typeof child === 'string' || typeof child === 'number' ? (
             <span>{child}</span>
           ) : (
             child
-          ),
-        );
-      });
-      return list;
-    }, [children]);
+          );
+        }) ?? [],
+      [children],
+    );
 
     const itemsPerSlide = Math.max(1, rows * slidesPerRow);
     const groupedSlides = useMemo(() => {
@@ -297,27 +316,51 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
       clampIndex(slickGoTo ?? initialSlide),
     );
     if (currentSlide > maxIndex) setCurrentSlide(maxIndex);
-    const [paused, setPaused] = useState(false);
-    const currentRef = useRef(currentSlide);
-    currentRef.current = currentSlide;
-
-    const beforeChangeRef = useRef(beforeChange);
-    beforeChangeRef.current = beforeChange;
-    const afterChangeRef = useRef(afterChange);
-    afterChangeRef.current = afterChange;
+    const [skipAnimation, setSkipAnimation] = useState(false);
+    const [hover, setHover] = useState<'slider' | 'dots' | null>(null);
+    const [focused, setFocused] = useState(false);
+    const paused =
+      (pauseOnHover && hover !== null) ||
+      (pauseOnDotsHover && hover === 'dots') ||
+      (pauseOnFocus && focused);
+    const resume = useCallback(() => {
+      setHover(null);
+      setFocused(false);
+    }, []);
+    const currentRef = useCommittedRef(currentSlide);
+    const transitioningUntil = useRef(0);
+    const beforeChangeRef = useCommittedRef(beforeChange);
+    const afterChangeRef = useCommittedRef(afterChange);
 
     const navigateTo = useCallback(
-      (target: number, emitCallbacks = true) => {
+      (target: number, dontAnimate = false) => {
         if (unslick || count <= 0) return;
         const next = clampIndex(target);
         const prev = currentRef.current;
         if (next === prev) return;
-        if (emitCallbacks) beforeChangeRef.current?.(prev, next);
+        if (waitForAnimate && !dontAnimate && speed > 0) {
+          const now = performance.now();
+          if (now < transitioningUntil.current) return;
+          transitioningUntil.current = now + speed;
+        } else {
+          transitioningUntil.current = 0;
+        }
+        beforeChangeRef.current?.(prev, next);
         currentRef.current = next;
+        setSkipAnimation(dontAnimate);
         setCurrentSlide(next);
-        if (emitCallbacks) afterChangeRef.current?.(next);
+        afterChangeRef.current?.(next);
       },
-      [clampIndex, count, unslick],
+      [
+        clampIndex,
+        count,
+        unslick,
+        currentRef,
+        beforeChangeRef,
+        afterChangeRef,
+        waitForAnimate,
+        speed,
+      ],
     );
 
     const prevPos = useRef<{
@@ -334,14 +377,16 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
         if (!prev?.ready || prev.slickGoTo !== slickGoTo) {
           const next = clampIndex(slickGoTo);
           currentRef.current = next;
+          setSkipAnimation(false);
           setCurrentSlide(next);
         }
       } else if (!prev?.ready || prev.initialSlide !== initialSlide) {
         const next = clampIndex(initialSlide);
         currentRef.current = next;
+        setSkipAnimation(false);
         setCurrentSlide(next);
       }
-    }, [clampIndex, initialSlide, ready, slickGoTo]);
+    }, [clampIndex, initialSlide, ready, slickGoTo, currentRef]);
 
     const autoPlayEnabled = Boolean(autoplay) && ready && count > 1 && !paused;
     useEffect(() => {
@@ -350,33 +395,38 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
         navigateTo(currentRef.current + slidesToScroll);
       }, autoplaySpeed);
       return () => clearInterval(timer);
-    }, [autoPlayEnabled, autoplaySpeed, navigateTo, slidesToScroll]);
+    }, [
+      autoPlayEnabled,
+      autoplaySpeed,
+      navigateTo,
+      slidesToScroll,
+      currentRef,
+    ]);
 
     const innerSlider = useMemo<CarouselInnerSlider | undefined>(() => {
       if (unslick) return undefined;
       return {
-        autoPlay: () => setPaused(false),
+        autoPlay: resume,
         state: { currentSlide, slideCount: count },
       };
-    }, [count, currentSlide, unslick]);
+    }, [count, currentSlide, unslick, resume]);
 
     useImperativeHandle(
       ref,
       () => ({
         nativeElement: rootRef.current!,
-        goTo: (slide, _dontAnimate = false) => navigateTo(slide),
+        goTo: navigateTo,
         next: () => navigateTo(currentRef.current + slidesToScroll),
         prev: () => navigateTo(currentRef.current - slidesToScroll),
-        autoPlay: () => setPaused(false),
+        autoPlay: resume,
         get innerSlider() {
           return innerSlider;
         },
       }),
-      [innerSlider, navigateTo, slidesToScroll],
+      [innerSlider, navigateTo, slidesToScroll, currentRef, resume],
     );
 
-    // Drag/swipe support when draggable is enabled
-    const dragStart = useRef<{ x: number; y: number } | null>(null);
+    const dragStart = useRef<{ id: number; x: number; y: number } | null>(null);
 
     const isSlideVisible = (index: number) => {
       for (let offset = 0; offset < visibleCount; offset += 1) {
@@ -410,9 +460,11 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
       if (custom) {
         return cloneElement(custom, {
           className: cx(baseClass, custom.props.className),
-          onClick,
-          currentSlide,
-          slideCount: count,
+          ...navigationProps(custom, onClick, disabledArrow),
+          ...(typeof custom.type !== 'string' && {
+            currentSlide,
+            slideCount: count,
+          }),
         });
       }
       return (
@@ -433,9 +485,10 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
           key={dotKey}
           className={cx(index === currentSlide && 'slick-active')}
         >
-          {cloneElement(btn as ReactElement<{ onClick?: MouseEventHandler }>, {
-            onClick: () => navigateTo(index),
-          })}
+          {cloneElement(
+            btn,
+            navigationProps(btn, () => navigateTo(index)),
+          )}
         </li>
       );
     });
@@ -446,7 +499,20 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
       classNames?.dots,
     );
 
-    const showClones = infinite && !isFade && count > 1;
+    // Real slides wrap via transforms. Slick's hidden slots must not remount
+    // their children, which can register fields and submit form values twice.
+    const cloneSlot = infinite && !isFade && count > 1 && (
+      <div
+        ref={(el) => {
+          el?.toggleAttribute('inert', true);
+        }}
+        className="slick-slide slick-cloned"
+        aria-hidden="true"
+        style={{ display: 'none' }}
+      />
+    );
+    const animate = speed > 0 && !skipAnimation;
+    const keyboard = accessibility && maxIndex > 0;
 
     return (
       <div
@@ -468,8 +534,22 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
             ...style,
           } as CSSProperties
         }
-        onMouseEnter={pauseOnHover ? () => setPaused(true) : undefined}
-        onMouseLeave={pauseOnHover ? () => setPaused(false) : undefined}
+        onMouseOver={
+          autoplay
+            ? (event) =>
+                setHover(
+                  (event.target as Element).closest('.slick-dots')
+                    ? 'dots'
+                    : 'slider',
+                )
+            : undefined
+        }
+        onMouseLeave={() => setHover(null)}
+        onFocus={() => setFocused(true)}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget))
+            setFocused(false);
+        }}
       >
         {unslick ? (
           <div className="regular slider">{children}</div>
@@ -478,34 +558,81 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
             {renderArrow('prev')}
             <div
               className="slick-list"
-              onPointerDown={
-                draggable
-                  ? (event) => {
-                      dragStart.current = {
-                        x: event.clientX,
-                        y: event.clientY,
-                      };
-                    }
-                  : undefined
-              }
-              onPointerUp={
-                draggable
-                  ? (event) => {
-                      const start = dragStart.current;
-                      dragStart.current = null;
-                      if (!start) return;
-                      const delta = isVertical
-                        ? event.clientY - start.y
-                        : event.clientX - start.x;
-                      if (Math.abs(delta) < 30) return;
-                      const forward = isRtl ? delta > 0 : delta < 0;
-                      navigateTo(
-                        currentRef.current +
-                          (forward ? slidesToScroll : -slidesToScroll),
-                      );
-                    }
-                  : undefined
-              }
+              data-adaptive-height={adaptiveHeight || undefined}
+              role={keyboard ? 'group' : undefined}
+              tabIndex={keyboard ? 0 : undefined}
+              onKeyDown={(event) => {
+                if (
+                  !keyboard ||
+                  event.target !== event.currentTarget ||
+                  event.defaultPrevented ||
+                  event.altKey ||
+                  event.ctrlKey ||
+                  event.metaKey ||
+                  event.shiftKey
+                )
+                  return;
+                const next = isVertical
+                  ? 'ArrowDown'
+                  : isRtl
+                    ? 'ArrowLeft'
+                    : 'ArrowRight';
+                const prev = isVertical
+                  ? 'ArrowUp'
+                  : isRtl
+                    ? 'ArrowRight'
+                    : 'ArrowLeft';
+                if (event.key !== next && event.key !== prev) return;
+                event.preventDefault();
+                navigateTo(
+                  currentRef.current +
+                    (event.key === next ? slidesToScroll : -slidesToScroll),
+                );
+              }}
+              onClick={(event) => {
+                if (!focusOnSelect || event.defaultPrevented) return;
+                const slide = (event.target as Element).closest<HTMLElement>(
+                  '.slick-slide[data-index]',
+                );
+                if (slide?.closest('.slick-list') === event.currentTarget)
+                  navigateTo(Number(slide.dataset.index));
+              }}
+              onPointerDown={(event) => {
+                const touch =
+                  event.pointerType === 'touch' || event.pointerType === 'pen';
+                if (
+                  event.button !== 0 ||
+                  !(touch ? swipe && touchMove : draggable)
+                )
+                  return;
+                dragStart.current = {
+                  id: event.pointerId,
+                  x: event.clientX,
+                  y: event.clientY,
+                };
+              }}
+              onPointerCancel={(event) => {
+                if (dragStart.current?.id === event.pointerId)
+                  dragStart.current = null;
+              }}
+              onPointerUp={(event) => {
+                const start = dragStart.current;
+                if (!start || start.id !== event.pointerId) return;
+                dragStart.current = null;
+                const dx = event.clientX - start.x;
+                const dy = event.clientY - start.y;
+                const delta = isVertical ? dy : dx;
+                if (
+                  Math.abs(delta) < 30 ||
+                  Math.abs(delta) <= Math.abs(isVertical ? dx : dy)
+                )
+                  return;
+                const forward = isRtl ? delta > 0 : delta < 0;
+                navigateTo(
+                  currentRef.current +
+                    (forward ? slidesToScroll : -slidesToScroll),
+                );
+              }}
             >
               <div
                 className="slick-track"
@@ -517,8 +644,8 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
                     ? `repeat(${visibleCount}, 1fr)`
                     : undefined,
                   transition:
-                    !isFade && speed > 0
-                      ? `transform ${speed}ms ease`
+                    !isFade && animate
+                      ? `transform ${speed}ms ${easing}`
                       : undefined,
                   transform: isFade
                     ? undefined
@@ -527,18 +654,7 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
                       : `translate3d(${isRtl ? '' : '-'}${(currentSlide * 100) / visibleCount}%, 0, 0)`,
                 }}
               >
-                {showClones && (
-                  <div
-                    ref={(el) => {
-                      el?.toggleAttribute('inert', true);
-                    }}
-                    className="slick-slide slick-cloned"
-                    aria-hidden="true"
-                    style={{ display: 'none' }}
-                  >
-                    <div>{groupedSlides[count - 1]}</div>
-                  </div>
-                )}
+                {cloneSlot}
                 {groupedSlides.map((group, index) => {
                   const active = isSlideVisible(index);
                   const current = index === currentSlide;
@@ -566,10 +682,9 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
                               position: 'relative',
                               opacity: current ? 1 : 0,
                               pointerEvents: current ? 'auto' : 'none',
-                              transition:
-                                speed > 0
-                                  ? `opacity ${speed}ms ease`
-                                  : undefined,
+                              transition: animate
+                                ? `opacity ${speed}ms ${easing}`
+                                : undefined,
                             }
                           : isVertical
                             ? {
@@ -589,18 +704,7 @@ export const Carousel = forwardRef<CarouselRef, CarouselProps>(
                     </div>
                   );
                 })}
-                {showClones && (
-                  <div
-                    ref={(el) => {
-                      el?.toggleAttribute('inert', true);
-                    }}
-                    className="slick-slide slick-cloned"
-                    aria-hidden="true"
-                    style={{ display: 'none' }}
-                  >
-                    <div>{groupedSlides[0]}</div>
-                  </div>
-                )}
+                {cloneSlot}
               </div>
             </div>
             {renderArrow('next')}

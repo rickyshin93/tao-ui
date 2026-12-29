@@ -154,7 +154,7 @@ function TransferRoot<T extends TransferItem>(
     const nextSource = side === 'left' ? next : sourceSelected;
     const nextTarget = side === 'right' ? next : targetSelected;
     if (selectedKeys === undefined) setSelected([...nextSource, ...nextTarget]);
-    onSelectChange?.(nextSource, nextTarget);
+    onSelectChange?.([...nextSource], [...nextTarget]);
   };
   const move = (
     side: TransferDirection,

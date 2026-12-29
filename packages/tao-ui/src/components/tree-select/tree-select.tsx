@@ -526,6 +526,13 @@ function InternalTreeSelect<
     [selectionLabels, entityOf, treeTitleRender, getLabel, mixedLabelMap],
   );
 
+  const isLocked = useCallback(
+    (value: SafeKey) => {
+      const node = entityOf(value)?.node;
+      return checkable ? isCheckDisabled(node) : !!node?.disabled;
+    },
+    [checkable, entityOf],
+  );
   const displayValues = useMemo((): SelectEngineDisplayValue[] => {
     const keys = formatStrategyKeys(checkedValues, strategy, entities);
     const values = keys.map((key) => {
@@ -544,9 +551,7 @@ function InternalTreeSelect<
       key: item.value as SafeKey,
       value: item.value as SafeKey,
       label: item.label ?? item.value,
-      disabled: checkable
-        ? isCheckDisabled(entityOf(item.value)?.node)
-        : !!entityOf(item.value)?.node.disabled,
+      disabled: isLocked(item.value as SafeKey),
     }));
   }, [
     checkedValues,
@@ -556,7 +561,7 @@ function InternalTreeSelect<
     nodeValue,
     toDisplay,
     isMultiple,
-    checkable,
+    isLocked,
   ]);
 
   const mergedMaxCount =
@@ -1035,7 +1040,8 @@ function InternalTreeSelect<
       }}
       onClear={() => {
         onClear?.();
-        triggerChange([], {});
+        const remaining = isMultiple ? rawValues.filter(isLocked) : [];
+        if (remaining.length !== rawValues.length) triggerChange(remaining, {});
         if (searchValue) setSearch('', true);
       }}
       suffix={

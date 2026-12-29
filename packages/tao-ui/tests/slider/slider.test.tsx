@@ -199,6 +199,46 @@ test('deleting a range handle with the keyboard completes the change once', () =
   expect(complete).toHaveBeenCalledTimes(1);
 });
 
+test('keyboard completion belongs to the last movement key and its original handle', () => {
+  const complete = rs.fn();
+  render(<Slider range defaultValue={[10, 30]} onChangeComplete={complete} />);
+  const [first, second] = screen.getAllByRole('slider');
+  fireEvent.keyDown(first!, { key: 'ArrowRight' });
+  fireEvent.keyUp(first!, { key: 'Shift' });
+  fireEvent.keyUp(second!, { key: 'ArrowRight' });
+  expect(complete).not.toHaveBeenCalled();
+  fireEvent.keyUp(first!, { key: 'ArrowRight' });
+  expect(complete).toHaveBeenCalledExactlyOnceWith([11, 30]);
+});
+
+test('losing focus completes an interrupted keyboard change only once', () => {
+  const complete = rs.fn();
+  render(<Slider defaultValue={50} onChangeComplete={complete} />);
+  const handle = screen.getByRole('slider');
+  fireEvent.keyDown(handle, { key: 'ArrowUp' });
+  fireEvent.blur(handle);
+  expect(complete).toHaveBeenCalledExactlyOnceWith(51);
+  fireEvent.keyUp(handle, { key: 'ArrowUp' });
+  expect(complete).toHaveBeenCalledTimes(1);
+});
+
+test('deleting a handle cannot be followed by a stale keyboard completion', () => {
+  const complete = rs.fn();
+  render(
+    <Slider
+      range={{ editable: true }}
+      defaultValue={[10, 30, 70]}
+      onChangeComplete={complete}
+    />,
+  );
+  const middle = screen.getAllByRole('slider')[1]!;
+  fireEvent.keyDown(middle, { key: 'ArrowUp' });
+  fireEvent.keyDown(middle, { key: 'Delete' });
+  fireEvent.keyUp(middle, { key: 'Delete' });
+  fireEvent.keyUp(middle, { key: 'ArrowUp' });
+  expect(complete).toHaveBeenCalledExactlyOnceWith([10, 70]);
+});
+
 test('provider disabled and keyboard=false prevent changes', () => {
   const change = rs.fn();
   const { rerender } = render(

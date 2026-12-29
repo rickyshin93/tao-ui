@@ -338,7 +338,11 @@ export const SelectEngine = forwardRef(function SelectEngine(
     mode === 'combobox' ? searchValue : showSearch ? searchValue : '';
   const hasValue = mode === 'combobox' ? !!searchValue : values.length > 0;
   const showClear =
-    !!clear && !disabled && (hasValue || (!!searchValue && mode !== 'single'));
+    !!clear &&
+    !disabled &&
+    (multiple
+      ? !!searchValue || values.some((item) => !item.disabled)
+      : hasValue);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (disabled || own?.readOnly) return;

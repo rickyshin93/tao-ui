@@ -414,7 +414,11 @@ export const Slider = forwardRef<SliderRef, SliderProps>((props, ref) => {
     !values.some((_, i) => i > index && isHandleDisabled(i));
   if (drag && (drag.index === null ? locked : isHandleDisabled(drag.index)))
     setDrag(null);
-  const pendingKeyChange = useRef<number[] | null>(null);
+  const pendingKeyChange = useRef<{
+    index: number;
+    key: string;
+    next: number[];
+  } | null>(null);
   const handleRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   useNativeFormReset(
@@ -512,6 +516,7 @@ export const Slider = forwardRef<SliderRef, SliderProps>((props, ref) => {
     const changed =
       next.length !== prev.length || next.some((v, i) => v !== prev[i]);
     if (!changed) return false;
+    pendingKeyChange.current = null;
     if (!controlled) setInnerValues(next);
     emit(onChange as (v: number | number[]) => void, next);
     if (options.fireComplete) {
@@ -644,6 +649,7 @@ export const Slider = forwardRef<SliderRef, SliderProps>((props, ref) => {
       next = moved.next;
     }
     event.currentTarget.setPointerCapture(event.pointerId);
+    pendingKeyChange.current = null;
     setDrag({
       pointerId: event.pointerId,
       origin,
@@ -791,13 +797,20 @@ export const Slider = forwardRef<SliderRef, SliderProps>((props, ref) => {
     event.preventDefault();
     const { next } = moveHandle(values, index, targetVal);
     const didChange = updateValues(next, { fireBefore: true });
-    if (didChange) pendingKeyChange.current = next;
+    if (didChange) pendingKeyChange.current = { index, key, next };
   };
 
-  const handleKeyUp = (index: number) => {
-    const next = pendingKeyChange.current;
+  const finishKeyboardChange = (index: number, key?: string) => {
+    const pending = pendingKeyChange.current;
+    if (
+      !pending ||
+      pending.index !== index ||
+      (key !== undefined && key !== pending.key)
+    )
+      return;
     pendingKeyChange.current = null;
-    if (isHandleDisabled(index) || keyboard === false || !next) return;
+    if (isHandleDisabled(index) || keyboard === false) return;
+    const { next } = pending;
     emit(onAfterChange as (v: number | number[]) => void, next);
     emit(onChangeComplete as (v: number | number[]) => void, next);
   };
@@ -948,7 +961,8 @@ export const Slider = forwardRef<SliderRef, SliderProps>((props, ref) => {
               )}
               style={{ ...posStyle(toPercent(val)), ...semanticStyles?.handle }}
               onKeyDown={(event) => handleKeyDown(event, index)}
-              onKeyUp={() => handleKeyUp(index)}
+              onKeyUp={(event) => finishKeyboardChange(index, event.key)}
+              onBlur={() => finishKeyboardChange(index)}
             />
           );
 

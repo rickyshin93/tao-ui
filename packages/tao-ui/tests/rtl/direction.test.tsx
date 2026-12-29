@@ -96,6 +96,41 @@ test('a local DOM direction overrides an outer provider and follows attribute ch
   );
 });
 
+test('a local auto direction follows its text even inside an explicit ancestor', async () => {
+  const compute = globalThis.getComputedStyle;
+  const read = rstest
+    .spyOn(globalThis, 'getComputedStyle')
+    .mockImplementation((node) => {
+      const style = compute(node);
+      if (node.hasAttribute('data-auto')) {
+        return {
+          ...style,
+          direction: node.textContent?.startsWith('Hello') ? 'ltr' : 'rtl',
+        } as CSSStyleDeclaration;
+      }
+      return style;
+    });
+  const field = (label: string, dir: string) => (
+    <div dir="rtl">
+      <div data-auto="" dir={dir}>
+        {label}
+        <Rate />
+      </div>
+    </div>
+  );
+  try {
+    const { container, rerender } = render(field('Hello', 'auto'));
+    const group = container.querySelector('[data-tao-rate]')!.parentElement!;
+    expect(group).toHaveAttribute('dir', 'ltr');
+    rerender(field('مرحبا', 'auto'));
+    await waitFor(() => expect(group).toHaveAttribute('dir', 'rtl'));
+    rerender(field('مرحبا', 'LTR'));
+    await waitFor(() => expect(group).toHaveAttribute('dir', 'ltr'));
+  } finally {
+    read.mockRestore();
+  }
+});
+
 test('siblings share direction reads and unsubscribe independently', async () => {
   const read = rstest.spyOn(globalThis, 'getComputedStyle');
   try {

@@ -155,9 +155,9 @@ export function Image() {
 
 export function Carousel() {
   return (
-    <ui.Carousel arrows infinite={false} speed={0}>
-      <div>Sun</div>
-      <div>Moon</div>
+    <ui.Carousel arrows adaptiveHeight infinite={false} speed={0}>
+      <div style={{ height: 84 }}>Sun</div>
+      <div style={{ height: 186 }}>Moon</div>
     </ui.Carousel>
   );
 }

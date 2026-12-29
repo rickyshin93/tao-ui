@@ -6,10 +6,12 @@ import {
   type ReactElement,
   type ReactNode,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
 import { useTaoInternalConfig } from '../../provider/tao-provider';
+import { useCommittedRef } from '../../utils/refs';
 import { cx } from '../../utils/semantic';
 import { ImageControlIcon } from './image-icons';
 import {
@@ -141,7 +143,7 @@ export function useTransform(
     const next = { ...latest.current, ...patch };
     latest.current = next;
     setTransform(next);
-    onTransform?.({ transform: next, action });
+    onTransform?.({ transform: { ...next }, action });
   };
   const reset = (action: TransformAction) => {
     const changed = (
@@ -258,10 +260,28 @@ export function Preview({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new source retries
   useEffect(() => setFailed(false), [src]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset on close only
-  useEffect(() => {
-    if (!open) reset('close');
-  }, [open]);
+  const previous = useRef({ current, src });
+  const resetRef = useCommittedRef(reset);
+  useLayoutEffect(() => {
+    const prev = previous.current;
+    previous.current = { current, src };
+    const changed = current !== prev.current || src !== prev.src;
+    if (!open || !movable || changed) {
+      pointers.current.clear();
+      setMoving(false);
+    }
+    if (!open) resetRef.current('close');
+    else if (changed) {
+      setInstant(true);
+      resetRef.current(
+        current === prev.current
+          ? 'reset'
+          : current < prev.current
+            ? 'prev'
+            : 'next',
+      );
+    }
+  }, [open, movable, current, src, resetRef]);
   useEffect(() => {
     if (instant) setInstant(false);
   }, [instant]);
@@ -275,21 +295,8 @@ export function Preview({
   const onActive = (offset: number) => {
     const next = current + offset;
     if (!group || next < 0 || next > count - 1) return;
-    setInstant(true);
-    reset(offset < 0 ? 'prev' : 'next');
     group.onChange(next, current);
   };
-  const latestActive = useRef(onActive);
-  latestActive.current = onActive;
-  useEffect(() => {
-    if (!open || !showSwitch) return;
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'ArrowLeft') latestActive.current(-1);
-      else if (event.key === 'ArrowRight') latestActive.current(1);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, showSwitch]);
 
   const actions: PreviewActions = {
     onActive,
@@ -333,7 +340,7 @@ export function Preview({
   };
   const pointerHandlers = {
     onPointerDown(event: PointerEvent<HTMLImageElement>) {
-      if (!movable || event.button !== 0) return;
+      if (!open || !movable || event.button !== 0) return;
       event.preventDefault();
       event.stopPropagation();
       event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -434,6 +441,7 @@ export function Preview({
       }}
       {...pointerHandlers}
       onPointerCancel={pointerHandlers.onPointerUp}
+      onLostPointerCapture={pointerHandlers.onPointerUp}
     />
   );
 
@@ -581,6 +589,27 @@ export function Preview({
       aria-label={alt}
       aria-labelledby={undefined}
       aria-describedby={undefined}
+      onKeyDown={(event) => {
+        if (
+          !open ||
+          !showSwitch ||
+          event.defaultPrevented ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          event.nativeEvent.isComposing
+        )
+          return;
+        if (
+          (event.target as Element).closest(
+            'input, textarea, select, [contenteditable], [role="slider"]',
+          )
+        )
+          return;
+        if (event.key === 'ArrowLeft') onActive(-1);
+        else if (event.key === 'ArrowRight') onActive(1);
+      }}
       onOpenAutoFocus={(event) => {
         restoreFocus.current = document.activeElement as HTMLElement | null;
         event.preventDefault();
@@ -609,7 +638,7 @@ export function Preview({
       >
         {imageRender
           ? imageRender(imageNode, {
-              transform,
+              transform: { ...transform },
               image: imageInfoValue,
               ...(group ? { current } : {}),
             })
@@ -655,7 +684,7 @@ export function Preview({
           ? actionsRender(actionsNode, {
               icons: toolbarIcons,
               actions,
-              transform,
+              transform: { ...transform },
               current,
               total: count,
               image: imageInfoValue,
