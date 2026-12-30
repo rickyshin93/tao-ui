@@ -1,7 +1,6 @@
 # STATUS
 
 ## Doing
-- 2026-12-30 准备发布 `@rockshin/tao-ui@0.3.5`。修复上传、表单、输入与选择、时间精度、轮播和预览交互。12 月 28 日的五项性能优化已用 Ego 对照 npm 旧包复测。React 18／19 定向回归和浏览器验收通过，待全量门禁和发布回查。
 - Commerce bilingual switch and responsive fixes implemented; desktop/mobile browser checks and required gates passed. Fixed customer action icon color and checked light/dark themes. Real-device and complete interaction acceptance remain open.
 
 ## Next
@@ -13,8 +12,9 @@
 - none
 
 ## Done
+- 2026-12-30 发布 `@rockshin/tao-ui@0.3.5`，修复上传、表单、输入与选择、时间精度、轮播和预览交互，合入五项性能优化。CI、双语文档、npm 完整性、正式包 React 18／19 消费和 Ego 回归通过。
 - 2026-12-21 发布 `@rockshin/tao-ui@0.3.4`，修复 Button 非加载状态仍持续播放内置动画的问题。双版本回归、构建、发布门禁和 npm 版本回查通过。
-- 2026-12-19 移除 React Compiler、Babel 插件、Storybook 新手引导和图标包的 React DOM 类型依赖。Steps 改用 React 自带的 memo，双版本定向回归、独立类型检查和构建通过，未发布。
+- 2026-12-19 移除 React Compiler、Babel 插件、Storybook 新手引导和图标包的 React DOM 类型依赖。Steps 改用 React 自带的 memo，双版本定向回归、独立类型检查和构建通过。组件库改动随 0.3.5 发布，图标包未发版。
 - 2026-12-19 发布 `@rockshin/tao-ui@0.3.3`，修复 Modal 焦点恢复、组件本地化和样式分层，并新增全部登记组件的浏览器验证。React 18／19 无头 Chrome、发布 CI 与 npm 官方版本回查通过。
 - 2026-12-13 发布 `@rockshin/tao-ui@0.3.2`，优化 Tree／Transfer／Cascader／TreeSelect／Menu、数字格式化与解析缓存、断点订阅，固定依赖版本并升级工具链（Biome 2.6／Rslib 1.1／Rspress 2.2／Storybook 11）。双版本回归、构建、发布 CI 和 npm 官方版本回查通过。
 - 2026-12-13 发布 `@rockshin/tao-ui@0.3.1`，包含表单、输入、选择、分页及其他组件修复。发布 CI、npm 官方版本及包完整性通过；本地一次 Calendar 测试超时，完整套件重跑通过。
@@ -113,6 +113,7 @@
 - 较早的已完成事项见 [STATUS-archive.md](STATUS-archive.md) 。
 
 ## Known issues
+- TypeScript 6 项目启用 `skipLibCheck: false` 且没有 CSS 类型声明时，0.3.4 和 0.3.5 均会报告 TS2882。引入 Rsbuild 类型或声明 `declare module '*.css' {}` 可通过检查。
 - Next 16.4.5 separate root imports of Tao Icons include 1,282 unused icon fingerprints in the client bundle. Single root, consolidated root and per-icon subpaths produced zero in the same production matrix.
 - Responsive controls: real iOS Safari/Android devices, software keyboards, safe areas and screen readers remain unverified; local Chrome emulation passed.
 - Select numeric popup widths retain the trigger's minimum width; the docs demonstrate a wider popup and explain this constraint.
